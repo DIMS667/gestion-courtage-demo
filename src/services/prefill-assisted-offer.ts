@@ -1,10 +1,11 @@
 import { metierDuProfil } from "./metiers";
+import { concerneLicenceTransport } from "./automobile-dta";
 import type { OffreAssisteeCreation } from "./api-backoffice";
 
 export type FormulaireOffreAssistee = {
   compagnieId: string; usage: string; energie: "" | "essence" | "diesel";
   puissanceFiscale: string; nombrePlaces: string; zone: "" | "A" | "B" | "C";
-  possedeRemorque: boolean; dureeMois: string; dateEffet: string;
+  possedeRemorque: boolean; possedeLicenceTransport: boolean | null; dureeMois: string; dateEffet: string;
   categorieProfession: OffreAssisteeCreation["conducteur"]["categorie_professionnelle"] | "";
   professionAutre: string; dateNaissance: string; permisDelivreLe: string;
   garanties: string[]; recommandee: boolean;
@@ -12,7 +13,7 @@ export type FormulaireOffreAssistee = {
 
 export const formulaireOffreAssisteeVide = (): FormulaireOffreAssistee => ({
   compagnieId: "", usage: "", energie: "", puissanceFiscale: "", nombrePlaces: "", zone: "",
-  possedeRemorque: false, dureeMois: "", dateEffet: "", categorieProfession: "",
+  possedeRemorque: false, possedeLicenceTransport: null, dureeMois: "", dateEffet: "", categorieProfession: "",
   professionAutre: "", dateNaissance: "", permisDelivreLe: "", garanties: [], recommandee: true,
 });
 
@@ -36,6 +37,7 @@ export function preremplirOffreAssistee(donnees: Record<string, unknown>, conduc
     nombrePlaces: nombre(vehicule.nombre_places),
     zone: zone === "A" || zone === "B" || zone === "C" ? zone : "",
     possedeRemorque: vehicule.possede_remorque === true,
+    possedeLicenceTransport: concerneLicenceTransport(usage) && typeof vehicule.possede_licence_transport === "boolean" ? vehicule.possede_licence_transport : null,
     dureeMois: nombre(couverture.duree_mois),
     dateEffet: couverture.date_effet_inconnue === true ? "" : texte(couverture.date_effet_souhaitee),
     categorieProfession: metier?.categorie ?? texte(conducteur.categorie_professionnelle) as FormulaireOffreAssistee["categorieProfession"],

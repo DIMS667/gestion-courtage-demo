@@ -64,6 +64,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Toaster } from "@/components/ui/sonner";
 import { Claim, DemoData, Opportunity, Policy, Proposal, companies, products, users } from "@/src/demo-data";
 import { UnassignedRequests } from "./unassigned-requests";
+import { concerneLicenceTransport, montantDta, explicationDta } from "./services/automobile-dta";
 import { MetierSelect } from "./components/metier-select";
 import { metierDuProfil, trouverMetier } from "./services/metiers";
 import { formulaireOffreAssisteeVide, preremplirOffreAssistee, type FormulaireOffreAssistee } from "./services/prefill-assisted-offer";
@@ -731,6 +732,7 @@ function CarteOffreDemande({ offre, peutTransmettre, selectionneePourEnvoi, onSe
                   {correctionRc.motifs.length > 0 && <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-muted-foreground">{correctionRc.motifs.map((motif,index)=><li key={`${motif}-${index}`}>{motif}</li>)}</ul>}
                 </section>
               )}
+              {explicationDta(offre.detail_calcul.dta)&&<p className="text-sm text-muted-foreground">{explicationDta(offre.detail_calcul.dta)}</p>}
               {lignesCalcul.length > 0 && (
                 <div className="grid gap-2 sm:grid-cols-2">
                   {lignesCalcul.map((ligne) => (
@@ -948,6 +950,7 @@ function OffresDemandePanel({ reference, statutDemande, modePreparation, produit
   useEffect(()=>{let actif=true;apiBackoffice.listerOffresDemande(reference).then((liste)=>{if(actif){setOffres(liste);setSelectionEnvoi([]);}}).catch((cause)=>{if(actif)toast.error(cause instanceof Error?cause.message:"Impossible de charger les offres.");}).finally(()=>{if(actif)setChargement(false);});return()=>{actif=false};},[reference,version]);
   useEffect(()=>{let actif=true;apiBackoffice.listerPaiementsReels().then((liste)=>{if(actif){setPaiementsDemande(liste.filter((paiement)=>paiement.demande_reference===reference));setErreurPaiements("");}}).catch((cause)=>{if(actif)setErreurPaiements(cause instanceof Error?cause.message:"Les paiements du dossier n’ont pas pu être chargés.");}).finally(()=>{if(actif)setVersionPaiements(version);});return()=>{actif=false};},[reference,version]);
   useEffect(()=>{let actif=true;apiBackoffice.listerPartenaires().then((liste)=>{if(actif)setCompagnies(liste.filter((compagnie)=>compagnie.statut==="active"));}).catch((cause)=>{if(actif)toast.error(cause instanceof Error?cause.message:"Impossible de charger les compagnies.");});return()=>{actif=false};},[]);
+  const dtaAssistee=formulaireAssiste.usage&&(!concerneLicenceTransport(formulaireAssiste.usage)||formulaireAssiste.possedeLicenceTransport!==null)?montantDta(formulaireAssiste.usage,Number(formulaireAssiste.puissanceFiscale),formulaireAssiste.possedeLicenceTransport):undefined;
   const catalogueSelectionne=catalogueAssiste.find((item)=>item.compagnie_id===formulaireAssiste.compagnieId)??null;
   const garantiesCategorie=catalogueSelectionne?.garanties_par_categorie[formulaireAssiste.usage]??catalogueSelectionne?.garanties??[];
   const dureesCategorie=catalogueSelectionne?.durees_par_categorie[formulaireAssiste.usage]??catalogueSelectionne?.durees_mois??[];
@@ -988,7 +991,7 @@ function OffresDemandePanel({ reference, statutDemande, modePreparation, produit
     const nombresPlaces=placesOffreAssistee[usage];
     const garanties=catalogueSelectionne?.garanties_par_categorie[usage]??catalogueSelectionne?.garanties??[];
     const durees=catalogueSelectionne?.durees_par_categorie[usage]??catalogueSelectionne?.durees_mois??[];
-    setFormulaireAssiste((courant)=>({...courant,usage,nombrePlaces:nombresPlaces?.[0]?String(nombresPlaces[0]):"",dureeMois:durees[0]?String(durees[0]):"",garanties:garanties.filter((garantie)=>garantie.obligatoire).map((garantie)=>garantie.code)}));
+    setFormulaireAssiste((courant)=>({...courant,usage,possedeLicenceTransport:concerneLicenceTransport(usage)?courant.possedeLicenceTransport:null,nombrePlaces:nombresPlaces?.[0]?String(nombresPlaces[0]):"",dureeMois:durees[0]?String(durees[0]):"",garanties:garanties.filter((garantie)=>garantie.obligatoire).map((garantie)=>garantie.code)}));
   };
   const basculerGarantieAssistee=(code:string,obligatoire:boolean)=>{
     if(obligatoire)return;
@@ -1110,6 +1113,7 @@ function OffresDemandePanel({ reference, statutDemande, modePreparation, produit
     dureesCategorie.includes(Number(formulaireAssiste.dureeMois))&&
     formulaireAssiste.garanties.every((code)=>garantiesCategorie.some((garantie)=>garantie.code===code))&&
     formulaireAssiste.usage&&
+    (!concerneLicenceTransport(formulaireAssiste.usage)||formulaireAssiste.possedeLicenceTransport!==null)&&
     formulaireAssiste.energie&&
     Number.isInteger(Number(formulaireAssiste.puissanceFiscale))&&
     Number(formulaireAssiste.puissanceFiscale)>=1&&
@@ -1133,6 +1137,7 @@ function OffresDemandePanel({ reference, statutDemande, modePreparation, produit
       nombre_places:Number(formulaireAssiste.nombrePlaces),
       zone_circulation:formulaireAssiste.zone as "A"|"B"|"C",
       possede_remorque:formulaireAssiste.possedeRemorque,
+      possede_licence_transport:concerneLicenceTransport(formulaireAssiste.usage)?formulaireAssiste.possedeLicenceTransport:null,
       duree_mois:Number(formulaireAssiste.dureeMois),
       date_effet:formulaireAssiste.dateEffet,
       conducteur:{
@@ -1192,6 +1197,8 @@ function OffresDemandePanel({ reference, statutDemande, modePreparation, produit
           <label><Label>Puissance fiscale (CV)</Label><Input type="number" min="1" max="99" step="1" value={formulaireAssiste.puissanceFiscale} onChange={(event)=>modifierAssiste("puissanceFiscale",event.target.value)}/></label>
           <label><Label>Nombre total de places</Label>{placesOffreAssistee[formulaireAssiste.usage]?<Select value={formulaireAssiste.nombrePlaces} onValueChange={(valeur)=>modifierAssiste("nombrePlaces",valeur)}><SelectTrigger className="w-full"><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{placesOffreAssistee[formulaireAssiste.usage].map((nombre)=><SelectItem key={nombre} value={String(nombre)}>{nombre} places, conducteur compris</SelectItem>)}</SelectContent></Select>:<Input type="number" min="1" max="100" step="1" value={formulaireAssiste.nombrePlaces} onChange={(event)=>modifierAssiste("nombrePlaces",event.target.value)}/>}</label>
           <label><Label>Zone de circulation</Label><Select value={formulaireAssiste.zone} onValueChange={(valeur)=>modifierAssiste("zone",valeur as "A"|"B"|"C")}><SelectTrigger className="w-full"><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent><SelectItem value="A">Zone A</SelectItem><SelectItem value="B">Zone B</SelectItem><SelectItem value="C">Zone C</SelectItem></SelectContent></Select></label>
+          {concerneLicenceTransport(formulaireAssiste.usage)&&<div className="space-y-2 sm:col-span-2"><Label htmlFor="offre-assistee-licence-transport">Licence de transport (LT) *</Label><Select value={formulaireAssiste.possedeLicenceTransport===null?"":formulaireAssiste.possedeLicenceTransport?"oui":"non"} onValueChange={valeur=>modifierAssiste("possedeLicenceTransport",valeur==="oui")}><SelectTrigger id="offre-assistee-licence-transport" className="w-full" aria-describedby="offre-assistee-lt-aide"><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent><SelectItem value="oui">Avec licence de transport</SelectItem><SelectItem value="non">Sans licence de transport</SelectItem></SelectContent></Select><p id="offre-assistee-lt-aide" className="text-xs text-muted-foreground">Sans licence de transport, le tarif général de la DTA s’applique.</p></div>}
+          {dtaAssistee!==undefined&&<p className="rounded-lg bg-slate-50 p-3 text-sm sm:col-span-2" role="status">DTA pour cette puissance fiscale : <strong>{money.format(dtaAssistee)}</strong> ({concerneLicenceTransport(formulaireAssiste.usage)&&formulaireAssiste.possedeLicenceTransport?"tarif avec LT":"tarif général"}).</p>}
           <label><Label>Remorque</Label><Select value={formulaireAssiste.possedeRemorque?"oui":"non"} onValueChange={(valeur)=>modifierAssiste("possedeRemorque",valeur==="oui")}><SelectTrigger className="w-full"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="non">Sans remorque</SelectItem><SelectItem value="oui">Avec remorque</SelectItem></SelectContent></Select></label>
           <label><Label>Durée</Label><Select value={formulaireAssiste.dureeMois} onValueChange={(valeur)=>modifierAssiste("dureeMois",valeur)}><SelectTrigger className="w-full"><SelectValue placeholder="Sélectionner"/></SelectTrigger><SelectContent>{dureesCategorie.map((duree)=><SelectItem key={duree} value={String(duree)}>{duree} mois</SelectItem>)}</SelectContent></Select></label>
           <label><Label>Date d’effet</Label><Input type="date" value={formulaireAssiste.dateEffet} onChange={(event)=>modifierAssiste("dateEffet",event.target.value)}/></label>

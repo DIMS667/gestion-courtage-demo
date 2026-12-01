@@ -166,6 +166,7 @@ export type OffreAssisteeCreation = {
   nombre_places: number;
   zone_circulation: "A" | "B" | "C";
   possede_remorque: boolean;
+  possede_licence_transport: boolean | null;
   duree_mois: number;
   date_effet: string;
   conducteur: {
