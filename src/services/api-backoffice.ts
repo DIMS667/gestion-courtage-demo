@@ -65,6 +65,7 @@ export type ResumeDemandeClient = {
 };
 
 export type DetailDemandeClient = ResumeDemandeClient & {
+  saisie_backoffice?: Record<string,unknown> | null;
   donnees: Record<string, unknown>;
 };
 
@@ -368,10 +369,12 @@ export type DetailCompagniePartenaire = CompagniePartenaireResume & {
   }>;
 };
 
-export type PaiementCampayBackoffice = {
+export type PaiementBackoffice = {
   id: string;
   reference: string;
   reference_externe: string;
+  reference_prestataire: string | null;
+  environnement_prestataire: string | null;
   demande_reference: string;
   offre_id: string;
   source: string;
@@ -967,7 +970,7 @@ export const apiBackoffice = {
   },
 
   listerPaiementsReels() {
-    return appeler<PaiementCampayBackoffice[]>("/backoffice/souscriptions/paiements");
+    return appeler<PaiementBackoffice[]>("/backoffice/souscriptions/paiements");
   },
 
   obtenirEcheancierPaiements(reference: string) {
@@ -977,16 +980,16 @@ export const apiBackoffice = {
   },
 
   enregistrerPaiementManuel(entree: PaiementManuelCreation) {
-    return appeler<PaiementCampayBackoffice>(
+    return appeler<PaiementBackoffice>(
       "/backoffice/souscriptions/paiements/manuels",
       { method: "POST", body: JSON.stringify(entree) },
     );
   },
 
-  rapprocherPaiement(paiementId: string, referenceCampay: string) {
-    return appeler<PaiementCampayBackoffice>(
+  rapprocherPaiement(paiementId: string, referencePrestataire: string) {
+    return appeler<PaiementBackoffice>(
       `/backoffice/souscriptions/paiements/${encodeURIComponent(paiementId)}/rapprochement`,
-      { method: "POST", body: JSON.stringify({ reference_campay: referenceCampay }) },
+      { method: "POST", body: JSON.stringify({ reference_prestataire: referencePrestataire }) },
     );
   },
 
@@ -1185,3 +1188,7 @@ export const apiBackoffice = {
     });
   },
 };
+
+export function appelerSaisie<T>(chemin:string,methode="GET",donnees?:unknown):Promise<T>{return appeler<T>(`/backoffice/saisie${chemin}`,{method:methode,...(donnees===undefined?{}:{body:JSON.stringify(donnees)})});}
+
+export function televerserDocumentSaisie(reference:string,rubrique:string,fichier:File){const body=new FormData();body.set("fichier",fichier);return appeler(`/backoffice/saisie/demandes/${encodeURIComponent(reference)}/documents/${encodeURIComponent(rubrique)}`,{method:"PUT",body});}

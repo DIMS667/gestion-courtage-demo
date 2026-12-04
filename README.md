@@ -134,3 +134,25 @@ L’application est une SPA sans routes serveur : aucune redirection spéciale n
 - modification du statut d’un sinistre ;
 - affichage desktop et mobile ;
 - navigation mobile avec fermeture automatique du menu.
+
+## Formulaire partagé de saisie agence
+
+**Demandes clients → Nouvelle demande** ouvre le parcours agence. Le gestionnaire
+choisit ou crée le client, puis un apporteur ou une affaire directe. Les vrais
+formulaires du portail client sont servis sous `public/saisie-client` dans un cadre
+isolé. Ils ne démarrent aucune session client et ne lisent pas ses brouillons.
+Les échanges entre le formulaire et le backoffice vérifient l’origine, la fenêtre
+source et un canal aléatoire. Seul le parent utilise la session backoffice pour l’API.
+Après création, le dossier s’ouvre et les étapes habituelles (offres, paiement,
+préparation de la police) restent disponibles.
+
+Les fichiers générés sont versionnés pour que ce dépôt puisse être déployé seul.
+Après toute modification des formulaires partagés, exécuter dans le dépôt voisin
+`portail-client-demo` : `npm run export:saisie`, puis inclure les modifications de
+`public/saisie-client` dans le commit backoffice. `sources.json` contient les SHA-256
+des sources utilisées. La construction du backoffice copie ces ressources dans `dist`.
+
+Pour un dossier créé en agence, le responsable peut enregistrer le choix confirmé
+par le client parmi les offres déjà validées et transmises. Cette action réutilise
+les contrôles de sélection et de verrouillage du portail et journalise le gestionnaire.
+Elle permet ensuite de poursuivre le paiement et la préparation de la police depuis le backoffice.

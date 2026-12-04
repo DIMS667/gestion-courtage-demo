@@ -1,3 +1,6 @@
+import { ChoixOffreAgence } from "./choix-offre-agence";
+import { AjouterDocumentDossier } from "./ajouter-document-dossier";
+import { NouvelleDemande } from "./nouvelle-demande";
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -70,7 +73,7 @@ import { PrevenirClientWhatsApp } from "./components/prevenir-client-whatsapp";
 import { metierDuProfil, trouverMetier } from "./services/metiers";
 import { formulaireOffreAssisteeVide, preremplirOffreAssistee, type FormulaireOffreAssistee } from "./services/prefill-assisted-offer";
 import { PartenairesView } from "@/src/partenaires-view";
-import { apiBackoffice, CatalogueOffreAssistee, CLE_SYNCHRONISATION_SESSION_BACKOFFICE, ClientBackoffice, CompagniePartenaireResume, ContratAssuranceBackoffice, DetailDemandeClient, DetailSinistre, enregistrerSession, EVENEMENT_SESSION_BACKOFFICE_MODIFIEE, IntervenantDemande, LigneGarantiePolice, LigneTarificationOffre, MessageConversationBackoffice, MotifCorrectionDocument, OffreAssuranceBackoffice, OffreAssisteeCreation, oublierSession, PaiementCampayBackoffice, RapportActiviteBackoffice, ReponseAuthentification, ResumeDemandeClient, ResumeSinistre, RoleBackoffice, sessionBackofficeDoitEtreSynchronisee, StatutBackoffice, StatutDemande, StatutSinistre, SuiviFractionnement, TableauDeBordBackoffice, UtilisateurBackoffice } from "@/src/services/api-backoffice";
+import { apiBackoffice, CatalogueOffreAssistee, CLE_SYNCHRONISATION_SESSION_BACKOFFICE, ClientBackoffice, CompagniePartenaireResume, ContratAssuranceBackoffice, DetailDemandeClient, DetailSinistre, enregistrerSession, EVENEMENT_SESSION_BACKOFFICE_MODIFIEE, IntervenantDemande, LigneGarantiePolice, LigneTarificationOffre, MessageConversationBackoffice, MotifCorrectionDocument, OffreAssuranceBackoffice, OffreAssisteeCreation, oublierSession, PaiementBackoffice, RapportActiviteBackoffice, ReponseAuthentification, ResumeDemandeClient, ResumeSinistre, RoleBackoffice, sessionBackofficeDoitEtreSynchronisee, StatutBackoffice, StatutDemande, StatutSinistre, SuiviFractionnement, TableauDeBordBackoffice, UtilisateurBackoffice } from "@/src/services/api-backoffice";
 import { initialiserAlerteSonore, jouerAlerteSonore } from "@/src/services/notification-sound";
 
 const money = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "XAF", maximumFractionDigits: 0 });
@@ -548,10 +551,11 @@ function FicheDemandeClient({ demande, peutDeciderDocuments, onActualiser }: { d
   const besoin={type_besoin:donnees.type_besoin,precision_autre_besoin:donnees.precision_autre_besoin,message_delegation:donnees.message_delegation,possede_vignette:donnees.possede_vignette};
   const champsDejaAffiches=new Set(["souscripteur","assure","conducteur","vehicule","couverture","documents","pieces_jointes","type_besoin","precision_autre_besoin","message_delegation","possede_vignette","beneficiaire","beneficiary"]);
   const informationsComplementaires=Object.fromEntries(Object.entries(donnees).filter(([champ])=>!champsDejaAffiches.has(champ)));
-  return <div className="request-dossier-content"><section className="request-client-card"><div className="request-client-avatar">{demande.client.nom_complet.split(" ").slice(0,2).map((partie)=>partie[0]).join("")}</div><div><p className="eyebrow">Client</p><h3>{demande.client.nom_complet}</h3><span>{demande.client.adresse_email} · {demande.client.numero_telephone}</span></div></section><section><p className="eyebrow">Informations du client</p><div className="request-info-stack"><GroupeInformations titre="Souscripteur" donnees={objetDemande(donnees.souscripteur)}/><GroupeInformations titre="Assuré" donnees={objetDemande(donnees.assure)}/><GroupeInformations titre="Conducteur habituel" donnees={conducteur}/><article className="request-info-group"><h4>Justificatifs de la personne assurée</h4><ListeDocumentsClient documents={documents} demandeReference={demande.reference} peutDecider={peutDeciderDocuments} onActualiser={onActualiser}/></article></div></section><section><p className="eyebrow">Informations de la demande</p><div className="request-info-stack"><GroupeInformations titre="Besoin exprimé" donnees={besoin}/><GroupeInformations titre="Véhicule" donnees={vehicule}/><GroupeInformations titre="Couverture et garanties" donnees={couverture}/><GroupeInformations titre="Informations complémentaires" donnees={informationsComplementaires}/></div></section></div>;
+  return <div className="request-dossier-content"><section className="request-client-card"><div className="request-client-avatar">{demande.client.nom_complet.split(" ").slice(0,2).map((partie)=>partie[0]).join("")}</div><div><p className="eyebrow">Client</p><h3>{demande.client.nom_complet}</h3><span>{demande.client.adresse_email} · {demande.client.numero_telephone}</span></div></section><section><p className="eyebrow">Informations du client</p><div className="request-info-stack"><GroupeInformations titre="Souscripteur" donnees={objetDemande(donnees.souscripteur)}/><GroupeInformations titre="Assuré" donnees={objetDemande(donnees.assure)}/><GroupeInformations titre="Conducteur habituel" donnees={conducteur}/><article className="request-info-group"><h4>Justificatifs de la personne assurée</h4><ListeDocumentsClient documents={documents} demandeReference={demande.reference} peutDecider={peutDeciderDocuments} onActualiser={onActualiser}/>{peutDeciderDocuments&&<AjouterDocumentDossier reference={demande.reference} produit={demande.produit} onActualiser={onActualiser}/>}</article></div></section><section><p className="eyebrow">Informations de la demande</p><div className="request-info-stack"><GroupeInformations titre="Besoin exprimé" donnees={besoin}/><GroupeInformations titre="Véhicule" donnees={vehicule}/><GroupeInformations titre="Couverture et garanties" donnees={couverture}/><GroupeInformations titre="Informations complémentaires" donnees={informationsComplementaires}/></div></section></div>;
 }
 
 function RequestsView({ version, utilisateur, onOpen }: { version: number; utilisateur: UtilisateurBackoffice; onOpen:(reference:string)=>void }) {
+  const [nouvelle,setNouvelle]=useState(false);
   const [demandes,setDemandes]=useState<ResumeDemandeClient[]>([]);
   const [chargement,setChargement]=useState(true);
   const [recherche,setRecherche]=useState("");
@@ -560,7 +564,8 @@ function RequestsView({ version, utilisateur, onOpen }: { version: number; utili
   useEffect(()=>{let actif=true;apiBackoffice.listerDemandes(filtre==="toutes"?undefined:{statut:filtre}).then((liste)=>{if(actif)setDemandes(liste);}).catch((cause)=>{if(actif)toast.error(cause instanceof Error?cause.message:"Impossible de charger les demandes.");}).finally(()=>{if(actif)setChargement(false);});return()=>{actif=false};},[version,filtre]);
   const lignes=demandes.filter((demande)=>`${demande.reference} ${demande.client.nom_complet} ${demande.client.adresse_email}`.toLowerCase().includes(recherche.toLowerCase()));
 
-  return <><PageHeading eyebrow="CRM" title="Demandes clients" subtitle="Les demandes envoyées depuis le portail apparaissent ici automatiquement." action={<Badge variant="secondary">{demandes.filter((item)=>item.statut==="nouvelle").length} à traiter</Badge>}/>
+  if(nouvelle)return <NouvelleDemande onBack={()=>setNouvelle(false)} onCreated={onOpen}/>;
+  return <><PageHeading eyebrow="CRM" title="Demandes clients" subtitle="Les demandes envoyées depuis le portail apparaissent ici automatiquement." action={<Button onClick={()=>setNouvelle(true)}><Plus/>Nouvelle demande</Button>}/>
     <div className="mb-8"><UnassignedRequests version={version} onOpen={onOpen}/></div>
     <section aria-labelledby="all-requests-title">
     <div className="section-title-row mb-4"><h2 id="all-requests-title">Toutes les demandes</h2></div>
@@ -866,14 +871,14 @@ function SuiviReglementAnnuel({suivi}:{suivi:SuiviFractionnement}) {
   </section>;
 }
 
-function PeriodeReglement({paiement}:{paiement:PaiementCampayBackoffice}) {
+function PeriodeReglement({paiement}:{paiement:PaiementBackoffice}) {
   if(paiement.fraction_duree_mois==null)return null;
   const debut=paiement.detail_fraction?.date_debut;
   const fin=paiement.detail_fraction?.date_fin;
   return <small className="block text-xs text-muted-foreground">Fraction de {paiement.fraction_duree_mois} mois{debut&&fin?` · du ${displayDate(debut)} au ${displayDate(fin)}`:""}</small>;
 }
 
-function DialoguePaiementManuel({demandeReference,offre,suivi:suiviRecu=null,onFermer,onConfirme}:{demandeReference:string;offre:OffreAssuranceBackoffice;suivi?:SuiviFractionnement|null;onFermer:()=>void;onConfirme:(paiement:PaiementCampayBackoffice)=>void}) {
+function DialoguePaiementManuel({demandeReference,offre,suivi:suiviRecu=null,onFermer,onConfirme}:{demandeReference:string;offre:OffreAssuranceBackoffice;suivi?:SuiviFractionnement|null;onFermer:()=>void;onConfirme:(paiement:PaiementBackoffice)=>void}) {
   const [formulaire,setFormulaire]=useState<FormulairePaiementManuel>({mode:"",reference:"",date:dateLocaleCourante()});
   const suivi=suiviRecu?.offre_id===offre.id?suiviRecu:null;
   const [etatInitial]=useState(()=>({mois:suivi?.mois_regles??0,total:suivi?.total_encaisse_xaf??0}));
@@ -915,7 +920,7 @@ function DialoguePaiementManuel({demandeReference,offre,suivi:suiviRecu=null,onF
   </form></DialogContent></Dialog>;
 }
 
-function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, modePreparation, produit, sousType, conducteur, donnees = {}, peutCreer, version, onActualiserDemande }: { reference:string; client:ResumeDemandeClient["client"]; gestionnaire:string; statutDemande:StatutDemande; modePreparation:"saisie_directe"|"delegation_courtier"; produit:string; sousType:"voiture"|"moto_deux_trois_roues"|null; conducteur:Record<string,unknown>; donnees?:Record<string,unknown>; peutCreer:boolean; version:number; onActualiserDemande:()=>Promise<void> }) {
+function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, modePreparation, produit, sousType, conducteur, donnees = {}, peutCreer, version, onActualiserDemande, saisieAgence = false }: { reference:string; client:ResumeDemandeClient["client"]; gestionnaire:string; statutDemande:StatutDemande; modePreparation:"saisie_directe"|"delegation_courtier"; produit:string; sousType:"voiture"|"moto_deux_trois_roues"|null; conducteur:Record<string,unknown>; donnees?:Record<string,unknown>; peutCreer:boolean; version:number; onActualiserDemande:()=>Promise<void>; saisieAgence?:boolean }) {
   const [offres,setOffres]=useState<OffreAssuranceBackoffice[]>([]);
   const [compagnies,setCompagnies]=useState<CompagniePartenaireResume[]>([]);
   const [chargement,setChargement]=useState(true);
@@ -925,7 +930,7 @@ function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, mo
   const [transmission,setTransmission]=useState(false);
   const [preparationContrat,setPreparationContrat]=useState(false);
   const [offrePaiement,setOffrePaiement]=useState<OffreAssuranceBackoffice|null>(null);
-  const [paiementsDemande,setPaiementsDemande]=useState<PaiementCampayBackoffice[]>([]);
+  const [paiementsDemande,setPaiementsDemande]=useState<PaiementBackoffice[]>([]);
   const [versionPaiements,setVersionPaiements]=useState<number|null>(null);
   const [erreurPaiements,setErreurPaiements]=useState("");
   const [echeancier,setEcheancier]=useState<SuiviFractionnement|null>(null);
@@ -1060,7 +1065,7 @@ function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, mo
     catch(cause){setErreurPaiements(cause instanceof Error?cause.message:"Les paiements du dossier n’ont pas pu être chargés.");}
     finally{setVersionPaiements(version);}
   };
-  const confirmerPaiement=(paiement:PaiementCampayBackoffice)=>{
+  const confirmerPaiement=(paiement:PaiementBackoffice)=>{
     setPaiementsDemande((courants)=>[paiement,...courants.filter((item)=>item.id!==paiement.id)]);
     setVersionPaiements(version);
     setErreurPaiements("");
@@ -1183,7 +1188,7 @@ function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, mo
       {paiementsConfirmes.length>0&&<div className="mt-3 space-y-3 border-t border-emerald-200 pt-3 text-xs text-emerald-950">{paiementsConfirmes.map((paiement)=><div key={paiement.id} className="space-y-1"><p><strong>{paiement.reference}</strong> · {money.format(paiement.montant_xaf)} · {libellesModesPaiement[paiement.mode_paiement]??paiement.operateur??"Paiement"} · {displayDate(paiement.date_paiement??paiement.confirme_le??paiement.cree_le)}</p><PeriodeReglement paiement={paiement}/>{paiement.reference_transaction&&<p>Référence du règlement : {paiement.reference_transaction}</p>}{paiement.enregistre_par_nom&&<p>Enregistré par {paiement.enregistre_par_nom}</p>}</div>)}</div>}
       {erreurEcheancier&&peutCreer&&<div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-destructive" role="alert"><span>{erreurEcheancier}</span><Button size="sm" variant="outline" disabled={chargementEcheancier} onClick={()=>void rechargerEcheancier()}>Réessayer le suivi annuel</Button></div>}
       {erreurPaiements&&peutCreer&&<div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-destructive" role="alert"><span>{erreurPaiements}</span><Button size="sm" variant="outline" disabled={chargementPaiements} onClick={()=>void rechargerPaiements()}>Réessayer</Button></div>}
-    </div>}{chargement?<div className="dashboard-skeleton" aria-label="Chargement des offres"><div className="skeleton skeleton--panel"/></div>:offres.length?<div className="space-y-4 p-4">{offres.map((offre)=><CarteOffreDemande offre={offre} key={offre.id} peutTransmettre={peutCreer} selectionneePourEnvoi={selectionEnvoi.includes(offre.id)} onSelectionEnvoi={modifierSelectionEnvoi} onCompleter={ouvrirTarification}/>)}</div>:<div className="request-claim"><div><strong>Aucune offre disponible.</strong><span>{demandeAutomobileVoiture?"Générez une proposition automatique ou préparez une offre à partir du tarifaire de la compagnie.":"Ajoutez une proposition adaptée à la demande du client."}</span></div></div>}
+    </div>}{saisieAgence&&peutCreer&&!chargement&&!chargementPaiements&&!erreurPaiements&&!paiementConfirme&&!["contrat_en_preparation","police_disponible","finalisee"].includes(statutDemande)&&<ChoixOffreAgence reference={reference} offres={offres} onSelected={async()=>{await charger();await onActualiserDemande();}}/>}{chargement?<div className="dashboard-skeleton" aria-label="Chargement des offres"><div className="skeleton skeleton--panel"/></div>:offres.length?<div className="space-y-4 p-4">{offres.map((offre)=><CarteOffreDemande offre={offre} key={offre.id} peutTransmettre={peutCreer} selectionneePourEnvoi={selectionEnvoi.includes(offre.id)} onSelectionEnvoi={modifierSelectionEnvoi} onCompleter={ouvrirTarification}/>)}</div>:<div className="request-claim"><div><strong>Aucune offre disponible.</strong><span>{demandeAutomobileVoiture?"Générez une proposition automatique ou préparez une offre à partir du tarifaire de la compagnie.":"Ajoutez une proposition adaptée à la demande du client."}</span></div></div>}
     {offrePaiement&&<DialoguePaiementManuel key={offrePaiement.id} demandeReference={reference} offre={offrePaiement} suivi={suiviAnnuel} onFermer={()=>setOffrePaiement(null)} onConfirme={confirmerPaiement}/>}
     <Dialog open={offreAssisteeOuverte} onOpenChange={setOffreAssisteeOuverte}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
@@ -1263,11 +1268,12 @@ function RequestDetailView({ reference, version, utilisateur, onBack }: { refere
   return <div className="request-page">
     <button type="button" className="request-page-back" onClick={onBack}><ArrowLeft/>Retour aux demandes</button>
     {chargement&&!detail?<div className="loading-state request-page-loading"><LoaderCircle className="animate-spin"/>Chargement du dossier…</div>:erreur&&!detail?<div className="request-page-error"><TriangleAlert/><div><strong>Le dossier n’a pas pu être chargé</strong><span>{erreur}</span></div><Button variant="outline" onClick={onBack}>Revenir à la liste</Button></div>:detail&&<>
+      {detail.saisie_backoffice&&<p className="rounded-xl border bg-blue-50 p-3 text-sm">Origine : backoffice · Apporteur : {String(detail.saisie_backoffice.apporteur_libelle??"Affaire directe")}</p>}
       <header className="request-page-header"><div><p className="eyebrow">Dossier client</p><h1>{detail.reference}</h1><p>{detail.client.nom_complet} · reçu le {new Date(detail.cree_le).toLocaleString("fr-FR",{dateStyle:"long",timeStyle:"short"})}</p></div><div className="request-page-badges"><Badge variant="secondary">{libelleProduitDemande(detail)}</Badge><StatusBadge value={libellesStatutsDemandes[detail.statut]}/></div></header>
       {!peutTraiter&&<div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"><LockKeyhole className="shrink-0"/><span>{detail.responsable?`Seul ${detail.responsable.nom_complet}, responsable de ce dossier, peut le traiter.`:"Vous devez prendre cette demande en charge avant de valider ses documents, préparer des offres ou répondre au client."}</span></div>}
       <div className="request-page-grid"><main className="request-page-main"><FicheDemandeClient demande={detail} peutDeciderDocuments={peutTraiter} onActualiser={async()=>appliquer(await apiBackoffice.obtenirDemande(reference))}/><DiscussionDemandePanel reference={reference} peutRepondre={peutTraiter}/></main><aside className="request-page-aside">
         <Card className="request-page-panel"><CardContent className="p-0"><p className="eyebrow">Prise en charge</p>{detail.responsable?<><div className="request-owner"><div><span>Responsable actuel</span><strong>{estResponsable?"Vous":detail.responsable.nom_complet}</strong><small>{detail.prise_en_charge_le&&`Depuis le ${new Date(detail.prise_en_charge_le).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"})}`}</small></div>{estGestionnaire&&<Button variant="outline" disabled={Boolean(actionEnCours)} onClick={()=>void liberer()}>{actionEnCours==="liberation"&&<LoaderCircle className="animate-spin"/>}Libérer</Button>}</div>{estResponsable&&!estGestionnaire&&<p className="request-lock-note"><LockKeyhole/>Cette prise en charge est définitive. Seul un administrateur peut libérer ou réaffecter la demande.</p>}</>:<div className="request-claim"><div><strong>Cette demande est dans la file commune.</strong><span>Le premier utilisateur qui la prend devient définitivement son responsable.</span></div><Button disabled={Boolean(actionEnCours)} onClick={()=>void prendreEnCharge()}>{actionEnCours==="prise"&&<LoaderCircle className="animate-spin"/>}Prendre en charge</Button></div>}{detail.responsable&&estGestionnaire&&<div className="request-reassign"><Label>Réaffectation exceptionnelle</Label><Select value={responsableCible} onValueChange={setResponsableCible}><SelectTrigger className="w-full"><SelectValue placeholder="Choisir un responsable"/></SelectTrigger><SelectContent>{intervenants.map((intervenant)=><SelectItem key={intervenant.id} value={intervenant.id}>{intervenant.nom_complet} · {libellesRoles[intervenant.role]}</SelectItem>)}</SelectContent></Select><Textarea value={motifReaffectation} onChange={(event)=>setMotifReaffectation(event.target.value)} placeholder="Motif obligatoire de la réaffectation"/><Button disabled={!responsableCible||responsableCible===detail.responsable.id||motifReaffectation.trim().length<3||Boolean(actionEnCours)} onClick={()=>void reaffecter()}>{actionEnCours==="reaffectation"&&<LoaderCircle className="animate-spin"/>}Réaffecter</Button></div>}</CardContent></Card>
-        <OffresDemandePanel key={reference} reference={reference} client={detail.client} gestionnaire={utilisateur.nom_complet} statutDemande={detail.statut} modePreparation={detail.mode_preparation} produit={detail.produit} sousType={detail.sous_type} conducteur={objetDemande(detail.donnees.conducteur)} donnees={detail.donnees} version={version} peutCreer={peutTraiter} onActualiserDemande={async()=>appliquer(await apiBackoffice.obtenirDemande(reference))}/>
+        <OffresDemandePanel key={reference} saisieAgence={detail.saisie_backoffice?.origine==="backoffice"} reference={reference} client={detail.client} gestionnaire={utilisateur.nom_complet} statutDemande={detail.statut} modePreparation={detail.mode_preparation} produit={detail.produit} sousType={detail.sous_type} conducteur={objetDemande(detail.donnees.conducteur)} donnees={detail.donnees} version={version} peutCreer={peutTraiter} onActualiserDemande={async()=>appliquer(await apiBackoffice.obtenirDemande(reference))}/>
         <Card className="request-page-panel"><CardContent className="p-0"><p className="eyebrow">Avancement automatique</p><ParcoursDemande statut={detail.statut}/></CardContent></Card>
       </aside></div>
     </>}
@@ -1329,17 +1335,17 @@ function ClientsView({ utilisateur, version, onSelect, onCreate }: { utilisateur
   </>;
 }
 
-const libellesPaiementCampay:Record<PaiementCampayBackoffice["statut"],string>={initialisation:"Initialisation",en_attente:"En attente",reussi:"Confirmé",echoue:"Échoué",a_verifier:"À rapprocher"};
+const libellesPaiement:Record<PaiementBackoffice["statut"],string>={initialisation:"Initialisation",en_attente:"En attente",reussi:"Confirmé",echoue:"Échoué",a_verifier:"À rapprocher"};
 
 function PaiementsReelsView() {
-  const [paiements,setPaiements]=useState<PaiementCampayBackoffice[]>([]);
+  const [paiements,setPaiements]=useState<PaiementBackoffice[]>([]);
   const [chargement,setChargement]=useState(true);
-  const [selection,setSelection]=useState<PaiementCampayBackoffice|null>(null);
-  const [referenceCampay,setReferenceCampay]=useState("");
+  const [selection,setSelection]=useState<PaiementBackoffice|null>(null);
+  const [referencePrestataire,setReferencePrestataire]=useState("");
   const [operation,setOperation]=useState(false);
   const charger=async()=>{try{setPaiements(await apiBackoffice.listerPaiementsReels());}catch(cause){toast.error(cause instanceof Error?cause.message:"Impossible de charger les paiements.");}finally{setChargement(false);}};
   useEffect(()=>{let actif=true;const actualiser=()=>apiBackoffice.listerPaiementsReels().then((liste)=>{if(actif){setPaiements(liste);setChargement(false);}}).catch(()=>{if(actif)setChargement(false);});void actualiser();const intervalle=window.setInterval(actualiser,10000);return()=>{actif=false;window.clearInterval(intervalle);};},[]);
-  const rapprocher=async()=>{if(!selection||!referenceCampay.trim())return;setOperation(true);try{await apiBackoffice.rapprocherPaiement(selection.id,referenceCampay.trim());toast.success("Le statut CamPay a été vérifié côté serveur.");setSelection(null);setReferenceCampay("");await charger();}catch(cause){toast.error(cause instanceof Error?cause.message:"Le rapprochement a échoué.");}finally{setOperation(false);}};
+  const rapprocher=async()=>{if(!selection||!referencePrestataire.trim())return;setOperation(true);try{await apiBackoffice.rapprocherPaiement(selection.id,referencePrestataire.trim());toast.success("Le statut MTN MoMo a été vérifié côté serveur.");setSelection(null);setReferencePrestataire("");await charger();}catch(cause){toast.error(cause instanceof Error?cause.message:"Le rapprochement a échoué.");}finally{setOperation(false);}};
   return <>
     <PageHeading eyebrow="Finance réelle" title="Paiements" subtitle="Retrouvez les règlements enregistrés par les gestionnaires et les transactions en ligne."/>
     {chargement?<div className="dashboard-skeleton"><div className="skeleton skeleton--panel"/></div>:<TableCard><Table><TableHeader><TableRow><TableHead>Référence</TableHead><TableHead>Demande</TableHead><TableHead>Montant</TableHead><TableHead>Moyen</TableHead><TableHead>Date du règlement</TableHead><TableHead>Enregistré par</TableHead><TableHead>Statut</TableHead><TableHead>Action</TableHead></TableRow></TableHeader><TableBody>{paiements.map((paiement)=><TableRow key={paiement.id}>
@@ -1347,10 +1353,10 @@ function PaiementsReelsView() {
       <TableCell>{paiement.demande_reference}</TableCell>
       <TableCell><strong>{money.format(paiement.montant_xaf)}</strong><PeriodeReglement paiement={paiement}/></TableCell>
       <TableCell>{libellesModesPaiement[paiement.mode_paiement]??paiement.operateur??"Mobile Money"}<small className="block text-xs text-muted-foreground">{paiement.source==="manuel"?"Enregistrement manuel":"Confirmation automatique"}</small></TableCell>
-      <TableCell>{displayDate(paiement.date_paiement??paiement.cree_le)}</TableCell><TableCell>{paiement.enregistre_par_nom||"—"}</TableCell><TableCell><StatusBadge value={libellesPaiementCampay[paiement.statut]}/></TableCell>
-      <TableCell>{(paiement.source??"campay")==="campay"&&paiement.statut==="a_verifier"?<Button size="sm" variant="outline" onClick={()=>setSelection(paiement)}>Rapprocher</Button>:paiement.contrat_reference||"—"}</TableCell>
+      <TableCell>{displayDate(paiement.date_paiement??paiement.cree_le)}</TableCell><TableCell>{paiement.enregistre_par_nom||"—"}</TableCell><TableCell><StatusBadge value={libellesPaiement[paiement.statut]}/></TableCell>
+      <TableCell>{paiement.source==="mtn_momo"&&paiement.statut==="a_verifier"?<Button size="sm" variant="outline" onClick={()=>{setSelection(paiement);setReferencePrestataire(paiement.reference_prestataire??"");}}>Rapprocher</Button>:paiement.contrat_reference||"—"}</TableCell>
     </TableRow>)}</TableBody></Table>{paiements.length===0&&<div className="request-empty-state"><WalletCards/><strong>Aucun paiement réel</strong><span>Les règlements apparaîtront dès leur enregistrement dans un dossier.</span></div>}</TableCard>}
-    <Dialog open={Boolean(selection)} onOpenChange={(ouvert)=>{if(!ouvert){setSelection(null);setReferenceCampay("");}}}><DialogContent><DialogHeader><DialogTitle>Rapprocher un paiement incertain</DialogTitle><DialogDescription>Copiez la référence visible dans le tableau de bord CamPay. Le serveur interrogera CamPay et refusera toute incohérence de montant ou de référence.</DialogDescription></DialogHeader><Label>Référence CamPay</Label><Input value={referenceCampay} onChange={(event)=>setReferenceCampay(event.target.value)} placeholder="Référence de transaction CamPay"/><DialogFooter><Button variant="outline" onClick={()=>setSelection(null)}>Annuler</Button><Button disabled={referenceCampay.trim().length<5||operation} onClick={()=>void rapprocher()}>{operation&&<LoaderCircle className="animate-spin"/>}Vérifier auprès de CamPay</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={Boolean(selection)} onOpenChange={(ouvert)=>{if(!ouvert){setSelection(null);setReferencePrestataire("");}}}><DialogContent><DialogHeader><DialogTitle>Rapprocher un paiement incertain</DialogTitle><DialogDescription>Le serveur interrogera MTN MoMo pour vérifier cette transaction. Une incohérence de montant, de référence ou de payeur empêchera sa confirmation.</DialogDescription></DialogHeader><Label>Référence MTN</Label><Input value={referencePrestataire} onChange={(event)=>setReferencePrestataire(event.target.value)} placeholder="UUID de transaction MTN"/><DialogFooter><Button variant="outline" onClick={()=>setSelection(null)}>Annuler</Button><Button disabled={referencePrestataire.trim().length<5||operation} onClick={()=>void rapprocher()}>{operation&&<LoaderCircle className="animate-spin"/>}Vérifier auprès de MTN</Button></DialogFooter></DialogContent></Dialog>
   </>;
 }
 

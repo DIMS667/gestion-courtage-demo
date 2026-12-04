@@ -1,0 +1,9 @@
+import {useEffect,useState} from "react";
+import {Button} from "@/components/ui/button";
+import {televerserDocumentSaisie,appelerSaisie} from "./services/api-backoffice";
+export function AjouterDocumentDossier({reference,produit,onActualiser}:{reference:string;produit:string;onActualiser:()=>Promise<void>}){
+  const [rubrique,setRubrique]=useState("identite_cni");const [fichier,setFichier]=useState<File|null>(null);const[envoi,setEnvoi]=useState(false);const[erreur,setErreur]=useState("");
+  const [catalogue,setCatalogue]=useState<{id:string;titre:string;dossier:string}[]>([]);
+  useEffect(()=>{appelerSaisie<{id:string;titre:string;dossier:string}[]>("/documents/catalogue").then(setCatalogue).catch(()=>setErreur("Le catalogue des justificatifs est indisponible."))},[]);
+  return <form className="mt-3 grid gap-3 rounded-xl border p-3" onSubmit={async e=>{e.preventDefault();if(!fichier||envoi)return;const formulaire=e.currentTarget;setEnvoi(true);setErreur("");try{await televerserDocumentSaisie(reference,rubrique,fichier);setFichier(null);formulaire.reset();await onActualiser();}catch(cause){setErreur(cause instanceof Error?cause.message:"Téléversement impossible.")}finally{setEnvoi(false)}}}><strong>Ajouter un justificatif au dossier</strong><select aria-label="Type de justificatif" className="min-w-0 w-full rounded-lg border p-2" value={rubrique} onChange={e=>setRubrique(e.target.value)}>{catalogue.filter(c=>c.dossier==="informations_personnelles"||c.dossier===produit).map(c=><option key={c.id} value={c.id}>{c.titre}</option>)}</select><input aria-label="Fichier justificatif" className="min-w-0 w-full" type="file" accept="application/pdf,image/jpeg,image/png" required onChange={e=>setFichier(e.target.files?.[0]??null)}/>{erreur&&<p role="alert" className="text-sm text-red-700">{erreur}</p>}<Button disabled={!fichier||envoi} type="submit">{envoi?"Envoi…":"Ajouter le document"}</Button></form>;
+}

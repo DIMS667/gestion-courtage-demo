@@ -1,0 +1,3 @@
+
+# Les bundles generes contiennent des espaces dans leurs chaines multilignes.
+public/saisie-client/assets/* -whitespace
