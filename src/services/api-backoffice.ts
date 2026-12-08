@@ -1194,3 +1194,19 @@ export const apiBackoffice = {
 export function appelerSaisie<T>(chemin:string,methode="GET",donnees?:unknown):Promise<T>{return appeler<T>(`/backoffice/saisie${chemin}`,{method:methode,...(donnees===undefined?{}:{body:JSON.stringify(donnees)})});}
 
 export function televerserDocumentSaisie(reference:string,rubrique:string,fichier:File){const body=new FormData();body.set("fichier",fichier);return appeler(`/backoffice/saisie/demandes/${encodeURIComponent(reference)}/documents/${encodeURIComponent(rubrique)}`,{method:"PUT",body});}
+
+
+export type DossierReutilisableAgence = {
+  reference: string; libelle_produit: string; vehicule: string; assure: string;
+  contrat_reference: string | null; numero_police: string | null;
+  date_expiration: string | null; cree_le: string;
+};
+export type ContexteClientAgence = {
+  client: Pick<ClientBackoffice,"id"|"nom_complet"|"adresse_email"|"numero_telephone"|"adresse"|"ville"|"statut">;
+  dossiers: DossierReutilisableAgence[];
+};
+export type RepriseDossierAgence = {
+  demande: unknown; produit: string; reference: string;
+  contrat_renouvelable_id: string | null; date_effet_suggeree: string | null;
+  apporteur: {apporteur_id?:string;affaire_directe?:boolean};
+};

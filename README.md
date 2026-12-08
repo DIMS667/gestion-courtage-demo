@@ -137,8 +137,11 @@ L’application est une SPA sans routes serveur : aucune redirection spéciale n
 
 ## Formulaire partagé de saisie agence
 
-**Production → Souscription en agence → Nouvelle souscription** ouvre le parcours agence. Le gestionnaire
-choisit ou crée le client, puis un apporteur ou une affaire directe. Les vrais
+**Production → Souscription en agence** permet de rechercher un client existant par nom, téléphone
+ou email, puis de cliquer sur **Préparer un contrat**. Sa fiche actuelle est chargée ; un seul
+dossier réutilisable est repris automatiquement et plusieurs dossiers imposent un choix explicite.
+**Nouvelle souscription** ouvre uniquement une fiche vierge pour un nouveau client.
+Le gestionnaire choisit ensuite un apporteur ou une affaire directe. Les vrais
 formulaires du portail client sont servis sous `public/saisie-client` dans un cadre
 isolé. Ils ne démarrent aucune session client et ne lisent pas ses brouillons.
 Les échanges entre le formulaire et le backoffice vérifient l’origine, la fenêtre
@@ -161,3 +164,8 @@ Les dossiers agence sont listés séparément des demandes du portail, grâce au
 `origine=agence|portail` appliqué avant la pagination. Les dossiers existants sans
 provenance de saisie restent des demandes du portail. La rubrique agence possède
 une URL propre et conserve son contexte au retour du dossier et après actualisation.
+
+La reprise conserve les personnes, le conducteur, le véhicule et les garanties renseignés.
+Une nouvelle date d’effet doit être confirmée ; seules les polices réellement renouvelables
+proposent leur échéance. Les prix sont recalculés et les paiements précédents restent sur
+leur contrat. La référence du dossier source est vérifiée pour le même client côté serveur.
