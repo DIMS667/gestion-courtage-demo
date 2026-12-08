@@ -45,6 +45,7 @@ export type IntervenantDemande = {
 };
 
 export type ResumeDemandeClient = {
+  origine: "portail" | "agence";
   id: string;
   reference: string;
   produit: string;
@@ -876,8 +877,9 @@ export const apiBackoffice = {
     );
   },
 
-  listerDemandes(parametres?: { statut?: StatutDemande; recherche?: string }) {
+  listerDemandes(parametres?: { statut?: StatutDemande; recherche?: string; origine?: "portail" | "agence" }) {
     const recherche = new URLSearchParams();
+    if (parametres?.origine) recherche.set("origine", parametres.origine);
     if (parametres?.statut) recherche.set("statut_demande", parametres.statut);
     if (parametres?.recherche) recherche.set("recherche", parametres.recherche);
     const suffixe = recherche.size ? `?${recherche.toString()}` : "";

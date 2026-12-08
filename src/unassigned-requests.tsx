@@ -14,8 +14,8 @@ export function UnassignedRequests({ version, onOpen }: { version: number; onOpe
 
   useEffect(() => {
     let active = true;
-    apiBackoffice.listerDemandes().then(list => {
-      if (active) setResult({ version, retry, error: "", requests: list.filter(request => request.responsable === null)
+    apiBackoffice.listerDemandes({origine:"portail"}).then(list => {
+      if (active) setResult({ version, retry, error: "", requests: list.filter(request => request.responsable === null && request.origine !== "agence")
         .sort((a, b) => Date.parse(a.cree_le) - Date.parse(b.cree_le)) });
     }).catch(cause => {
       if (active) setResult({ version, retry, requests: [], error: cause instanceof Error ? cause.message : "Impossible de charger les demandes." });

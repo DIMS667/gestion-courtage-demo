@@ -137,7 +137,7 @@ L’application est une SPA sans routes serveur : aucune redirection spéciale n
 
 ## Formulaire partagé de saisie agence
 
-**Demandes clients → Nouvelle demande** ouvre le parcours agence. Le gestionnaire
+**Production → Souscription en agence → Nouvelle souscription** ouvre le parcours agence. Le gestionnaire
 choisit ou crée le client, puis un apporteur ou une affaire directe. Les vrais
 formulaires du portail client sont servis sous `public/saisie-client` dans un cadre
 isolé. Ils ne démarrent aucune session client et ne lisent pas ses brouillons.
@@ -156,3 +156,8 @@ Pour un dossier créé en agence, le responsable peut enregistrer le choix confi
 par le client parmi les offres déjà validées et transmises. Cette action réutilise
 les contrôles de sélection et de verrouillage du portail et journalise le gestionnaire.
 Elle permet ensuite de poursuivre le paiement et la préparation de la police depuis le backoffice.
+
+Les dossiers agence sont listés séparément des demandes du portail, grâce au filtre
+`origine=agence|portail` appliqué avant la pagination. Les dossiers existants sans
+provenance de saisie restent des demandes du portail. La rubrique agence possède
+une URL propre et conserve son contexte au retour du dossier et après actualisation.
