@@ -137,17 +137,22 @@ L’application est une SPA sans routes serveur : aucune redirection spéciale n
 
 ## Formulaire partagé de saisie agence
 
-**Production → Souscription en agence** permet de rechercher un client existant par nom, téléphone
-ou email, puis de cliquer sur **Préparer un contrat**. Sa fiche actuelle est chargée ; un seul
-dossier réutilisable est repris automatiquement et plusieurs dossiers imposent un choix explicite.
-**Nouvelle souscription** ouvre uniquement une fiche vierge pour un nouveau client.
-Le gestionnaire choisit ensuite un apporteur ou une affaire directe. Les vrais
+**Production → Souscription en agence** utilise un seul tableau avec sa recherche et les actions
+**Voir le contrat / la souscription** et **Faire un autre contrat**. Les clients sans souscription
+en agence restent accessibles dans ce même tableau. Il n’affiche aucun statut de demande du portail.
+**Nouvelle souscription** ouvre une modale guidée avec une fiche vierge pour un nouveau client.
+Les étapes sont : client, apporteur, informations, offre, paiement et police. Pour un client
+existant, la fiche actuelle est chargée et le dossier de la ligne est repris sans le ressaisir.
+Le gestionnaire choisit un apporteur ou une affaire directe. Les vrais
 formulaires du portail client sont servis sous `public/saisie-client` dans un cadre
 isolé. Ils ne démarrent aucune session client et ne lisent pas ses brouillons.
 Les échanges entre le formulaire et le backoffice vérifient l’origine, la fenêtre
 source et un canal aléatoire. Seul le parent utilise la session backoffice pour l’API.
-Après création, le dossier s’ouvre et les étapes habituelles (offres, paiement,
-préparation de la police) restent disponibles.
+Après l’enregistrement des informations, la modale passe aux tarifs, au choix confirmé sur place
+et au paiement manuel. Le montant TTC est imposé par l’offre ; un justificatif est facultatif.
+Le paiement peut être différé et repris depuis la même ligne, sans créer un autre dossier.
+Un règlement déjà confirmé n’est pas redemandé à la reprise. La dernière étape permet d’ouvrir
+directement la page de préparation de la police, avec retour vers la rubrique agence.
 
 Les fichiers générés sont versionnés pour que ce dépôt puisse être déployé seul.
 Après toute modification des formulaires partagés, exécuter dans le dépôt voisin
@@ -156,7 +161,7 @@ Après toute modification des formulaires partagés, exécuter dans le dépôt v
 des sources utilisées. La construction du backoffice copie ces ressources dans `dist`.
 
 Pour un dossier créé en agence, le responsable peut enregistrer le choix confirmé
-par le client parmi les offres déjà validées et transmises. Cette action réutilise
+par le client parmi les offres au tarif complet, sans transmission préalable au portail. Cette action réutilise
 les contrôles de sélection et de verrouillage du portail et journalise le gestionnaire.
 Elle permet ensuite de poursuivre le paiement et la préparation de la police depuis le backoffice.
 

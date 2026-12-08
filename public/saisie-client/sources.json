@@ -2,7 +2,7 @@
   "origine": "Formulaires du portail client FOLLOW-UP",
   "sha256": {
     "package.json": "cae46599f6babd3c3824471445a666f045bd698e8d2682a55bee593ccb7cec9a",
-    "saisie-client.html": "1748147f8d0b52678b0169b0d16b5982f56d45e0e490e6905262f77d1e0b2049",
+    "saisie-client.html": "db81d9a7cb49d7b44e2aeff9e52acdae2ee6c5e694c9429a6950be11622e22a9",
     "src/app/base-path.ts": "60970e2bc517f764e71902c515a492f4a5b19491c98299183bb0154881803014",
     "src/app/portal-context.tsx": "3cd800b345675192b3a083c292dedd7b50e9d9d1bd586d02f082e0dffeff0b04",
     "src/app/seo.ts": "bcdc9212132bc5e7253bb311c1995c5bdfa4e22ccbba884772de78b3bcb163c6",
@@ -60,7 +60,8 @@
     "src/routes/public-content-route.tsx": "36c7e8496c1320a403b2adab3c849df5a5db22af51e51ffde1c9b85920fb81a4",
     "src/routes/public-route-view.tsx": "f9c14aeb73eca2b74237f50da67b8c7c7630198832d0fa203cecf6af68443fee",
     "src/routes/request-page-route.tsx": "c08577f3ea94483236543d3507a407dcd991559ac990f66dda61386845439888",
-    "src/saisie-backoffice-entry.tsx": "0663ee904bff1f356809dd4435e37c9a23c16e0b531ee487f6488d06b7e30228",
+    "src/saisie-backoffice-entry.tsx": "d90619649e57eb45d0ffaf4895b2c1641f4efc29d780643dbe3a1e8107f0f023",
+    "src/saisie-backoffice.css": "a743db69a33be74762eea3c7af3115f24829f315ce1d464a847b284b26d0d804",
     "src/services/authentication-api.ts": "0b75e9f8e446a5a0756d85e642282348b588005069db63a51c464cb303a3f6a4",
     "src/services/automobile-driver.ts": "fd20dff6a62f856c3cde6ab1761795aeffd11d32367983f1155f2eb6061a831b",
     "src/services/automobile-dta.ts": "fc90ac344efadff72b9880c461e43ebcf021b153970550d94274f7c9e9ea7cf5",
@@ -84,7 +85,7 @@
     "src/services/subscription-api.ts": "f2808e12e43a358565352229a02d8ffb8ae137b9a0effcadae1827c15f6c4677",
     "src/services/use-request-submission.ts": "6df867f43fd387c1229a8c02f2ec7d852b4c090b8b211f1bb74de61f45ce476a",
     "src/services/vehicle-identifiers.ts": "487fcb8976147037b8d19e2bf659e029d7c364ab5f5c26333a12e996a5cbcd18",
-    "src/styles.css": "5a5c9e79d49fdb636fcca297f092748f995fa4be3746c48f989d9373a222e3df",
+    "src/styles.css": "8eb1778bf443d7032d555d3955b51789cb789f9d575b328e65080220492076fd",
     "src/types/domain.ts": "a2edeb08c5535b5e4b94f56b1ec871f61476ae80584d77f783dca186f99be295",
     "src/vite-env.d.ts": "f18812d38001708ebd36e84b5e3b09414b5d9fa883dbedca0851f26e66d13963",
     "vite.saisie.config.ts": "d2444a5b3cd2147663451b6f1fa857e5365736295ced76c66e16b8d27089ace5"
