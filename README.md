@@ -135,42 +135,29 @@ L’application est une SPA sans routes serveur : aucune redirection spéciale n
 - affichage desktop et mobile ;
 - navigation mobile avec fermeture automatique du menu.
 
-## Formulaire partagé de saisie agence
+## Souscription en agence
 
-**Production → Souscription en agence** utilise un seul tableau avec sa recherche et les actions
-**Voir le contrat / la souscription** et **Faire un autre contrat**. Les clients sans souscription
-en agence restent accessibles dans ce même tableau. Il n’affiche aucun statut de demande du portail.
-**Nouvelle souscription** ouvre une modale guidée avec une fiche vierge pour un nouveau client.
-Les étapes sont : client, apporteur, informations, offre, paiement et police. Pour un client
-existant, la fiche actuelle est chargée et le dossier de la ligne est repris sans le ressaisir.
-Le gestionnaire choisit un apporteur ou une affaire directe. Les vrais
-formulaires du portail client sont servis sous `public/saisie-client` dans un cadre
-isolé. Ils ne démarrent aucune session client et ne lisent pas ses brouillons.
-Les échanges entre le formulaire et le backoffice vérifient l’origine, la fenêtre
-source et un canal aléatoire. Seul le parent utilise la session backoffice pour l’API.
-Après l’enregistrement des informations, la modale passe aux tarifs, au choix confirmé sur place
-et au paiement manuel. Le montant TTC est imposé par l’offre ; un justificatif est facultatif.
-Le paiement peut être différé et repris depuis la même ligne, sans créer un autre dossier.
-Un règlement déjà confirmé n’est pas redemandé à la reprise. La dernière étape permet d’ouvrir
-directement la page de préparation de la police, avec retour vers la rubrique agence.
+**Production → Souscription en agence** conserve le tableau Référence, Client, Produit,
+Responsable, Créée le et Actions. La recherche porte sur les références et les fiches
+agence (nom, téléphone, NUI, CNI). Les comptes du portail ne sont pas des fiches agence.
 
-Les fichiers générés sont versionnés pour que ce dépôt puisse être déployé seul.
-Après toute modification des formulaires partagés, exécuter dans le dépôt voisin
-`portail-client-demo` : `npm run export:saisie`, puis inclure les modifications de
-`public/saisie-client` dans le commit backoffice. `sources.json` contient les SHA-256
-des sources utilisées. La construction du backoffice copie ces ressources dans `dist`.
+**Nouvelle souscription** ouvre une modale native du backoffice, avec les étapes
+Informations, Offre, Règlement et Police. L’assurance se choisit en premier dans un
+select. Identité, naissance, profession, NUI, CNI et permis sont regroupés ; l’apporteur
+est un champ, pas une étape. Les parties assurée et conductrice peuvent être distinctes.
+La carte grise et les garanties passent par les validations et tarifs existants.
 
-Pour un dossier créé en agence, le responsable peut enregistrer le choix confirmé
-par le client parmi les offres au tarif complet, sans transmission préalable au portail. Cette action réutilise
-les contrôles de sélection et de verrouillage du portail et journalise le gestionnaire.
-Elle permet ensuite de poursuivre le paiement et la préparation de la police depuis le backoffice.
+Aucun compte portail n’est créé : l’email est facultatif et aucun mot de passe n’est demandé.
+Les routes `/backoffice/agence` utilisent exclusivement la session et le CSRF du gestionnaire.
+Le formulaire ne charge pas le portail client dans un cadre.
 
-Les dossiers agence sont listés séparément des demandes du portail, grâce au filtre
-`origine=agence|portail` appliqué avant la pagination. Les dossiers existants sans
-provenance de saisie restent des demandes du portail. La rubrique agence possède
-une URL propre et conserve son contexte au retour du dossier et après actualisation.
+**Faire un autre contrat** reprend la fiche agence et les informations du dossier source.
+La date d’effet doit être confirmée. Les tarifs sont recalculés et les anciens paiements
+restent attachés à leur contrat. La référence source est vérifiée côté serveur.
+Le choix de l’offre est confirmé sur place, le règlement manuel utilise le TTC imposé par
+l’offre et le justificatif est facultatif. Reprendre un dossier payé ne redemande pas son
+règlement. La dernière étape ouvre la page existante de préparation de la police.
 
-La reprise conserve les personnes, le conducteur, le véhicule et les garanties renseignés.
-Une nouvelle date d’effet doit être confirmée ; seules les polices réellement renouvelables
-proposent leur échéance. Les prix sont recalculés et les paiements précédents restent sur
-leur contrat. La référence du dossier source est vérifiée pour le même client côté serveur.
+Le déploiement nécessite la migration backend `20261208_37`. Elle conserve les anciens
+comptes et dossiers en ajoutant leur fiche agence. L’activation future d’un accès au portail
+n’est pas incluse dans ce parcours.

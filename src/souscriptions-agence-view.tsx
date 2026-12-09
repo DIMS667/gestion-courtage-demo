@@ -5,15 +5,16 @@ import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Table,TableHeader,TableHead,TableBody,TableRow,TableCell} from "@/components/ui/table";
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from "@/components/ui/dialog";
-import {apiBackoffice,type ClientBackoffice,type ResumeDemandeClient,type DetailDemandeClient,type ContratAssuranceBackoffice,type PaiementBackoffice,type UtilisateurBackoffice} from "./services/api-backoffice";
+import {apiBackoffice,type ResumeDemandeClient,type DetailDemandeClient,type ContratAssuranceBackoffice,type PaiementBackoffice,type UtilisateurBackoffice} from "./services/api-backoffice";
+import {appelerAgence,type ClientAgence} from "./services/agence";
 import {SouscriptionAgence,type RenduOffresAgence,type RenduPaiementAgence} from "./souscription-agence";
 
 const montant=(v:number)=>`${v.toLocaleString("fr-FR")} FCFA`;
 const date=(v:string)=>new Date(`${v.slice(0,10)}T12:00:00`).toLocaleDateString("fr-FR");
 const MODES:Record<string,string>={especes:"Espèces",virement:"Virement",mtn_momo:"MTN MoMo",orange_money:"Orange Money"};
-type LigneAgence={client:ClientBackoffice;dossier?:ResumeDemandeClient;contrat?:ContratAssuranceBackoffice};
-type Creation={client?:ClientBackoffice;source?:string;dossier?:DetailDemandeClient};
-function clientDossier(c:ResumeDemandeClient["client"]):ClientBackoffice{return {...c,adresse:"",ville:"",statut:"actif",cree_le:"",nombre_demandes:0,nombre_documents:0,nombre_sinistres:0}}
+type LigneAgence={client:ClientAgence;dossier?:ResumeDemandeClient;contrat?:ContratAssuranceBackoffice};
+type Creation={client?:ClientAgence;source?:string;dossier?:DetailDemandeClient};
+function clientDossier(c:ResumeDemandeClient["client"]):ClientAgence{return {...c,adresse:"",ville:"",nui:"",numero_cni:"",informations:{},acces_portail:false,cree_le:""}}
 
 export function SouscriptionsAgenceView({version,utilisateur,referenceInitiale,onConsulter,onFermerConsultation,onPreparerPolice,renderOffres,renderPaiement}:{version:number;utilisateur:UtilisateurBackoffice;referenceInitiale:string|null;onConsulter:(reference:string)=>void;onFermerConsultation:()=>void;onPreparerPolice:(contrat:ContratAssuranceBackoffice)=>void;renderOffres:RenduOffresAgence;renderPaiement:RenduPaiementAgence}) {
   const [recherche,setRecherche]=useState("");
@@ -25,7 +26,7 @@ export function SouscriptionsAgenceView({version,utilisateur,referenceInitiale,o
   useEffect(()=>{
     let actif=true;
     const timer=setTimeout(()=>{
-      Promise.all([apiBackoffice.listerDemandes({origine:"agence",recherche:recherche.trim()||undefined}),apiBackoffice.listerClients({recherche:recherche.trim()||undefined}),apiBackoffice.listerContratsReels()]).then(([demandes,clients,contrats])=>{
+      Promise.all([apiBackoffice.listerDemandes({origine:"agence",recherche:recherche.trim()||undefined}),appelerAgence<ClientAgence[]>(`/clients${recherche.trim()?`?recherche=${encodeURIComponent(recherche.trim())}`:""}`),apiBackoffice.listerContratsReels()]).then(([demandes,clients,contrats])=>{
         if(!actif)return;
         const agences=demandes.filter(d=>d.origine==="agence");
         const lignes:LigneAgence[]=agences.map(d=>({client:clients.find(c=>c.id===d.client.id)??clientDossier(d.client),dossier:d,contrat:contrats.find(c=>c.demande_reference===d.reference)}));
@@ -39,19 +40,19 @@ export function SouscriptionsAgenceView({version,utilisateur,referenceInitiale,o
   const ouvrirCreation=(valeur:Creation)=>{onFermerConsultation();setCreation(valeur)};
   return <>
     <div className="module-heading"><div><p className="eyebrow">Production</p><h1>Souscription en agence</h1><p>Servez le client présent en agence : contrat, règlement et police.</p></div><Button onClick={()=>setCreation({})}><Plus/>Nouvelle souscription</Button></div>
-    <div className="toolbar"><div className="filter-search"><Search/><Input type="search" aria-label="Rechercher une souscription ou un client" value={recherche} onChange={event=>setRecherche(event.target.value)} placeholder="Client, téléphone, email ou référence…"/></div></div>
-    {resultat?.cle!==cle?<p role="status" className="p-6 text-sm text-muted-foreground">Chargement du tableau…</p>:resultat.erreur?<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4"><p>{resultat.erreur}</p><Button variant="outline" onClick={actualiser}>Réessayer</Button></div>:<div className="table-card"><Table><TableHeader><TableRow><TableHead>Contrat / souscription</TableHead><TableHead>Client</TableHead><TableHead>Assurance</TableHead><TableHead>Compagnie</TableHead><TableHead>Prime TTC</TableHead><TableHead>Date d’effet</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader><TableBody>{lignes.map(ligne=><TableRow key={ligne.dossier?.id??ligne.client.id}>
+    <div className="toolbar"><div className="filter-search"><Search/><Input type="search" aria-label="Rechercher une souscription ou un client" value={recherche} onChange={event=>setRecherche(event.target.value)} placeholder="Client, téléphone, NUI, CNI ou référence…"/></div></div>
+    {resultat?.cle!==cle?<p role="status" className="p-6 text-sm text-muted-foreground">Chargement du tableau…</p>:resultat.erreur?<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4"><p>{resultat.erreur}</p><Button variant="outline" onClick={actualiser}>Réessayer</Button></div>:<div className="table-card"><Table><TableHeader><TableRow><TableHead>Référence</TableHead><TableHead>Client</TableHead><TableHead>Produit</TableHead><TableHead>Responsable</TableHead><TableHead>Créée le</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader><TableBody>{lignes.map(ligne=><TableRow key={ligne.dossier?.id??ligne.client.id}>
       <TableCell className="ref-cell">{ligne.contrat?.numero_police||ligne.contrat?.reference||ligne.dossier?.reference||"—"}</TableCell>
-      <TableCell><strong>{ligne.client.nom_complet}</strong><small className="block break-all">{ligne.client.numero_telephone} · {ligne.client.adresse_email}</small></TableCell>
-      <TableCell>{ligne.contrat?.libelle_produit||ligne.dossier?.libelle_produit||"—"}</TableCell><TableCell>{ligne.contrat?.assureur??"—"}</TableCell><TableCell>{ligne.contrat?montant(ligne.contrat.prime_xaf):"—"}</TableCell><TableCell>{ligne.contrat?date(ligne.contrat.date_effet):"—"}</TableCell>
-      <TableCell><div className="agency-table-actions">{ligne.dossier&&<Button size="sm" variant="outline" onClick={()=>onConsulter(ligne.dossier!.reference)}><Eye/>{ligne.contrat?"Voir le contrat":"Voir la souscription"}</Button>}<Button size="sm" variant="outline" disabled={ligne.client.statut==="bloque"} onClick={()=>ouvrirCreation({client:ligne.client,source:ligne.dossier?.reference})}><FilePlus2/>Faire un autre contrat</Button></div></TableCell>
-    </TableRow>)}</TableBody></Table>{lignes.length===0&&<div className="request-empty-state"><strong>Aucun client pour cette recherche</strong><span>Utilisez « Nouvelle souscription » pour enregistrer un nouveau client.</span></div>}</div>}
+      <TableCell><strong>{ligne.client.nom_complet}</strong><small className="block break-all">{[ligne.client.numero_telephone,ligne.client.nui?`NUI : ${ligne.client.nui}`:ligne.client.adresse_email].filter(Boolean).join(" · ")}</small></TableCell>
+      <TableCell>{ligne.dossier?.libelle_produit||ligne.contrat?.libelle_produit||"—"}</TableCell><TableCell>{ligne.dossier?.responsable?.nom_complet??"—"}</TableCell><TableCell>{ligne.dossier?date(ligne.dossier.cree_le):ligne.client.cree_le?date(ligne.client.cree_le):"—"}</TableCell>
+      <TableCell><div className="agency-table-actions">{ligne.dossier&&<Button size="sm" variant="outline" onClick={()=>onConsulter(ligne.dossier!.reference)}><Eye/>{ligne.contrat?"Voir le contrat":"Voir la souscription"}</Button>}<Button size="sm" variant="outline" onClick={()=>ouvrirCreation({client:ligne.client,source:ligne.dossier?.reference})}><FilePlus2/>Faire un autre contrat</Button></div></TableCell>
+    </TableRow>)}</TableBody></Table>{lignes.length===0&&<div className="request-empty-state"><strong>Aucune souscription pour cette recherche</strong><span>Les contrats des clients servis en agence apparaîtront ici.</span></div>}</div>}
     {referenceInitiale&&!creation&&<ConsultationAgence key={referenceInitiale} reference={referenceInitiale} utilisateur={utilisateur} onFermer={onFermerConsultation} onAutre={client=>ouvrirCreation({client,source:referenceInitiale})} onContinuer={(client,dossier)=>ouvrirCreation({client,dossier})} onPreparerPolice={onPreparerPolice}/>}
     {creation&&<SouscriptionAgence key={creation.dossier?.reference??creation.client?.id??"nouveau"} clientInitial={creation.client} referenceSource={creation.source} dossierInitial={creation.dossier} onFermer={()=>setCreation(null)} onActualiser={actualiser} onPreparerPolice={contrat=>{setCreation(null);onPreparerPolice(contrat)}} renderOffres={renderOffres} renderPaiement={renderPaiement}/>}
   </>;
 }
 
-function ConsultationAgence({reference,utilisateur,onFermer,onAutre,onContinuer,onPreparerPolice}:{reference:string;utilisateur:UtilisateurBackoffice;onFermer:()=>void;onAutre:(client:ClientBackoffice)=>void;onContinuer:(client:ClientBackoffice,dossier:DetailDemandeClient)=>void;onPreparerPolice:(contrat:ContratAssuranceBackoffice)=>void}) {
+function ConsultationAgence({reference,utilisateur,onFermer,onAutre,onContinuer,onPreparerPolice}:{reference:string;utilisateur:UtilisateurBackoffice;onFermer:()=>void;onAutre:(client:ClientAgence)=>void;onContinuer:(client:ClientAgence,dossier:DetailDemandeClient)=>void;onPreparerPolice:(contrat:ContratAssuranceBackoffice)=>void}) {
   const [resultat,setResultat]=useState<{dossier:DetailDemandeClient;contrat?:ContratAssuranceBackoffice;paiements:PaiementBackoffice[]}|null>(null);
   const [erreur,setErreur]=useState("");
   const [version,setVersion]=useState(0);
