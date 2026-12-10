@@ -161,3 +161,9 @@ règlement. La dernière étape ouvre la page existante de préparation de la po
 Le déploiement nécessite la migration backend `20261208_37`. Elle conserve les anciens
 comptes et dossiers en ajoutant leur fiche agence. L’activation future d’un accès au portail
 n’est pas incluse dans ce parcours.
+
+Les étapes déjà atteintes sont accessibles par leur bouton ou par **Précédent**. Le formulaire
+d'informations et le règlement en cours conservent leur saisie pendant les retours. Avant paiement,
+une correction enregistre les informations sur le même dossier et recalcule ses offres ; elle nécessite
+la migration backend `20261210_38`. Après règlement confirmé ou création du contrat, le retour sert
+à consulter : les informations et le choix sont verrouillés, sans nouveau formulaire de paiement.

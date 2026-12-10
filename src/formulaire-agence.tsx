@@ -21,37 +21,53 @@ const lecturePersonne=(data:Record<string,unknown>):PersonneAgence=>{
  if(!resultat.prenom&&typeof data.prenoms==="string")resultat.prenom=data.prenoms;
  return resultat;
 };
+const lectureVehicule=(data:Record<string,unknown>):VehiculeAgence=>{
+ const v=objetAgence(data.vehicule),valeurs=vehiculeAgenceVide();
+ for(const cle of Object.keys(valeurs) as (keyof VehiculeAgence)[]){const valeur=v[cle];if(typeof valeur==="string"||typeof valeur==="number")Object.assign(valeurs,{[cle]:String(valeur)});if(typeof valeur==="boolean")Object.assign(valeurs,{[cle]:valeur})}
+ if(typeof v.possede_licence_transport==="boolean")valeurs.possede_licence_transport=v.possede_licence_transport?"oui":"non";
+ return valeurs;
+};
+const lectureMembres=(data:Record<string,unknown>):MembreSante[]=>{
+ const personnes=objetAgence(data.healthRequest).insuredPeople;
+ return Array.isArray(personnes)?personnes.flatMap(p=>{
+   const m=objetAgence(p);return m.relationship==="spouse"||m.relationship==="child"?[{id:String(m.id??crypto.randomUUID()),relationship:m.relationship,firstNames:String(m.firstNames??""),lastName:String(m.lastName??""),birthDate:String(m.birthDate??"")}]:[];
+ }):[];
+};
 
-export function FormulaireAgence({clientInitial,referenceSource,onEnregistre,onOccupation}:{clientInitial?:ClientAgence;referenceSource?:string;onEnregistre:(detail:DetailDemandeClient)=>void;onOccupation:(valeur:boolean)=>void}){
+export function FormulaireAgence({clientInitial,referenceSource,dossierInitial,revisionCourante,lectureSeule=false,onEnregistre,onOccupation,onModifie}:{clientInitial?:ClientAgence;referenceSource?:string;dossierInitial?:DetailDemandeClient;revisionCourante?:string;lectureSeule?:boolean;onEnregistre:(detail:DetailDemandeClient,modifie:boolean)=>void;onOccupation:(valeur:boolean)=>void;onModifie:(valeur:boolean)=>void}){
+ const initiales=dossierInitial?.donnees??{},couvertureInitiale=objetAgence(initiales.couverture);
  const [parametres,setParametres]=useState<ParametresAgence|null>(null);
  const [apporteurs,setApporteurs]=useState<{id:string;code:string;nom:string}[]>([]);
- const [client,setClient]=useState<PersonneAgence>(()=>clientInitial?personneDepuisFiche(clientInitial):personneAgenceVide());
+ const [client,setClient]=useState<PersonneAgence>(()=>dossierInitial?lecturePersonne(objetAgence(initiales.souscripteur)):clientInitial?personneDepuisFiche(clientInitial):personneAgenceVide());
  const [contexte,setContexte]=useState<ContexteAgence|null>(null);
  const [source,setSource]=useState(referenceSource??"");
- const [produit,setProduit]=useState("");
- const [apporteur,setApporteur]=useState("");
- const [pourAutrui,setPourAutrui]=useState(false);
- const [autreAssure,setAutreAssure]=useState(personneAgenceVide);
- const [conducteurDistinct,setConducteurDistinct]=useState(false);
- const [conducteur,setConducteur]=useState(personneAgenceVide);
- const [vehicule,setVehicule]=useState(vehiculeAgenceVide);
- const [dateEffet,setDateEffet]=useState("");
- const [duree,setDuree]=useState("");
- const [vignette,setVignette]=useState("");
- const [garanties,setGaranties]=useState<string[]>(["responsabilite_civile","defense_et_recours"]);
- const [autres,setAutres]=useState<Record<string,string>>({});
- const [membres,setMembres]=useState<MembreSante[]>([]);
- const [notes,setNotes]=useState("");
+ const [produit,setProduit]=useState(()=>initiales.sous_type_automobile==="moto_deux_trois_roues"?"moto":dossierInitial?.produit??"");
+ const [apporteur,setApporteur]=useState(()=>dossierInitial?.saisie_backoffice?.affaire_directe===true?"direct":String(dossierInitial?.saisie_backoffice?.apporteur_id??""));
+ const [pourAutrui,setPourAutrui]=useState(()=>objetAgence(initiales.beneficiaire).pour_autrui===true);
+ const [autreAssure,setAutreAssure]=useState(()=>lecturePersonne(objetAgence(initiales.assure)));
+ const [conducteurDistinct,setConducteurDistinct]=useState(()=>objetAgence(initiales.conducteur).est_souscripteur===false);
+ const [conducteur,setConducteur]=useState(()=>lecturePersonne(objetAgence(initiales.conducteur)));
+ const [vehicule,setVehicule]=useState(()=>lectureVehicule(initiales));
+ const [dateEffet,setDateEffet]=useState(()=>String(couvertureInitiale.date_effet_souhaitee??initiales.date_effet??""));
+ const [duree,setDuree]=useState(()=>couvertureInitiale.duree_mois?String(couvertureInitiale.duree_mois):"");
+ const [vignette,setVignette]=useState(()=>initiales.possede_vignette===true?"oui":initiales.possede_vignette===false?"non":"");
+ const [garanties,setGaranties]=useState<string[]>(()=>Array.isArray(couvertureInitiale.garanties)?couvertureInitiale.garanties.filter((g):g is string=>typeof g==="string"):["responsabilite_civile","defense_et_recours"]);
+ const [autres,setAutres]=useState<Record<string,string>>(()=>Object.fromEntries(Object.entries(objetAgence(initiales.informations_risque)).filter((e):e is [string,string]=>typeof e[1]==="string")));
+ const [membres,setMembres]=useState<MembreSante[]>(()=>lectureMembres(initiales));
+ const [notes,setNotes]=useState(()=>String(initiales.notes_gestionnaire??""));
  const [erreur,setErreur]=useState("");
  const [envoi,setEnvoi]=useState(false);
  const [version,setVersion]=useState(0);
  const [identifiant]=useState(()=>crypto.randomUUID());
+ const [enregistrement,setEnregistrement]=useState<DetailDemandeClient|null>(dossierInitial??null);
+ const [modifie,setModifie]=useState(false);
+ const signalerModification=()=>{setModifie(true);onModifie(true)};
  const soumission=useRef(false);
  const erreurRef=useRef<HTMLDivElement>(null);
  const vehiculeMotorise=produit==="automobile"||produit==="moto";
  const moto=produit==="moto";
  const reprendre=(ancien:SourceAgence)=>{
-   const data=ancien.donnees,v=objetAgence(data.vehicule),couverture=objetAgence(data.couverture),benef=objetAgence(data.beneficiaire),profil=objetAgence(data.conducteur);
+   const data=ancien.donnees,couverture=objetAgence(data.couverture),benef=objetAgence(data.beneficiaire),profil=objetAgence(data.conducteur);
    const souscripteur=lecturePersonne(objetAgence(data.souscripteur));
    setClient(courant=>{
      const reprise={...courant};
@@ -60,8 +76,7 @@ export function FormulaireAgence({clientInitial,referenceSource,onEnregistre,onO
      return reprise;
    });
    setProduit(data.sous_type_automobile==="moto_deux_trois_roues"?"moto":ancien.produit);
-   const valeurs=vehiculeAgenceVide();for(const cle of Object.keys(valeurs) as (keyof VehiculeAgence)[]){const valeur=v[cle];if(typeof valeur==="string"||typeof valeur==="number")Object.assign(valeurs,{[cle]:String(valeur)});if(typeof valeur==="boolean")Object.assign(valeurs,{[cle]:valeur})}
-   if(typeof v.possede_licence_transport==="boolean")valeurs.possede_licence_transport=v.possede_licence_transport?"oui":"non";
+   const valeurs=lectureVehicule(data);
    setVehicule(valeurs);setDuree(couverture.duree_mois?String(couverture.duree_mois):"");setDateEffet("");setVignette(data.possede_vignette===true?"oui":data.possede_vignette===false?"non":"");
    if(Array.isArray(couverture.garanties))setGaranties(couverture.garanties.filter((g):g is string=>typeof g==="string"));
    setPourAutrui(benef.pour_autrui===true);if(benef.pour_autrui)setAutreAssure(lecturePersonne(objetAgence(data.assure)));
@@ -72,9 +87,9 @@ export function FormulaireAgence({clientInitial,referenceSource,onEnregistre,onO
    let actif=true;Promise.all([appelerAgence<ParametresAgence>("/parametres"),appelerSaisie<{id:string;code:string;nom:string}[]>("/apporteurs")]).then(([p,a])=>{if(actif){setParametres(p);setApporteurs(a)}}).catch(cause=>{if(actif)setErreur(String(cause))});return()=>{actif=false};
  },[version]);
  useEffect(()=>{
-   if(!clientInitial)return;let actif=true;
+   if(!clientInitial||dossierInitial)return;let actif=true;
    appelerAgence<ContexteAgence>(`/clients/${clientInitial.id}`).then(c=>{if(!actif)return;setContexte(c);setClient(personneDepuisFiche(c.client));const reference=referenceSource??(c.dossiers.length===1?c.dossiers[0].reference:"");setSource(reference);const ancien=c.dossiers.find(d=>d.reference===reference);if(ancien)reprendre(ancien)}).catch(cause=>{if(actif)setErreur(String(cause))});return()=>{actif=false};
- },[clientInitial,referenceSource,version]);
+ },[clientInitial,referenceSource,dossierInitial,version]);
  const modifierVehicule=(cle:keyof VehiculeAgence,valeur:string|boolean)=>setVehicule(v=>({...v,[cle]:valeur}));
  const places=parametres?.places[vehicule.usage];
  const durees=moto?[2,3,4,6,8,12]:parametres?.durees[vehicule.usage]??[2,4,6,8,12];
@@ -83,6 +98,7 @@ export function FormulaireAgence({clientInitial,referenceSource,onEnregistre,onO
  const champVehicule=(cle:keyof VehiculeAgence,label:string,type="text",requis=true)=><label className="agency-field" htmlFor={`agence-vehicule-${cle}`} key={cle}><span>{label}{requis?" *":""}</span><Input id={`agence-vehicule-${cle}`} type={type} required={requis} min={type==="number"?1:undefined} max={cle==="puissance_fiscale"?99:cle==="nombre_places"?100:cle==="date_premiere_mise_circulation"?new Date().toLocaleDateString("en-CA"):undefined} maxLength={cle==="numero_chassis"?17:100} pattern={cle==="numero_chassis"?"[A-Z0-9]{17}":cle==="immatriculation"?moto?"[A-Z]{4} [0-9]{3} [A-Z]{2}":"[A-Z]{2} [0-9]{3} [A-Z]{2}":undefined} placeholder={cle==="immatriculation"?moto?"CEMT 551 EA":"LT 123 AB":undefined} value={String(vehicule[cle])} onChange={e=>modifierVehicule(cle,["numero_chassis","immatriculation"].includes(cle)?e.target.value.toUpperCase():e.target.value)}/></label>;
  const soumettre=async(e:FormEvent<HTMLFormElement>)=>{
    e.preventDefault();if(soumission.current||!parametres)return;
+   if(enregistrement&&(!modifie||lectureSeule)){onEnregistre(enregistrement,false);return}
    if(vehiculeMotorise&&!(conducteurDistinct?conducteur.profession:client.profession)){setErreur("Choisissez le métier du conducteur pour appliquer le tarif de la compagnie.");erreurRef.current?.focus();return}
    soumission.current=true;setEnvoi(true);onOccupation(true);setErreur("");
    try{
@@ -91,20 +107,23 @@ export function FormulaireAgence({clientInitial,referenceSource,onEnregistre,onO
      if(produit==="sante"){const assure=pourAutrui?autreAssure:client;donnees.healthRequest={insuredName:`${assure.prenom} ${assure.nom}`,insuredPeople:[{id:"principal",relationship:"principal",firstNames:assure.prenom,lastName:assure.nom,birthDate:assure.date_naissance,desiredStartDate:dateEffet},...membres]}}
      const clientApi=personneVersApi({...client,categorie_permis:moto&&!conducteurDistinct?"A":client.categorie_permis});
      const conducteurApi=conducteurDistinct?personneVersApi({...conducteur,categorie_permis:moto?"A":conducteur.categorie_permis}):pourAutrui?clientApi:null;
-     const detail=await appelerAgence<DetailDemandeClient>("/souscriptions","POST",{identifiant_saisie:identifiant,client_agence_id:clientInitial?.id??null,reference_reprise:source||null,produit,client:clientApi,assure:pourAutrui?personneVersApi(autreAssure):null,conducteur:vehiculeMotorise?conducteurApi:null,affaire_directe:apporteur==="direct",apporteur_id:apporteur==="direct"?null:apporteur,donnees});
-     onEnregistre(detail);
+     const chemin=enregistrement?`/souscriptions/${encodeURIComponent(enregistrement.reference)}`:"/souscriptions";
+     const detail=await appelerAgence<DetailDemandeClient>(chemin,enregistrement?"PATCH":"POST",{identifiant_saisie:identifiant,client_agence_id:enregistrement?.client.id??clientInitial?.id??null,reference_reprise:source||null,produit,client:clientApi,assure:pourAutrui?personneVersApi(autreAssure):null,conducteur:vehiculeMotorise?conducteurApi:null,affaire_directe:apporteur==="direct",apporteur_id:apporteur==="direct"?null:apporteur,donnees,...(enregistrement?{modifie_le_attendu:revisionCourante??enregistrement.modifie_le}:{})});
+     setEnregistrement(detail);setModifie(false);onModifie(false);onEnregistre(detail,true);
    }catch(cause){setErreur(cause instanceof Error?cause.message:"L’enregistrement a échoué.");requestAnimationFrame(()=>erreurRef.current?.focus())}
    finally{soumission.current=false;setEnvoi(false);onOccupation(false)}
  };
- return <form onSubmit={e=>void soumettre(e)} className="agency-native-form">
+ return <form onSubmit={e=>void soumettre(e)} onChange={signalerModification} className="agency-native-form">
+   {lectureSeule&&<p className="agency-info-note">Un paiement ou un contrat est enregistré. Ces informations restent consultables et sont verrouillées.</p>}
    {erreur&&<div ref={erreurRef} role="alert" tabIndex={-1} className="agency-form-error"><strong>Vérifiez la saisie</strong><p>{erreur}</p>{!parametres&&<Button type="button" variant="outline" onClick={()=>setVersion(v=>v+1)}>Réessayer</Button>}</div>}
+   <fieldset disabled={lectureSeule||envoi} className="agency-form-sections">
    <section className="agency-intake-section"><div className="agency-section-heading"><ShieldCheck/><div><h2>Assurance à souscrire</h2><p>Choisissez l’assurance pour afficher les informations nécessaires.</p></div></div><label className="agency-field" htmlFor="agence-produit"><span>Assurance *</span><select id="agence-produit" className="agency-select" required value={produit} disabled={envoi||!parametres} onChange={e=>{setProduit(e.target.value);setPourAutrui(false);setConducteurDistinct(false);setMembres([]);setDateEffet("");setVehicule(vehiculeAgenceVide());setDuree("");setGaranties(["responsabilite_civile","defense_et_recours"]);setAutres({})}}><option value="">Sélectionner une assurance</option>{Object.entries(parametres?.produits??{}).map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label>
    {contexte&&contexte.dossiers.length>0&&<label className="agency-field mt-4" htmlFor="agence-source"><span>Informations à reprendre</span><select id="agence-source" className="agency-select" value={source} onChange={e=>{setSource(e.target.value);const ancien=contexte.dossiers.find(d=>d.reference===e.target.value);if(ancien)reprendre(ancien);else{setVehicule(vehiculeAgenceVide());setProduit("")}}}><option value="">Nouveau véhicule ou nouvelle assurance</option>{contexte.dossiers.map(d=><option value={d.reference} key={d.reference}>{d.reference} · {d.libelle_produit} · {String(objetAgence(d.donnees.vehicule).immatriculation??"")}</option>)}</select></label>}
    </section>
    {produit&&<fieldset disabled={envoi} className="agency-form-sections">
-     <FichePersonneAgence prefixe="agence-client" titre="Fiche du client en agence" valeur={client} onChange={setClient} permis={vehiculeMotorise&&!conducteurDistinct} moto={moto}/>
+     <FichePersonneAgence prefixe="agence-client" titre="Fiche du client en agence" valeur={client} onChange={v=>{setClient(v);signalerModification()}} permis={vehiculeMotorise&&!conducteurDistinct} moto={moto} lectureSeule={lectureSeule}/>
      <section className="agency-intake-section"><h2>Personne assurée{vehiculeMotorise?" et conducteur":""}</h2><div className="agency-inline-options"><label><input type="checkbox" checked={pourAutrui} onChange={e=>setPourAutrui(e.target.checked)}/> Le client assure une autre personne</label>{vehiculeMotorise&&<label><input type="checkbox" checked={conducteurDistinct} onChange={e=>setConducteurDistinct(e.target.checked)}/> Le conducteur habituel est une autre personne</label>}</div>
-       {pourAutrui&&<FichePersonneAgence prefixe="agence-assure" titre="Identité de la personne assurée" valeur={autreAssure} onChange={setAutreAssure}/>}{conducteurDistinct&&vehiculeMotorise&&<FichePersonneAgence prefixe="agence-conducteur" titre="Conducteur habituel" valeur={conducteur} onChange={setConducteur} permis moto={moto}/>}
+       {pourAutrui&&<FichePersonneAgence prefixe="agence-assure" titre="Identité de la personne assurée" valeur={autreAssure} onChange={v=>{setAutreAssure(v);signalerModification()}} lectureSeule={lectureSeule}/>}{conducteurDistinct&&vehiculeMotorise&&<FichePersonneAgence prefixe="agence-conducteur" titre="Conducteur habituel" valeur={conducteur} onChange={v=>{setConducteur(v);signalerModification()}} lectureSeule={lectureSeule} permis moto={moto}/>}
      </section>
      {vehiculeMotorise&&<section className="agency-intake-section"><div className="agency-section-heading"><div><h2>Véhicule · informations de la carte grise</h2><p>Les caractéristiques du véhicule déterminent les tarifs compatibles.</p></div></div><div className="agency-native-grid">
        {champVehicule("marque","Marque")}{champVehicule("modele","Modèle / type")}{champVehicule("immatriculation","Immatriculation")}{champVehicule("date_premiere_mise_circulation","Première mise en circulation","date")}{champVehicule("numero_chassis","Numéro de châssis (17 caractères)")}
@@ -126,5 +145,7 @@ export function FormulaireAgence({clientInitial,referenceSource,onEnregistre,onO
      </section>
      <div className="agency-intake-footer"><p>Les tarifs seront calculés par les compagnies à partir de ces informations.</p><Button type="submit" disabled={envoi||!parametres}>{envoi?<LoaderCircle className="animate-spin"/>:<ArrowRight/>}Enregistrer et afficher les offres</Button></div>
    </fieldset>}
+   </fieldset>
+   {enregistrement&&<Button type="button" disabled={envoi||(!lectureSeule&&modifie)} variant="outline" onClick={()=>onEnregistre(enregistrement,false)}>Continuer vers les offres</Button>}
  </form>;
 }
