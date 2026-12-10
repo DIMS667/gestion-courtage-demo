@@ -6,7 +6,8 @@ const categoriesAvecLicenceTransport = new Set([
 
 export const concerneLicenceTransport = (usage: string) => categoriesAvecLicenceTransport.has(usage);
 
-export function montantDta(usage: string, puissance: number, licenceTransport: boolean | null): number | undefined {
+export function montantDta(usage: string, puissance: number, licenceTransport: boolean | null, possedeDta = false): number | undefined {
+  if (possedeDta) return 0;
   if (!Number.isInteger(puissance) || puissance < 2 || puissance > 99) return undefined;
   const avecLt = concerneLicenceTransport(usage) && licenceTransport === true;
   const tranche = puissance <= 7 ? 0 : puissance <= 13 ? 1 : puissance <= 20 ? 2 : 3;
@@ -16,6 +17,7 @@ export function montantDta(usage: string, puissance: number, licenceTransport: b
 export function explicationDta(value: unknown): string | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const detail = value as Record<string, unknown>;
+  if (detail.tarif === "deja_acquittee") return "DTA déjà acquittée : aucun montant ajouté à cette offre.";
   if (detail.tarif === "avec_lt") return "DTA au tarif avec licence de transport (LT).";
   if (detail.tarif === "general") return detail.possede_licence_transport === false
     ? "Sans licence de transport, le tarif général de la DTA s’applique."

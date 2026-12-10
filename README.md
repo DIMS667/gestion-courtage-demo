@@ -147,7 +147,7 @@ select. Identité, naissance, profession, NUI, CNI et permis sont regroupés ; l
 est un champ, pas une étape. Les parties assurée et conductrice peuvent être distinctes.
 La carte grise et les garanties passent par les validations et tarifs existants.
 
-Aucun compte portail n’est créé : l’email est facultatif et aucun mot de passe n’est demandé.
+L’e-mail et le NUI du client sont obligatoires. Aucun compte portail n’est créé et aucun mot de passe n’est demandé.
 Les routes `/backoffice/agence` utilisent exclusivement la session et le CSRF du gestionnaire.
 Le formulaire ne charge pas le portail client dans un cadre.
 
@@ -172,3 +172,11 @@ Pour l'automobile, **Préparer avec un tarifaire** remplace la saisie libre de g
 y compris lorsque le dossier n'a pas de sous-type. Le type est alors confirmé avant le calcul.
 Les garanties sont cochées dans le catalogue de la compagnie ; primes, frais et taxes viennent
 du serveur. Une erreur de chargement propose de réessayer et n'ouvre jamais le formulaire générique.
+
+La DTA déjà acquittée est déclarée avec des boutons Oui / Non, comme la licence de transport.
+Le choix est repris du dossier et transmis au calcul : Oui donne 0 FCFA de DTA à ajouter, Non
+applique la tranche correspondante. Les primes, frais et taxes restent calculés par le serveur.
+
+La date d'effet est limitée à aujourd'hui et aux dates futures (heure du Cameroun), dans la
+saisie en agence et la préparation d'offres. Une ancienne date de police peut être conservée
+lors d'une correction d'autres informations. Les personnes sont présentées Nom puis Prénoms.

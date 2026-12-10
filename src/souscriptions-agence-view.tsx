@@ -3,6 +3,7 @@ import {Eye,Plus,Search,FilePlus2} from "lucide-react";
 import {toast} from "sonner";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
+import {Skeleton} from "@/components/ui/skeleton";
 import {Table,TableHeader,TableHead,TableBody,TableRow,TableCell} from "@/components/ui/table";
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import {apiBackoffice,type ResumeDemandeClient,type DetailDemandeClient,type ContratAssuranceBackoffice,type PaiementBackoffice,type UtilisateurBackoffice} from "./services/api-backoffice";
@@ -15,6 +16,20 @@ const MODES:Record<string,string>={especes:"Espèces",virement:"Virement",mtn_mo
 type LigneAgence={client:ClientAgence;dossier?:ResumeDemandeClient;contrat?:ContratAssuranceBackoffice};
 type Creation={client?:ClientAgence;source?:string;dossier?:DetailDemandeClient};
 function clientDossier(c:ResumeDemandeClient["client"]):ClientAgence{return {...c,adresse:"",ville:"",nui:"",numero_cni:"",informations:{},acces_portail:false,cree_le:""}}
+
+function LignesChargementAgence() {
+  const [visible,setVisible]=useState(false);
+  useEffect(()=>{const delai=setTimeout(()=>setVisible(true),180);return()=>clearTimeout(delai)},[]);
+  const barre="h-4 bg-slate-200 motion-reduce:animate-none";
+  return <>{Array.from({length:5},(_,index)=><TableRow key={index} aria-hidden="true" className={visible?"":"invisible"}>
+    <TableCell><Skeleton className={`${barre} w-36`}/></TableCell>
+    <TableCell><Skeleton className={`${barre} w-40`}/><Skeleton className="mt-2 h-3 w-28 bg-slate-200 motion-reduce:animate-none"/></TableCell>
+    <TableCell><Skeleton className={`${barre} w-32`}/></TableCell>
+    <TableCell><Skeleton className={`${barre} w-32`}/></TableCell>
+    <TableCell><Skeleton className={`${barre} w-24`}/></TableCell>
+    <TableCell><div className="agency-table-actions"><Skeleton className="h-8 w-36 bg-slate-200 motion-reduce:animate-none"/><Skeleton className="h-8 w-40 bg-slate-200 motion-reduce:animate-none"/></div></TableCell>
+  </TableRow>)}</>;
+}
 
 export function SouscriptionsAgenceView({version,utilisateur,referenceInitiale,onConsulter,onFermerConsultation,onPreparerPolice,renderOffres,renderPaiement}:{version:number;utilisateur:UtilisateurBackoffice;referenceInitiale:string|null;onConsulter:(reference:string)=>void;onFermerConsultation:()=>void;onPreparerPolice:(contrat:ContratAssuranceBackoffice)=>void;renderOffres:RenduOffresAgence;renderPaiement:RenduPaiementAgence}) {
   const [recherche,setRecherche]=useState("");
@@ -36,17 +51,18 @@ export function SouscriptionsAgenceView({version,utilisateur,referenceInitiale,o
     },recherche.trim()?250:0);
     return()=>{actif=false;clearTimeout(timer)};
   },[cle,recherche]);
-  const lignes=resultat?.cle===cle?resultat.lignes:[];
+  const chargement=resultat?.cle!==cle;
+  const lignes=!chargement?resultat.lignes:[];
   const ouvrirCreation=(valeur:Creation)=>{onFermerConsultation();setCreation(valeur)};
   return <>
     <div className="module-heading"><div><p className="eyebrow">Production</p><h1>Souscription en agence</h1><p>Servez le client présent en agence : contrat, règlement et police.</p></div><Button onClick={()=>setCreation({})}><Plus/>Nouvelle souscription</Button></div>
     <div className="toolbar"><div className="filter-search"><Search/><Input type="search" aria-label="Rechercher une souscription ou un client" value={recherche} onChange={event=>setRecherche(event.target.value)} placeholder="Client, téléphone, NUI, CNI ou référence…"/></div></div>
-    {resultat?.cle!==cle?<p role="status" className="p-6 text-sm text-muted-foreground">Chargement du tableau…</p>:resultat.erreur?<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4"><p>{resultat.erreur}</p><Button variant="outline" onClick={actualiser}>Réessayer</Button></div>:<div className="table-card"><Table><TableHeader><TableRow><TableHead>Référence</TableHead><TableHead>Client</TableHead><TableHead>Produit</TableHead><TableHead>Responsable</TableHead><TableHead>Créée le</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader><TableBody>{lignes.map(ligne=><TableRow key={ligne.dossier?.id??ligne.client.id}>
+    {!chargement&&resultat.erreur?<div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4"><p>{resultat.erreur}</p><Button variant="outline" onClick={actualiser}>Réessayer</Button></div>:<div className="table-card" aria-busy={chargement}>{chargement&&<span role="status" className="sr-only">Chargement des souscriptions</span>}<Table aria-label="Souscriptions en agence"><TableHeader><TableRow><TableHead>Référence</TableHead><TableHead>Client</TableHead><TableHead>Produit</TableHead><TableHead>Responsable</TableHead><TableHead>Créée le</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader><TableBody>{chargement?<LignesChargementAgence key={cle}/>:lignes.map(ligne=><TableRow key={ligne.dossier?.id??ligne.client.id}>
       <TableCell className="ref-cell">{ligne.contrat?.numero_police||ligne.contrat?.reference||ligne.dossier?.reference||"—"}</TableCell>
       <TableCell><strong>{ligne.client.nom_complet}</strong><small className="block break-all">{[ligne.client.numero_telephone,ligne.client.nui?`NUI : ${ligne.client.nui}`:ligne.client.adresse_email].filter(Boolean).join(" · ")}</small></TableCell>
       <TableCell>{ligne.dossier?.libelle_produit||ligne.contrat?.libelle_produit||"—"}</TableCell><TableCell>{ligne.dossier?.responsable?.nom_complet??"—"}</TableCell><TableCell>{ligne.dossier?date(ligne.dossier.cree_le):ligne.client.cree_le?date(ligne.client.cree_le):"—"}</TableCell>
       <TableCell><div className="agency-table-actions">{ligne.dossier&&<Button size="sm" variant="outline" onClick={()=>onConsulter(ligne.dossier!.reference)}><Eye/>{ligne.contrat?"Voir le contrat":"Voir la souscription"}</Button>}<Button size="sm" variant="outline" onClick={()=>ouvrirCreation({client:ligne.client,source:ligne.dossier?.reference})}><FilePlus2/>Faire un autre contrat</Button></div></TableCell>
-    </TableRow>)}</TableBody></Table>{lignes.length===0&&<div className="request-empty-state"><strong>Aucune souscription pour cette recherche</strong><span>Les contrats des clients servis en agence apparaîtront ici.</span></div>}</div>}
+    </TableRow>)}</TableBody></Table>{!chargement&&lignes.length===0&&<div className="request-empty-state"><strong>Aucune souscription pour cette recherche</strong><span>Les contrats des clients servis en agence apparaîtront ici.</span></div>}</div>}
     {referenceInitiale&&!creation&&<ConsultationAgence key={referenceInitiale} reference={referenceInitiale} utilisateur={utilisateur} onFermer={onFermerConsultation} onAutre={client=>ouvrirCreation({client,source:referenceInitiale})} onContinuer={(client,dossier)=>ouvrirCreation({client,dossier})} onPreparerPolice={onPreparerPolice}/>}
     {creation&&<SouscriptionAgence key={creation.dossier?.reference??creation.client?.id??"nouveau"} clientInitial={creation.client} referenceSource={creation.source} dossierInitial={creation.dossier} onFermer={()=>setCreation(null)} onActualiser={actualiser} onPreparerPolice={contrat=>{setCreation(null);onPreparerPolice(contrat)}} renderOffres={renderOffres} renderPaiement={renderPaiement}/>}
   </>;
@@ -70,7 +86,7 @@ function ConsultationAgence({reference,utilisateur,onFermer,onAutre,onContinuer,
   return <Dialog open onOpenChange={ouvert=>{if(!ouvert)onFermer()}}><DialogContent className="agency-wizard-dialog agency-consultation-dialog"><DialogHeader className="agency-wizard-header"><DialogTitle>{c?"Contrat du client":"Souscription du client"}</DialogTitle><DialogDescription>{d?`${d.client.nom_complet} · ${c?.numero_police||c?.reference||reference}`:"Chargement des informations…"}</DialogDescription></DialogHeader><div className="agency-wizard-body agency-consultation">
     {erreur&&<div role="alert"><p>{erreur}</p><Button variant="outline" onClick={()=>{setErreur("");setVersion(v=>v+1)}}>Réessayer</Button></div>}
     {!resultat&&!erreur&&<p role="status">Chargement du contrat…</p>}
-    {d&&<><dl className="agency-info-grid"><div><dt>Client</dt><dd>{d.client.nom_complet}<br/>{d.client.numero_telephone}<br/>{d.client.adresse_email}</dd></div><div><dt>Gestionnaire</dt><dd>{d.responsable?.nom_complet??"—"}</dd></div><div><dt>Apporteur</dt><dd>{String(d.saisie_backoffice?.apporteur_libelle??"Affaire directe")}</dd></div><div><dt>Personne assurée</dt><dd>{assure?[assure.prenom,assure.nom].filter(Boolean).join(" "):"—"}</dd></div>{vehicule&&<div><dt>Véhicule</dt><dd>{[vehicule.marque,vehicule.modele,vehicule.immatriculation].filter(Boolean).join(" · ")}</dd></div>}{conducteur&&<div><dt>Conducteur habituel</dt><dd>{[conducteur.prenoms,conducteur.nom].filter(Boolean).join(" ")}</dd></div>}</dl>
+    {d&&<><dl className="agency-info-grid"><div><dt>Client</dt><dd>{d.client.nom_complet}<br/>{d.client.numero_telephone}<br/>{d.client.adresse_email}</dd></div><div><dt>Gestionnaire</dt><dd>{d.responsable?.nom_complet??"—"}</dd></div><div><dt>Apporteur</dt><dd>{String(d.saisie_backoffice?.apporteur_libelle??"Affaire directe")}</dd></div><div><dt>Personne assurée</dt><dd>{assure?[assure.nom,assure.prenom].filter(Boolean).join(" "):"—"}</dd></div>{vehicule&&<div><dt>Véhicule</dt><dd>{[vehicule.marque,vehicule.modele,vehicule.immatriculation].filter(Boolean).join(" · ")}</dd></div>}{conducteur&&<div><dt>Conducteur habituel</dt><dd>{[conducteur.nom,conducteur.prenoms].filter(Boolean).join(" ")}</dd></div>}</dl>
       {c?<section className="agency-contract-summary"><h2 className="mb-4 text-xl font-semibold">{c.libelle_produit}</h2><dl className="agency-info-grid"><div><dt>Compagnie</dt><dd>{c.assureur}</dd></div><div><dt>Offre retenue</dt><dd>{c.offre_reference}</dd></div><div><dt>Prime TTC</dt><dd className="font-semibold">{montant(c.prime_xaf)}</dd></div><div><dt>Période de couverture</dt><dd>{date(c.date_effet)} au {date(c.date_expiration)}</dd></div></dl><h3 className="mt-5 font-semibold">Garanties</h3><ul className="mt-2 list-disc pl-5">{c.garanties.map((g,i)=><li key={i}>{g}</li>)}</ul></section>:<p className="rounded-xl bg-slate-50 p-4 text-sm">La police n’a pas encore été préparée. Reprenez cette souscription pour terminer l’offre et le règlement.</p>}
       {c&&<DetailsContratAgence contrat={c}/>}
       {resultat.paiements.length>0&&<section><h2 className="mb-3 font-semibold">Règlements enregistrés</h2>{resultat.paiements.map(p=><p key={p.id} className="mb-3 rounded-xl border p-3 text-sm"><strong>{p.reference}</strong> · {montant(p.montant_xaf)} · {MODES[p.mode_paiement]??p.mode_paiement} · {p.date_paiement?date(p.date_paiement):""}<br/>{p.reference_transaction} · {p.enregistre_par_nom}{p.detail_fraction?.date_debut&&p.detail_fraction.date_fin&&<small className="mt-1 block">Période réglée : {date(p.detail_fraction.date_debut)} au {date(p.detail_fraction.date_fin)}</small>}</p>)}</section>}

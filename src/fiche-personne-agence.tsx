@@ -2,7 +2,7 @@ import {Input} from "@/components/ui/input";
 import {MetierSelect} from "./components/metier-select";
 import type {PersonneAgence} from "./services/agence";
 
-export function FichePersonneAgence({prefixe,titre,valeur,onChange,permis=false,moto=false,lectureSeule=false}:{prefixe:string;titre:string;valeur:PersonneAgence;onChange:(p:PersonneAgence)=>void;permis?:boolean;moto?:boolean;lectureSeule?:boolean}){
+export function FichePersonneAgence({prefixe,titre,valeur,onChange,permis=false,moto=false,lectureSeule=false,coordonneesObligatoires=false}:{prefixe:string;titre:string;valeur:PersonneAgence;onChange:(p:PersonneAgence)=>void;permis?:boolean;moto?:boolean;lectureSeule?:boolean;coordonneesObligatoires?:boolean}){
  const modifier=(cle:keyof PersonneAgence,v:string)=>onChange({...valeur,[cle]:v});
  const aujourdHui=new Date().toLocaleDateString("en-CA");
  const champ=(cle:keyof PersonneAgence,label:string,type="text",obligatoire=false)=> <label className="agency-field" htmlFor={`${prefixe}-${cle}`} key={cle}><span>{label}{obligatoire&&<span aria-hidden="true"> *</span>}</span><Input id={`${prefixe}-${cle}`} type={type} value={valeur[cle]} required={obligatoire} readOnly={lectureSeule} max={type==="date"&&(cle==="date_naissance"||cle==="cni_delivree_le"||cle==="permis_delivre_le")?aujourdHui:undefined} maxLength={cle==="adresse"?255:cle==="adresse_email"?320:cle==="nui"?40:["numero_cni","numero_permis"].includes(cle)?80:cle==="nom"||cle==="prenom"?100:120} onChange={e=>modifier(cle,["nui","numero_cni","numero_permis"].includes(cle)?e.target.value.toUpperCase():e.target.value)}/></label>;
@@ -11,7 +11,7 @@ export function FichePersonneAgence({prefixe,titre,valeur,onChange,permis=false,
    {champ("nom","Nom","text",true)}{champ("prenom","Prénoms","text",true)}
    {champ("date_naissance","Date de naissance","date",true)}{champ("lieu_naissance","Lieu de naissance")}{champ("telephone","Téléphone","tel",true)}
    <div className="agency-field"><label htmlFor={`${prefixe}-profession`}>Profession{permis?" *":""}</label><MetierSelect id={`${prefixe}-profession`} value={valeur.profession} onChange={m=>modifier("profession",m.libelle)} required={permis} disabled={lectureSeule}/></div>
-   {champ("adresse_email","Email (facultatif)","email")}{champ("nui","NUI")}
+   {champ("adresse_email",coordonneesObligatoires?"Email":"Email (facultatif)","email",coordonneesObligatoires)}{champ("nui","NUI","text",coordonneesObligatoires)}
    {champ("adresse","Adresse")}{champ("ville","Ville")}
  </div><h3 className="agency-subheading">Carte nationale d’identité</h3><div className="agency-native-grid">
    {champ("numero_cni","Numéro de CNI")}{champ("cni_delivree_le","CNI délivrée le","date")}{champ("cni_valide_jusqu_au","CNI valable jusqu’au","date")}{champ("cni_delivree_a","Lieu de délivrance de la CNI")}

@@ -8,7 +8,7 @@ export type SourceAgence={reference:string;produit:string;libelle_produit:string
 export type ContexteAgence={client:ClientAgence;dossiers:SourceAgence[]};
 export function personneDepuisFiche(client:ClientAgence):PersonneAgence{
  const mots=client.nom_complet.trim().split(/\s+/);
- const valeurs={...personneAgenceVide(),prenom:mots.slice(0,-1).join(" "),nom:mots.at(-1)??"",telephone:client.numero_telephone,adresse_email:client.adresse_email,adresse:client.adresse,ville:client.ville,nui:client.nui,numero_cni:client.numero_cni};
+ const valeurs={...personneAgenceVide(),prenom:mots.slice(1).join(" "),nom:mots[0]??"",telephone:client.numero_telephone,adresse_email:client.adresse_email,adresse:client.adresse,ville:client.ville,nui:client.nui,numero_cni:client.numero_cni};
  for(const cle of Object.keys(valeurs) as (keyof PersonneAgence)[]){const valeur=client.informations[cle];if(typeof valeur==="string")valeurs[cle]=valeur}
  return valeurs;
 }
