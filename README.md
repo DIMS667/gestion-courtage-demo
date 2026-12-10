@@ -147,6 +147,11 @@ select. Identité, naissance, profession, NUI, CNI et permis sont regroupés ; l
 est un champ, pas une étape. Les parties assurée et conductrice peuvent être distinctes.
 La carte grise et les garanties passent par les validations et tarifs existants.
 
+Les choix de rôles regroupent les champs dans une seule fiche par personne : CNI pour le
+souscripteur, permis pour le chauffeur et carte grise pour l’assuré. Si l’assuré distinct est
+aussi le chauffeur, cochez **L’assuré est aussi le chauffeur** : sa fiche réunit le permis et
+la carte grise. Les retours et la reprise d’une souscription conservent ces choix et les saisies.
+
 L’e-mail et le NUI du client sont obligatoires. Aucun compte portail n’est créé et aucun mot de passe n’est demandé.
 Les routes `/backoffice/agence` utilisent exclusivement la session et le CSRF du gestionnaire.
 Le formulaire ne charge pas le portail client dans un cadre.
@@ -180,3 +185,9 @@ applique la tranche correspondante. Les primes, frais et taxes restent calculés
 La date d'effet est limitée à aujourd'hui et aux dates futures (heure du Cameroun), dans la
 saisie en agence et la préparation d'offres. Une ancienne date de police peut être conservée
 lors d'une correction d'autres informations. Les personnes sont présentées Nom puis Prénoms.
+
+La moto dispose de son propre catalogue : RC / Recours des tiers incendie, Incendie et
+Individuelle accidents du conducteur uniquement. La RC est précochée. Les anciens choix
+voiture (dont Défense et recours et IPT) sont retirés lors de la préparation d’une nouvelle
+souscription moto. La fiche compagnie conserve la RC du document source et indique les
+prix des deux autres garanties « À confirmer », sans réutiliser les anciennes primes IPT.
