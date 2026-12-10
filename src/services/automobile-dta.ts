@@ -17,7 +17,7 @@ export function montantDta(usage: string, puissance: number, licenceTransport: b
 export function explicationDta(value: unknown): string | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const detail = value as Record<string, unknown>;
-  if (detail.tarif === "deja_acquittee") return "DTA déjà acquittée : aucun montant ajouté à cette offre.";
+  if (detail.tarif === "deja_acquittee") return "Vignette disponible : rien à ajouter.";
   if (detail.tarif === "avec_lt") return "DTA au tarif avec licence de transport (LT).";
   if (detail.tarif === "general") return detail.possede_licence_transport === false
     ? "Sans licence de transport, le tarif général de la DTA s’applique."
