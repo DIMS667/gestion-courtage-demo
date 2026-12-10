@@ -21,6 +21,13 @@ const objet = (value: unknown): Record<string, unknown> => value && typeof value
 const texte = (value: unknown) => typeof value === "string" ? value.trim() : "";
 const nombre = (value: unknown) => typeof value === "number" && Number.isInteger(value) && value > 0 ? String(value) : "";
 
+export function typeVehiculeOffre(donnees: Record<string, unknown>, sousType: string | null): "voiture" | "moto_deux_trois_roues" | "" {
+  for (const valeur of [sousType, donnees.sous_type_automobile, objet(donnees.vehicule).type_vehicule]) {
+    if (valeur === "voiture" || valeur === "moto_deux_trois_roues") return valeur;
+  }
+  return "";
+}
+
 export function preremplirOffreAssistee(donnees: Record<string, unknown>, conducteurHistorique: Record<string, unknown> = {}): FormulaireOffreAssistee {
   const vehicule = objet(donnees.vehicule);
   const couverture = objet(donnees.couverture);

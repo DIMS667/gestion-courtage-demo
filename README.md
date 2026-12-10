@@ -167,3 +167,8 @@ d'informations et le règlement en cours conservent leur saisie pendant les reto
 une correction enregistre les informations sur le même dossier et recalcule ses offres ; elle nécessite
 la migration backend `20261210_38`. Après règlement confirmé ou création du contrat, le retour sert
 à consulter : les informations et le choix sont verrouillés, sans nouveau formulaire de paiement.
+
+Pour l'automobile, **Préparer avec un tarifaire** remplace la saisie libre de garanties et de prix,
+y compris lorsque le dossier n'a pas de sous-type. Le type est alors confirmé avant le calcul.
+Les garanties sont cochées dans le catalogue de la compagnie ; primes, frais et taxes viennent
+du serveur. Une erreur de chargement propose de réessayer et n'ouvre jamais le formulaire générique.

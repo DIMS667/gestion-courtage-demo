@@ -162,6 +162,7 @@ export type CatalogueOffreAssistee = {
 
 export type OffreAssisteeCreation = {
   compagnie_id: string;
+  sous_type_automobile?: "voiture" | "moto_deux_trois_roues";
   usage: string;
   energie: "essence" | "diesel";
   puissance_fiscale: number;
