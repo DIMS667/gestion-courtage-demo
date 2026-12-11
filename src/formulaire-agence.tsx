@@ -7,7 +7,8 @@ import {FichePersonneAgence} from "./fiche-personne-agence";
 import {ChoixOuiNon} from "./components/choix-oui-non";
 import {garantiesMoto,normaliserGarantiesMoto} from "./services/garanties-moto";
 import {appelerAgence,objetAgence,personneAgenceVide,personneDepuisFiche,personneVersApi,roleConducteurDepuisDonnees,vehiculeAgenceVide,type ClientAgence,type ContexteAgence,type ParametresAgence,type PersonneAgence,type VehiculeAgence,type SourceAgence} from "./services/agence";
-import {appelerSaisie,type DetailDemandeClient} from "./services/api-backoffice";
+import {appelerSaisie,ErreurApi,type DetailDemandeClient} from "./services/api-backoffice";
+import {messageValidationAgence} from "./services/erreurs-validation-api";
 import {concerneLicenceTransport,montantDta} from "./services/automobile-dta";
 import {calculerPoidsTotal} from "./services/vehicule-poids";
 import {CATEGORIES_MOTO_AGENCE,categoriesVoitureAgence} from "./services/categories-agence";
@@ -164,7 +165,7 @@ export function FormulaireAgence({etape,onEtape,onProgression,clientInitial,refe
      const chemin=enregistrement?`/souscriptions/${encodeURIComponent(enregistrement.reference)}`:"/souscriptions";
      const detail=await appelerAgence<DetailDemandeClient>(chemin,enregistrement?"PATCH":"POST",{identifiant_saisie:identifiant,client_agence_id:enregistrement?.client.id??clientInitial?.id??null,reference_reprise:source||null,produit,client:clientApi,assure:assureApi,conducteur:conducteurApi,role_conducteur:vehiculeMotorise?roleConducteur:null,affaire_directe:apporteur==="direct",apporteur_id:["direct","apporte"].includes(apporteur)?null:apporteur,apporteur_nom:apporteur==="apporte"?nomApporteur.trim():null,donnees,...(enregistrement?{modifie_le_attendu:revisionCourante??enregistrement.modifie_le}:{})});
      setEnregistrement(detail);setModifie(false);onModifie(false);onEnregistre(detail,true);
-   }catch(cause){setErreur(cause instanceof Error?cause.message:"L’enregistrement a échoué.");requestAnimationFrame(()=>erreurRef.current?.focus())}
+   }catch(cause){setErreur(cause instanceof ErreurApi&&cause.statut===422&&cause.details.length?messageValidationAgence(cause.details):cause instanceof Error?cause.message:"L’enregistrement a échoué.");requestAnimationFrame(()=>erreurRef.current?.focus())}
    finally{soumission.current=false;setEnvoi(false);onOccupation(false)}
  };
  const carteGrise=vehiculeMotorise?<section className="agency-vehicle-section"><div className="agency-section-heading"><div><h3>Véhicule · informations de la carte grise</h3><p>Les caractéristiques du véhicule déterminent les tarifs compatibles.</p></div></div><div className="agency-native-grid">
@@ -184,7 +185,7 @@ export function FormulaireAgence({etape,onEtape,onProgression,clientInitial,refe
      </div><div className="agency-inline-options"><label><input type="checkbox" checked={vehicule.possede_remorque} onChange={e=>modifierVehicule("possede_remorque",e.target.checked)}/> Présence d’une remorque</label><label><input type="checkbox" checked={vehicule.transporte_matieres_inflammables} onChange={e=>modifierVehicule("transporte_matieres_inflammables",e.target.checked)}/> Transport de matières inflammables</label></div>{dta!==undefined&&<p className="agency-info-note">DTA à ajouter : <strong>{dta.toLocaleString("fr-FR")} FCFA</strong>. {vignette==="oui"?"Le souscripteur a déjà sa vignette.":lt&&vehicule.possede_licence_transport==="non"?"Le tarif général s’applique en l’absence de licence de transport.":"Calculée selon les caractéristiques déclarées."}</p>}</section>:null;
  return <form onSubmit={e=>void soumettre(e)} onChange={signalerModification} className="agency-native-form">
    {lectureSeule&&<p className="agency-info-note">Un paiement ou un contrat est enregistré. Ces informations restent consultables et sont verrouillées.</p>}
-   {erreur&&<div ref={erreurRef} role="alert" tabIndex={-1} className="agency-form-error"><strong>Vérifiez la saisie</strong><p>{erreur}</p>{(!parametres||!contextePret)&&<Button type="button" variant="outline" onClick={()=>{setErreur("");setVersion(v=>v+1)}}>Réessayer</Button>}</div>}
+   {erreur&&<div ref={erreurRef} role="alert" tabIndex={-1} className="agency-form-error"><strong>Vérifiez la saisie</strong><p className="whitespace-pre-line">{erreur}</p>{(!parametres||!contextePret)&&<Button type="button" variant="outline" onClick={()=>{setErreur("");setVersion(v=>v+1)}}>Réessayer</Button>}</div>}
    {etape==="assurance"&&<>
      {contexte&&contexte.dossiers.length>0&&<label className="agency-field" htmlFor="agence-source"><span>Informations à reprendre</span><select id="agence-source" className="agency-select" disabled={lectureSeule||envoi} value={source} onChange={e=>{setSource(e.target.value);const ancien=contexte.dossiers.find(d=>d.reference===e.target.value);if(ancien){reprendre(ancien);signalerModification()}else{choisirProduit("");setAssurance("")}}}><option value="">Nouveau véhicule ou nouvelle assurance</option>{contexte.dossiers.map(d=><option value={d.reference} key={d.reference}>{d.reference} · {d.libelle_produit} · {String(objetAgence(d.donnees.vehicule).immatriculation??"")}</option>)}</select></label>}
      <ChoixAssuranceAgence produits={parametres&&contextePret?parametres.produits:null} valeur={assurance} disabled={envoi} lectureSeule={lectureSeule} onChange={choisirAssurance}/>

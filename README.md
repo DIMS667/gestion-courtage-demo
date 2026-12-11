@@ -164,6 +164,11 @@ L’e-mail et le NUI du client sont obligatoires. Aucun compte portail n’est c
 Les routes `/backoffice/agence` utilisent exclusivement la session et le CSRF du gestionnaire.
 Le formulaire ne charge pas le portail client dans un cadre.
 
+Lors d’un refus HTTP 422, le backoffice conserve les détails de validation transmis par
+l’API. La saisie agence indique chaque champ concerné et son motif, au lieu d’afficher
+uniquement « Les données transmises sont invalides ». Les valeurs saisies ne sont pas
+recopiées dans ces messages. Contrôle ciblé : `node scripts/verifier-validation-agence.mjs`.
+
 **Faire un autre contrat** reprend la fiche agence et les informations du dossier source.
 La date d’effet doit être confirmée. Les tarifs sont recalculés et les anciens paiements
 restent attachés à leur contrat. La référence source est vérifiée côté serveur.

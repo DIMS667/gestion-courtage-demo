@@ -1,3 +1,5 @@
+import {lireDetailsValidationApi,type DetailValidationApi} from "./erreurs-validation-api";
+
 export type RoleBackoffice = "gestionnaire" | "admin" | "super_admin";
 export type StatutBackoffice = "actif" | "bloque";
 export type StatutCompteClient = "en_attente_verification" | "actif" | "bloque";
@@ -643,6 +645,7 @@ export class ErreurApi extends Error {
   constructor(
     message: string,
     public readonly statut: number,
+    public readonly details: DetailValidationApi[] = [],
   ) {
     super(message);
   }
@@ -729,13 +732,16 @@ async function appeler<T>(
       }
     }
     let message = "Une erreur est survenue. Veuillez réessayer.";
+    let details: DetailValidationApi[] = [];
     try {
       const corps = await reponse.json();
-      message = corps?.erreur?.message ?? corps?.detail ?? message;
+      const messageServeur = corps?.erreur?.message ?? corps?.detail;
+      if (typeof messageServeur === "string") message = messageServeur;
+      details = lireDetailsValidationApi(corps?.erreur?.details ?? corps?.detail);
     } catch {
       // La réponse ne contient pas de JSON exploitable.
     }
-    throw new ErreurApi(message, reponse.status);
+    throw new ErreurApi(message, reponse.status, details);
   }
   if (reponse.status === 204) return undefined as T;
   return reponse.json() as Promise<T>;
