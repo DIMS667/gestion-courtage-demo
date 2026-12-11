@@ -191,3 +191,9 @@ Individuelle accidents du conducteur uniquement. La RC est précochée. Les anci
 voiture (dont Défense et recours et IPT) sont retirés lors de la préparation d’une nouvelle
 souscription moto. La fiche compagnie conserve la RC du document source et indique les
 prix des deux autres garanties « À confirmer », sans réutiliser les anciennes primes IPT.
+
+Dans « Origine de l’affaire », le choix **Affaire apportée** affiche un champ obligatoire
+**Nom de l’apporteur**, sans code à renseigner. Les apporteurs enregistrés restent proposés.
+Le nom est conservé dans le dossier et prérempli sur la police ; il est également repris
+à la réouverture du formulaire. **Affaire directe** n’affiche pas ce champ et ne transmet
+aucun apporteur.
