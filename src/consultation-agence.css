@@ -1,0 +1,199 @@
+.agency-detail-dialog[data-slot="dialog-content"] {
+  width: min(56rem, calc(100vw - 2rem));
+  max-width: none;
+  height: min(40rem, calc(100dvh - 2rem));
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: 0 32px 80px #10294b33;
+}
+
+.agency-detail-header[data-slot="dialog-header"] {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: 1.25rem 1.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.agency-detail-heading {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  min-width: 0;
+}
+
+.agency-detail-heading > div { min-width: 0; }
+.agency-detail-icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: .75rem;
+  background: var(--secondary);
+  color: var(--primary);
+}
+
+.agency-detail-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .4rem .7rem;
+  margin-bottom: .4rem;
+}
+
+.agency-detail-title [data-slot="dialog-title"] {
+  font-size: clamp(1.1rem, 3vw, 1.4rem);
+  line-height: 1.24;
+  overflow-wrap: anywhere;
+}
+
+.agency-detail-heading [data-slot="dialog-description"] { overflow-wrap: anywhere; }
+.agency-detail-status {
+  padding: .2rem .55rem;
+  border-radius: 2rem;
+  font-size: .72rem;
+  font-weight: 650;
+  line-height: 1.35;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+.agency-detail-status[data-statut="actif"] { background: #e3f5eb; color: #176348; }
+.agency-detail-status[data-statut="expire"] { background: var(--muted); color: var(--muted-foreground); }
+
+.agency-detail-body {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  background: var(--background);
+}
+
+.agency-detail-body [data-slot="tabs"] { gap: 0; }
+.agency-detail-nav[data-slot="tabs-list"] {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: .15rem .85rem;
+  width: 100%;
+  height: auto;
+  min-height: 3rem;
+  padding: .3rem 1.25rem 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+
+.agency-detail-nav [data-slot="tabs-trigger"] {
+  height: auto;
+  min-height: 2.5rem;
+  flex: 0 0 auto;
+  padding: .35rem .45rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: .3rem .3rem 0 0;
+  color: var(--muted-foreground);
+}
+.agency-detail-nav [data-slot="tabs-trigger"]::after { display: none; }
+.agency-detail-nav [data-slot="tabs-trigger"][data-state="active"] {
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+}
+.agency-detail-nav [data-slot="tabs-trigger"]:focus-visible { outline-offset: -3px; }
+.agency-detail-panel {
+  display: grid;
+  gap: .9rem;
+  padding: 1rem 1.5rem 1.25rem;
+  min-width: 0;
+}
+.agency-detail-panel[hidden] { display: none; }
+.agency-detail-panel:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+.agency-detail-summary,
+.agency-detail-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: .7rem;
+  background: var(--card);
+}
+.agency-detail-summary { background: var(--secondary); }
+.agency-detail-summary .agency-detail-facts dd { font-weight: 600; }
+.agency-detail-summary .agency-detail-facts dd strong { color: var(--secondary-foreground); }
+.agency-detail-card h2 {
+  margin: 0 0 .8rem;
+  padding-bottom: .65rem;
+  border-bottom: 1px solid var(--border);
+  font-size: .975rem;
+  font-weight: 650;
+}
+.agency-detail-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .8rem 1rem;
+  margin: 0;
+}
+.agency-detail-facts dt { margin: 0 0 .18rem; color: var(--muted-foreground); font-size: .76rem; }
+.agency-detail-facts dd { margin: 0; overflow-wrap: anywhere; font-size: .875rem; }
+.agency-detail-note { margin: 0; color: var(--muted-foreground); font-size: .875rem; }
+.agency-detail-list { list-style: disc inside; line-height: 1.65; }
+.agency-detail-observations { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .875rem; }
+
+.agency-detail-guarantees { min-width: 28rem; }
+.agency-detail-guarantees [data-slot="table-cell"] { vertical-align: top; white-space: normal; }
+.agency-detail-guarantees [data-slot="table-cell"]:first-child { font-weight: 550; }
+.agency-detail-guarantees tr > :last-child { text-align: right; white-space: nowrap; }
+.agency-detail-payments { list-style: none; }
+.agency-detail-payments li {
+  display: flex;
+  justify-content: space-between;
+  gap: .7rem;
+  padding: .65rem 0;
+  font-size: .875rem;
+}
+.agency-detail-payments li + li { border-top: 1px solid var(--border); }
+.agency-detail-payments small { display: block; margin-top: .2rem; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.agency-detail-payments li > strong { white-space: nowrap; }
+.agency-detail-error, .agency-detail-loading {
+  display: grid;
+  justify-items: start;
+  gap: .75rem;
+  padding: 1.25rem 1.5rem;
+}
+.agency-detail-error p { color: #a02525; margin: 0; }
+.agency-detail-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .55rem;
+  padding: .85rem 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.agency-detail-footer-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.agency-detail-footer [data-slot="button"] { min-height: 2.5rem; }
+
+@media (max-width: 640px) {
+  .agency-detail-dialog[data-slot="dialog-content"] {
+    width: calc(100vw - 1rem);
+    height: min(40rem, calc(100dvh - 1rem));
+  }
+  .agency-detail-header[data-slot="dialog-header"],
+  .agency-detail-panel,
+  .agency-detail-footer { padding-left: .85rem; padding-right: .85rem; }
+  .agency-detail-icon { display: none; }
+  .agency-detail-nav[data-slot="tabs-list"] { gap: 0 .22rem; padding-inline: .6rem; }
+  .agency-detail-nav [data-slot="tabs-trigger"] { padding-inline: .36rem; font-size: .8rem; }
+  .agency-detail-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .agency-detail-footer-actions [data-slot="button"] { white-space: normal; }
+}

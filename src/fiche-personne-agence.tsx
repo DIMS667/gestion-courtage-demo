@@ -11,7 +11,7 @@ export function FichePersonneAgence({prefixe,titre,valeur,onChange,cni=false,per
    {champ("nom","Nom","text",true)}{champ("prenom","Prénoms","text",true)}
    {(coordonneesObligatoires||permis||naissanceObligatoire)&&<>{champ("date_naissance","Date de naissance","date",true)}{coordonneesObligatoires&&champ("lieu_naissance","Lieu de naissance")}{champ("telephone","Téléphone","tel",true)}
    <div className="agency-field"><label htmlFor={`${prefixe}-profession`}>Profession{permis?" *":""}</label><MetierSelect id={`${prefixe}-profession`} value={valeur.profession} onChange={m=>modifier("profession",m.libelle)} required={permis} disabled={lectureSeule}/></div></>}
-   {coordonneesObligatoires&&<>{champ("adresse_email","Email","email",true)}{champ("nui","NUI","text",true)}</>}
+   {coordonneesObligatoires&&<>{champ("adresse_email","Email","email",true)}{champ("nui","NIU","text",true)}</>}
    {champ("adresse","Adresse")}{champ("ville","Ville")}
  </div>{cni&&<><h3 className="agency-subheading">Carte nationale d’identité (CNI)</h3><div className="agency-native-grid">
    {champ("numero_cni","Numéro de CNI","text",true)}{champ("cni_delivree_le","CNI délivrée le","date")}{champ("cni_valide_jusqu_au","CNI valable jusqu’au","date")}{champ("cni_delivree_a","Lieu de délivrance de la CNI")}

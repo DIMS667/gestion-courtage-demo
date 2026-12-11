@@ -139,7 +139,7 @@ L’application est une SPA sans routes serveur : aucune redirection spéciale n
 
 **Production → Souscription en agence** conserve le tableau Référence, Client, Produit,
 Responsable, Créée le et Actions. La recherche porte sur les références et les fiches
-agence (nom, téléphone, NUI, CNI). Les comptes du portail ne sont pas des fiches agence.
+agence (nom, téléphone, NIU, CNI). Les comptes du portail ne sont pas des fiches agence.
 
 **Nouvelle souscription** ouvre une modale native du backoffice : Assurance, Véhicule
 (pour l’automobile), Personnes, Informations, Offre, Règlement et Police. L’assurance
@@ -160,7 +160,7 @@ souscripteur, permis pour le chauffeur et carte grise pour l’assuré. Si l’a
 aussi le chauffeur, choisissez **Le propriétaire du véhicule** : sa fiche réunit le permis et
 la carte grise. Les retours et la reprise d’une souscription conservent ces choix et les saisies.
 
-L’e-mail et le NUI du client sont obligatoires. Aucun compte portail n’est créé et aucun mot de passe n’est demandé.
+L’e-mail et le NIU du client sont obligatoires. Aucun compte portail n’est créé et aucun mot de passe n’est demandé.
 Les routes `/backoffice/agence` utilisent exclusivement la session et le CSRF du gestionnaire.
 Le formulaire ne charge pas le portail client dans un cadre.
 

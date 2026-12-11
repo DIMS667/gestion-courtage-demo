@@ -69,6 +69,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Toaster } from "@/components/ui/sonner";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import "./preparation-police.css";
 import { Claim, DemoData, Opportunity, Policy, Proposal, companies, products, users } from "@/src/demo-data";
 import { UnassignedRequests } from "./unassigned-requests";
 import { concerneLicenceTransport, montantDta, explicationDta } from "./services/automobile-dta";
@@ -1391,7 +1393,36 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
   const [demandes, setDemandes] = useState<ResumeDemandeClient[]>([]);
   const [chargement, setChargement] = useState(true);
   const [selection, setSelection] = useState<ContratAssuranceBackoffice | null>(null);
-  const [operation, setOperation] = useState(false);
+  const [operation, setOperation] = useState<"brouillon" | "projet" | "depot" | "activation" | "consultation" | null>(null);
+  const [etapePolice, setEtapePolice] = useState(1);
+  const [projetUrl, setProjetUrl] = useState<string | null>(null);
+  const [lienPolice, setLienPolice] = useState<string | null>(null);
+  const [confirmerActivation, setConfirmerActivation] = useState(false);
+  const [etatFractionPolice, setEtatFractionPolice] = useState<{ reference: string; termine: boolean } | null>(null);
+  const [erreurPolice, setErreurPolice] = useState("");
+  const [brouillonModifie, setBrouillonModifie] = useState(false);
+  const [sortieDemandee, setSortieDemandee] = useState(false);
+  const titreEtapePolice = useRef<HTMLHeadingElement>(null);
+  const fichierPoliceRef = useRef<HTMLInputElement>(null);
+  const changeEtapePolice = (etape: number) => {
+    setErreurPolice("");
+    setEtapePolice(etape);
+    requestAnimationFrame(() => titreEtapePolice.current?.focus());
+  };
+  useEffect(() => () => { if (projetUrl) URL.revokeObjectURL(projetUrl); }, [projetUrl]);
+  const fractionne = Boolean(selection?.informations_police.paiement_fractionne);
+  const referenceSuiviPolice = fractionne ? selection?.demande_reference : undefined;
+  const suiviPolice = etatFractionPolice?.reference === referenceSuiviPolice ? etatFractionPolice?.termine : undefined;
+  useEffect(() => {
+    if (!referenceSuiviPolice || etapePolice !== 3) return;
+    let actif = true;
+    const actualiser = () => apiBackoffice.obtenirEcheancierPaiements(referenceSuiviPolice)
+      .then((suivi) => { if (actif && suivi) setEtatFractionPolice({ reference: referenceSuiviPolice, termine: suivi.termine }); })
+      .catch(() => { /* Le serveur revérifie le règlement lors de l’activation. */ });
+    void actualiser();
+    const intervalle = window.setInterval(actualiser, 15000);
+    return () => { actif = false; window.clearInterval(intervalle); };
+  }, [referenceSuiviPolice, etapePolice]);
   const [numeroPolice, setNumeroPolice] = useState("");
   const [numeroInscription, setNumeroInscription] = useState("");
   const [numeroAvenant, setNumeroAvenant] = useState("");
@@ -1476,6 +1507,13 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
 
   const ouvrirPreparation = (contrat: ContratAssuranceBackoffice) => {
     const informations = contrat.informations_police ?? {};
+    const primeNetteEnregistree = informations.prime_nette_xaf ?? contrat.prime_xaf;
+    setEtapePolice(1);
+    setProjetUrl(null);
+    setLienPolice(null);
+    setEtatFractionPolice(null);
+    setErreurPolice("");
+    setBrouillonModifie(false);
     setSelection(contrat);
     setNumeroPolice(contrat.numero_police ?? "");
     setNumeroInscription(informations.numero_inscription ?? "");
@@ -1519,9 +1557,9 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
       annuite_xaf: null,
       prime_periode_xaf: null,
       reduction_xaf: 0,
-      prime_xaf: index === 0 ? contrat.prime_xaf : null,
+      prime_xaf: index === 0 ? primeNetteEnregistree : null,
     })));
-    setPrimeNette(informations.prime_nette_xaf ?? contrat.prime_xaf);
+    setPrimeNette(primeNetteEnregistree);
     setAccessoires(informations.accessoires_xaf ?? 0);
     setFichierAsac(informations.fichier_asac_xaf ?? 0);
     setCarteCemac(informations.carte_cemac_xaf ?? 0);
@@ -1539,14 +1577,14 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
     numero_avenant: numeroAvenant.trim() || null,
     numero_attestation: numeroAttestation.trim() || null,
     numero_carte_rose: numeroCarteRose.trim() || null,
-    nature_operation: natureOperation.trim() || null,
+    nature_operation: natureOperation.trim() || "Nouvelle affaire",
     agence: agence.trim() || null,
     contact_agence: contactAgence.trim() || null,
     reseau_code: reseauCode.trim() || null,
     reseau_libelle: reseauLibelle.trim() || null,
     apporteur_code: apporteurCode.trim() || null,
     apporteur_libelle: apporteurLibelle.trim() || null,
-    branche: branche.trim() || null,
+    branche: branche.trim() || selection?.libelle_produit || "Automobile",
     numero_client: numeroClient.trim() || null,
     civilite_souscripteur: civiliteSouscripteur.trim() || null,
     profession_souscripteur: professionSouscripteur.trim() || null,
@@ -1573,7 +1611,7 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
     heure_emission: heureEmission || null,
     date_effet: dateEffet,
     date_expiration: dateExpiration,
-    reconduction: reconduction.trim() || null,
+    reconduction: reconduction.trim() || "Sans tacite reconduction",
     details_garanties: detailsGaranties.map((ligne) => ({
       ...ligne,
       libelle: ligne.libelle.trim(),
@@ -1598,6 +1636,7 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
   };
 
   const ajouterGarantie = () => {
+    setBrouillonModifie(true);
     setDetailsGaranties((courantes) => [...courantes, {
       libelle: "",
       capital_montant: null,
@@ -1612,89 +1651,103 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
   const enregistrer = async () => {
     if (!selection) throw new Error("Aucun contrat sélectionné.");
     if (dateEffet !== selection.date_effet && !dateEffetAutorisee(dateEffet)) throw new Error("La date d’effet doit être aujourd’hui ou une date future.");
+    const preparation = entreePreparation();
+    const totalGaranties = preparation.details_garanties.reduce((total, ligne) => total + (ligne.prime_xaf ?? 0), 0);
+    if (preparation.details_garanties.length && totalGaranties !== preparation.prime_nette_xaf) {
+      throw new Error(`Dans « Garanties et prime », la somme des garanties (${money.format(totalGaranties)}) doit correspondre à la prime nette (${money.format(preparation.prime_nette_xaf)}).`);
+    }
     const contrat = await apiBackoffice.mettreAJourPreparationContrat(
       selection.id,
-      entreePreparation(),
+      preparation,
     );
     setSelection(contrat);
     setContrats((courants) => courants.map((item) => item.id === contrat.id ? contrat : item));
+    setBrouillonModifie(false);
     return contrat;
   };
 
   const voirProjet = async () => {
     if (!selection || operation) return;
-    const apercu = window.open("", "_blank");
-    setOperation(true);
+    setErreurPolice("");
+    setOperation("projet");
     try {
+      const aModifie = brouillonModifie;
       const contrat = await enregistrer();
       const fichier = await apiBackoffice.telechargerProjetContrat(contrat.id);
-      const url = URL.createObjectURL(fichier);
-      if (apercu) apercu.location.href = url;
-      else {
-        const lien = document.createElement("a");
-        lien.href = url;
-        lien.target = "_blank";
-        lien.click();
-      }
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      if (aModifie) setFichierPolice(null);
+      setProjetUrl(URL.createObjectURL(fichier));
+      changeEtapePolice(2);
     } catch (cause) {
-      apercu?.close();
-      toast.error(cause instanceof Error ? cause.message : "Le projet n’a pas pu être généré.");
+      setErreurPolice(cause instanceof Error ? cause.message : "Le projet n’a pas pu être généré.");
     } finally {
-      setOperation(false);
+      setOperation(null);
     }
   };
 
   const enregistrerBrouillon = async () => {
     if (!selection || operation) return;
-    setOperation(true);
+    setErreurPolice("");
+    setOperation("brouillon");
     try {
       await enregistrer();
       toast.success("Le brouillon de la police a été enregistré.");
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Le brouillon n’a pas pu être enregistré.");
+      setErreurPolice(cause instanceof Error ? cause.message : "Le brouillon n’a pas pu être enregistré.");
     } finally {
-      setOperation(false);
+      setOperation(null);
     }
   };
 
   const consulterPolice = async () => {
     if (!selection || operation) return;
-    const apercu = window.open("", "_blank");
-    setOperation(true);
+    setErreurPolice("");
+    setOperation("consultation");
     try {
       const lien = await apiBackoffice.obtenirLienPoliceContrat(selection.id);
-      if (apercu) apercu.location.href = lien.url;
-      else window.location.assign(lien.url);
+      setLienPolice(lien.url);
     } catch (cause) {
-      apercu?.close();
-      toast.error(cause instanceof Error ? cause.message : "La police n’a pas pu être ouverte.");
+      setErreurPolice(cause instanceof Error ? cause.message : "Le lien de la police n’a pas pu être obtenu.");
     } finally {
-      setOperation(false);
+      setOperation(null);
+    }
+  };
+
+  const deposerPolice = async () => {
+    if (!selection || !fichierPolice || operation) return;
+    const remplacement = selection.police_disponible;
+    setErreurPolice("");
+    setOperation("depot");
+    try {
+      const contrat = await apiBackoffice.televerserPoliceContrat(selection.id, fichierPolice);
+      setSelection(contrat);
+      setContrats((courants) => courants.map((item) => item.id === contrat.id ? contrat : item));
+      setFichierPolice(null);
+      if (fichierPoliceRef.current) fichierPoliceRef.current.value = "";
+      setLienPolice(null);
+      toast.success(remplacement ? "Le PDF officiel a été remplacé." : "Le PDF officiel a été déposé.");
+    } catch (cause) {
+      setErreurPolice(cause instanceof Error ? cause.message : "Le dépôt de la police a échoué.");
+    } finally {
+      setOperation(null);
     }
   };
 
   const activer = async () => {
-    if (!selection || numeroPolice.trim().length < 3 || operation) return;
-    setOperation(true);
+    if (!selection?.police_disponible || numeroPolice.trim().length < 3 || fichierPolice || operation) return;
+    setErreurPolice("");
+    setOperation("activation");
     try {
-      let contrat = await enregistrer();
-      if (fichierPolice) {
-        contrat = await apiBackoffice.televerserPoliceContrat(contrat.id, fichierPolice);
-      }
-      if (!contrat.police_disponible) {
-        throw new Error("Déposez d’abord la police PDF officielle signée ou cachetée.");
-      }
+      const contrat = selection;
       await apiBackoffice.activerContrat(contrat.id, numeroPolice.trim());
-      if(contratInitial&&onRetourAgence){toast.success("La police officielle est active et le client a été notifié.");onRetourAgence();return;}
-      toast.success("La police officielle est active et le client a été notifié.");
+      toast.success("La police officielle a été activée.");
+      if(contratInitial&&onRetourAgence){onRetourAgence();return;}
       setSelection(null);
-      setFichierPolice(null);
+      setProjetUrl(null);
       await charger();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Le contrat n’a pas pu être activé.");
+      setErreurPolice(cause instanceof Error ? cause.message : "Le contrat n’a pas pu être activé.");
     } finally {
-      setOperation(false);
+      setOperation(null);
     }
   };
 
@@ -1705,9 +1758,11 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
     if(contratInitial&&onRetourAgence){onRetourAgence();return;}
     setSelection(null);
     setFichierPolice(null);
+    setProjetUrl(null);
   };
 
   const dateEffetValide = Boolean(dateEffet) && (dateEffet === selection?.date_effet || dateEffetAutorisee(dateEffet));
+  const demandePolice = demandes.find((demande) => demande.reference === selection?.demande_reference);
 
   return <>
     {!selection ? <>
@@ -1737,138 +1792,246 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
       </Table>
       {contrats.length === 0 && <div className="request-empty-state"><ShieldCheck /><strong>Aucun contrat à préparer</strong><span>Ouvrez un dossier dont le client a choisi une offre, puis cliquez sur « Préparer le contrat ».</span></div>}
       </TableCard>}
-    </> : <div className="request-page contract-preparation-page">
-      <button type="button" className="request-page-back" onClick={fermer}><ArrowLeft />{contratInitial?"Retour aux souscriptions en agence":"Retour aux contrats"}</button>
-      <header className="request-page-header">
-        <div>
-          <p className="eyebrow">Production · Police d’assurance</p>
-          <h1>Préparer la police du client</h1>
-          <p>Complétez les informations du contrat, contrôlez le projet PDF, puis déposez la police officielle.</p>
-        </div>
-        <div className="request-page-badges">
-          <Badge variant="secondary">{selection.offre_reference}</Badge>
-          <Badge variant="outline">{selection.demande_reference}</Badge>
+    </> : <div className="police-workspace">
+      <header className="police-page-titre">
+        <button type="button" className="request-page-back" disabled={Boolean(operation)} onClick={() => {
+          if (brouillonModifie || fichierPolice) setSortieDemandee(true);
+          else fermer();
+        }}><ArrowLeft />{contratInitial ? "Souscriptions en agence" : "Contrats"}</button>
+        <div className="police-page-entete">
+          <div>
+            <h1>Préparer la police</h1>
+            <p>{demandePolice?.client.nom_complet ?? selection.libelle_produit} <span aria-hidden="true">·</span> {selection.reference}</p>
+          </div>
+          <span className="police-statut">En préparation</span>
         </div>
       </header>
-      <div className="space-y-5">
-        {selection && <>
-          <div className="grid gap-2 rounded-xl border bg-muted/40 p-3 text-sm sm:grid-cols-3">
-            <div><span className="text-muted-foreground">Offre choisie</span><strong className="block">{selection.offre_reference}</strong></div>
-            <div><span className="text-muted-foreground">Assureur</span><strong className="block">{selection.assureur}</strong></div>
-            <div><span className="text-muted-foreground">Franchise</span><strong className="block">{money.format(selection.franchise_xaf)}</strong></div>
+
+      <ol className="police-etapes" aria-label="Étapes de préparation">
+        {["Informations", "Vérification du PDF", "Émission"].map((libelle, index) => {
+          const numero = index + 1;
+          const passe = numero < etapePolice;
+          const contenu = <><span className="police-etape-numero">{passe ? <Check aria-label="Terminée" /> : numero}</span><span>{libelle}</span></>;
+          return <li key={libelle} aria-current={numero === etapePolice ? "step" : undefined}>
+            {passe ? <button type="button" disabled={Boolean(operation)} onClick={() => changeEtapePolice(numero)}>{contenu}</button> : <span>{contenu}</span>}
+          </li>;
+        })}
+      </ol>
+
+      <div className="police-layout">
+        <section className="police-carte" aria-labelledby="police-titre-etape" aria-busy={Boolean(operation)}>
+          <div className="police-carte-entete">
+            <h2 id="police-titre-etape" tabIndex={-1} ref={titreEtapePolice}>
+              {etapePolice === 1 ? "Informations du contrat" : etapePolice === 2 ? "Contrôler le projet de police" : "Déposer et activer la police"}
+            </h2>
+            <p>{etapePolice === 1
+              ? "Vérifiez la période de couverture et complétez les informations nécessaires."
+              : etapePolice === 2
+                ? "Vérifiez les informations et les garanties avant de passer à la police officielle."
+                : "Déposez le PDF officiel signé ou cacheté par la compagnie, puis activez le contrat."}</p>
           </div>
 
-          <section className="grid gap-4 rounded-xl border p-4">
-            <div><p className="text-sm font-semibold">Références et émission</p><p className="text-xs text-muted-foreground">Informations attribuées par la compagnie et le réseau de distribution.</p></div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="grid gap-2"><Label>Numéro officiel de police *</Label><Input value={numeroPolice} onChange={(event) => setNumeroPolice(event.target.value)} placeholder="Attribué par la compagnie" /></div>
-              <div className="grid gap-2"><Label>Numéro d’inscription</Label><Input value={numeroInscription} onChange={(event) => setNumeroInscription(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Numéro d’avenant</Label><Input value={numeroAvenant} onChange={(event) => setNumeroAvenant(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Numéro d’attestation</Label><Input value={numeroAttestation} onChange={(event) => setNumeroAttestation(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Numéro de carte rose</Label><Input value={numeroCarteRose} onChange={(event) => setNumeroCarteRose(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Nature de l’opération</Label><Input value={natureOperation} onChange={(event) => setNatureOperation(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Branche</Label><Input value={branche} onChange={(event) => setBranche(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Agence</Label><Input value={agence} onChange={(event) => setAgence(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Contact agence</Label><Input value={contactAgence} onChange={(event) => setContactAgence(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Code réseau</Label><Input value={reseauCode} onChange={(event) => setReseauCode(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Nom du réseau</Label><Input value={reseauLibelle} onChange={(event) => setReseauLibelle(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Code apporteur</Label><Input value={apporteurCode} onChange={(event) => setApporteurCode(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Nom de l’apporteur</Label><Input value={apporteurLibelle} onChange={(event) => setApporteurLibelle(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Lieu d’émission</Label><Input value={lieuEmission} onChange={(event) => setLieuEmission(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Date d’émission</Label><Input type="date" value={dateEmission} onChange={(event) => setDateEmission(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Heure d’émission</Label><Input type="time" value={heureEmission} onChange={(event) => setHeureEmission(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Date d’effet *</Label><Input type="date" min={dateCouranteCameroun()} value={dateEffet} onChange={(event) => setDateEffet(event.target.value)} />{dateEffet && !dateEffetValide && <p role="alert" className="text-sm text-red-700">Choisissez aujourd’hui ou une date future.</p>}</div>
-              <div className="grid gap-2"><Label>Date d’échéance</Label><Input type="date" readOnly value={dateExpiration} /><small className="text-xs text-muted-foreground">Calculée automatiquement selon la durée du contrat ({selection?.duree_mois} mois), dernier jour inclus.</small></div>
-              <div className="grid gap-2"><Label>Reconduction</Label><Input value={reconduction} onChange={(event) => setReconduction(event.target.value)} /></div>
+          {etapePolice === 1 && <fieldset className="police-editeur" disabled={Boolean(operation)} onChangeCapture={() => setBrouillonModifie(true)}>
+            <div className="police-couverture">
+              <div className="police-fields">
+              <label className="grid gap-2"><span>Numéro officiel de police</span><Input id="police-numero" maxLength={80} value={numeroPolice} onChange={(event) => setNumeroPolice(event.target.value)} placeholder="Attribué par la compagnie" /></label>
+              <label className="grid gap-2"><span>Date d’effet *</span><Input type="date" min={dateCouranteCameroun()} readOnly={fractionne} value={dateEffet} onChange={(event) => setDateEffet(event.target.value)} />{dateEffet && !dateEffetValide && <p role="alert" className="text-sm text-red-700">Choisissez aujourd’hui ou une date future.</p>}</label>
+              <label className="grid gap-2"><span>Date d’échéance</span><Input type="date" readOnly value={dateExpiration} /><small className="text-xs text-muted-foreground">Calculée automatiquement selon la durée du contrat ({selection?.duree_mois} mois), dernier jour inclus.</small></label>
+              <label className="grid gap-2"><span>Reconduction</span><Input value={reconduction} onChange={(event) => setReconduction(event.target.value)} /></label>
+              </div>
+              {fractionne && <p className="police-note"><LockKeyhole />La prime annuelle et les dates sont verrouillées depuis le premier versement.</p>}
+              <p className="police-field-note">Le numéro officiel est nécessaire pour l’activation. Renseignez-le avant de générer le projet si la compagnie l’a déjà attribué.</p>
             </div>
-          </section>
-
-          <section className="grid gap-4 rounded-xl border p-4">
-            <div><p className="text-sm font-semibold">Souscripteur et assuré</p><p className="text-xs text-muted-foreground">Complétez les identifiants administratifs qui ne figurent pas dans la demande du client.</p></div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="grid gap-2"><Label>Numéro client</Label><Input value={numeroClient} onChange={(event) => setNumeroClient(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Civilité</Label><Input value={civiliteSouscripteur} onChange={(event) => setCiviliteSouscripteur(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Profession du souscripteur</Label><Input value={professionSouscripteur} onChange={(event) => setProfessionSouscripteur(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Numéro contribuable</Label><Input value={numeroContribuable} onChange={(event) => setNumeroContribuable(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>CNI / Passeport</Label><Input value={numeroCni} onChange={(event) => setNumeroCni(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Numéro assuré</Label><Input value={numeroAssure} onChange={(event) => setNumeroAssure(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Profession de l’assuré</Label><Input value={professionAssure} onChange={(event) => setProfessionAssure(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Adresse de l’assuré</Label><Input value={adresseAssure} onChange={(event) => setAdresseAssure(event.target.value)} /></div>
+              <details className="police-groupe">
+                <summary>Références et émission<ChevronRight aria-hidden="true" /></summary>
+                <div className="police-groupe-contenu">
+            <div className="police-fields">
+              <label className="grid gap-2"><span>Numéro d’inscription</span><Input value={numeroInscription} onChange={(event) => setNumeroInscription(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Numéro d’avenant</span><Input value={numeroAvenant} onChange={(event) => setNumeroAvenant(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Numéro d’attestation</span><Input value={numeroAttestation} onChange={(event) => setNumeroAttestation(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Numéro de carte rose</span><Input value={numeroCarteRose} onChange={(event) => setNumeroCarteRose(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Nature de l’opération</span><Input value={natureOperation} onChange={(event) => setNatureOperation(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Branche</span><Input value={branche} onChange={(event) => setBranche(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Agence</span><Input value={agence} onChange={(event) => setAgence(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Contact agence</span><Input value={contactAgence} onChange={(event) => setContactAgence(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Code réseau</span><Input value={reseauCode} onChange={(event) => setReseauCode(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Nom du réseau</span><Input value={reseauLibelle} onChange={(event) => setReseauLibelle(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Code apporteur</span><Input value={apporteurCode} onChange={(event) => setApporteurCode(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Nom de l’apporteur</span><Input value={apporteurLibelle} onChange={(event) => setApporteurLibelle(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Lieu d’émission</span><Input value={lieuEmission} onChange={(event) => setLieuEmission(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Date d’émission</span><Input type="date" value={dateEmission} onChange={(event) => setDateEmission(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Heure d’émission</span><Input type="time" value={heureEmission} onChange={(event) => setHeureEmission(event.target.value)} /></label>
             </div>
-          </section>
-
-          <section className="grid gap-4 rounded-xl border p-4">
-            <div><p className="text-sm font-semibold">Tarification et véhicule</p><p className="text-xs text-muted-foreground">Les caractéristiques déjà déclarées par le client sont reprises automatiquement dans le projet.</p></div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="grid gap-2"><Label>Zone de tarification</Label><Input value={zoneTarification} onChange={(event) => setZoneTarification(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Catégorie socioprofessionnelle</Label><Input value={categorieSocioprofessionnelle} onChange={(event) => setCategorieSocioprofessionnelle(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Type de conducteur</Label><Input value={typeConducteur} onChange={(event) => setTypeConducteur(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Première mise en circulation</Label><Input type="date" value={datePremiereMiseCirculation} onChange={(event) => setDatePremiereMiseCirculation(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Carrosserie</Label><Input readOnly value={selection?.informations_police.carrosserie??""}/></div>
-              <div className="grid gap-2"><Label>Cylindrée (cm³)</Label><Input readOnly value={selection?.informations_police.cylindree_cm3??""}/></div>
-              <div className="grid gap-2"><Label>Charge utile (kg)</Label><Input type="number" min={0} max={100000} step={1} value={chargeUtileKg} onChange={(event) => setChargeUtileKg(Number(event.target.value))} /></div>
-              <div className="grid gap-2"><Label>Poids à vide (kg)</Label><Input readOnly value={selection?.informations_police.poids_vide_kg??""}/></div>
-              <div className="grid gap-2"><Label>Poids total calculé (kg)</Label><Input readOnly value={poidsTotalPolice??""}/></div>
-              <div className="grid gap-2"><Label>Valeur neuve (FCFA)</Label><Input type="number" min={0} value={valeurNeuve} onChange={(event) => setValeurNeuve(Number(event.target.value))} /></div>
-              <div className="grid gap-2"><Label>Valeur vénale (FCFA)</Label><Input type="number" min={0} value={valeurVenale} onChange={(event) => setValeurVenale(Number(event.target.value))} /></div>
-              <div className="grid gap-2"><Label>Valeur des accessoires (FCFA)</Label><Input type="number" min={0} value={valeurAccessoires} onChange={(event) => setValeurAccessoires(Number(event.target.value))} /></div>
-              <div className="grid gap-2 lg:col-span-2"><Label>Remorque</Label><Input value={remorqueDescription} onChange={(event) => setRemorqueDescription(event.target.value)} placeholder="Sans remorque ou description" /></div>
+                </div>
+              </details>
+              <details className="police-groupe">
+                <summary>Souscripteur et assuré<ChevronRight aria-hidden="true" /></summary>
+                <div className="police-groupe-contenu">
+            <div className="police-fields">
+              <label className="grid gap-2"><span>Numéro client</span><Input value={numeroClient} onChange={(event) => setNumeroClient(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Civilité</span><Input value={civiliteSouscripteur} onChange={(event) => setCiviliteSouscripteur(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Profession du souscripteur</span><Input value={professionSouscripteur} onChange={(event) => setProfessionSouscripteur(event.target.value)} /></label>
+              <label className="grid gap-2"><span>NIU</span><Input value={numeroContribuable} onChange={(event) => setNumeroContribuable(event.target.value)} /></label>
+              <label className="grid gap-2"><span>CNI / Passeport</span><Input value={numeroCni} onChange={(event) => setNumeroCni(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Numéro assuré</span><Input value={numeroAssure} onChange={(event) => setNumeroAssure(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Profession de l’assuré</span><Input value={professionAssure} onChange={(event) => setProfessionAssure(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Adresse de l’assuré</span><Input value={adresseAssure} onChange={(event) => setAdresseAssure(event.target.value)} /></label>
             </div>
-          </section>
-
-          <section className="grid gap-4 rounded-xl border p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-sm font-semibold">Garanties souscrites</p><p className="text-xs text-muted-foreground">Renseignez les capitaux, franchises et prix exactement comme sur le barème de la compagnie.</p></div><Button type="button" size="sm" variant="outline" onClick={ajouterGarantie}><Plus />Ajouter une garantie</Button></div>
+                </div>
+              </details>
+              <details className="police-groupe">
+                <summary>Véhicule et chauffeur<ChevronRight aria-hidden="true" /></summary>
+                <div className="police-groupe-contenu">
+            <div className="police-fields">
+              <label className="grid gap-2"><span>Zone de tarification</span><Input value={zoneTarification} onChange={(event) => setZoneTarification(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Catégorie socioprofessionnelle</span><Input value={categorieSocioprofessionnelle} onChange={(event) => setCategorieSocioprofessionnelle(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Type de conducteur</span><Input value={typeConducteur} onChange={(event) => setTypeConducteur(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Première mise en circulation</span><Input type="date" value={datePremiereMiseCirculation} onChange={(event) => setDatePremiereMiseCirculation(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Carrosserie</span><Input readOnly value={selection?.informations_police.carrosserie??""}/></label>
+              <label className="grid gap-2"><span>Cylindrée (cm³)</span><Input readOnly value={selection?.informations_police.cylindree_cm3??""}/></label>
+              <label className="grid gap-2"><span>Charge utile (kg)</span><Input type="number" min={0} max={100000} step={1} value={chargeUtileKg} onChange={(event) => setChargeUtileKg(Number(event.target.value))} /></label>
+              <label className="grid gap-2"><span>Poids à vide (kg)</span><Input readOnly value={selection?.informations_police.poids_vide_kg??""}/></label>
+              <label className="grid gap-2"><span>Poids total calculé (kg)</span><Input readOnly value={poidsTotalPolice??""}/></label>
+              <label className="grid gap-2"><span>Valeur neuve (FCFA)</span><Input type="number" min={0} value={valeurNeuve} onChange={(event) => setValeurNeuve(Number(event.target.value))} /></label>
+              <label className="grid gap-2"><span>Valeur vénale (FCFA)</span><Input type="number" min={0} value={valeurVenale} onChange={(event) => setValeurVenale(Number(event.target.value))} /></label>
+              <label className="grid gap-2"><span>Valeur des accessoires (FCFA)</span><Input type="number" min={0} value={valeurAccessoires} onChange={(event) => setValeurAccessoires(Number(event.target.value))} /></label>
+              <label className="grid gap-2 lg:col-span-2"><span>Remorque</span><Input value={remorqueDescription} onChange={(event) => setRemorqueDescription(event.target.value)} placeholder="Sans remorque ou description" /></label>
+            </div>
+                </div>
+              </details>
+              <details className="police-groupe">
+                <summary>Garanties et prime<ChevronRight aria-hidden="true" /></summary>
+                <div className="police-groupe-contenu">
+                  <div className="police-section-titre">
+                    <h3>Garanties souscrites</h3>
+                    <Button type="button" size="sm" variant="outline" onClick={ajouterGarantie}><Plus />Ajouter une garantie</Button>
+                  </div>
             <div className="grid gap-3">
-              {detailsGaranties.map((ligne, index) => <div key={index} className="grid gap-2 rounded-lg border p-3 md:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_.8fr_.8fr_.8fr_.8fr_auto]">
-                <div className="grid gap-1"><Label>Garantie</Label><Input value={ligne.libelle} onChange={(event) => modifierGarantie(index, "libelle", event.target.value)} /></div>
-                <div className="grid gap-1"><Label>Capital / montant</Label><Input value={ligne.capital_montant ?? ""} onChange={(event) => modifierGarantie(index, "capital_montant", event.target.value || null)} /></div>
-                <div className="grid gap-1"><Label>Franchise</Label><Input value={ligne.franchise ?? ""} onChange={(event) => modifierGarantie(index, "franchise", event.target.value || null)} /></div>
-                <div className="grid gap-1"><Label>Annuité</Label><Input type="number" min={0} value={ligne.annuite_xaf ?? ""} onChange={(event) => modifierGarantie(index, "annuite_xaf", event.target.value ? Number(event.target.value) : null)} /></div>
-                <div className="grid gap-1"><Label>Prime période</Label><Input type="number" min={0} value={ligne.prime_periode_xaf ?? ""} onChange={(event) => modifierGarantie(index, "prime_periode_xaf", event.target.value ? Number(event.target.value) : null)} /></div>
-                <div className="grid gap-1"><Label>Réduction</Label><Input type="number" min={0} value={ligne.reduction_xaf} onChange={(event) => modifierGarantie(index, "reduction_xaf", Number(event.target.value))} /></div>
-                <div className="grid gap-1"><Label>Prime</Label><Input type="number" min={0} value={ligne.prime_xaf ?? ""} onChange={(event) => modifierGarantie(index, "prime_xaf", event.target.value ? Number(event.target.value) : null)} /></div>
-                <Button type="button" size="icon" variant="ghost" className="self-end" aria-label="Supprimer cette garantie" onClick={() => setDetailsGaranties((courantes) => courantes.filter((_, position) => position !== index))}><Trash2 /></Button>
+              {detailsGaranties.map((ligne, index) => <div key={index} className="police-garantie">
+                <label className="grid gap-1"><span>Garantie</span><Input value={ligne.libelle} onChange={(event) => modifierGarantie(index, "libelle", event.target.value)} /></label>
+                <label className="grid gap-1"><span>Capital / montant</span><Input value={ligne.capital_montant ?? ""} onChange={(event) => modifierGarantie(index, "capital_montant", event.target.value || null)} /></label>
+                <label className="grid gap-1"><span>Franchise</span><Input value={ligne.franchise ?? ""} onChange={(event) => modifierGarantie(index, "franchise", event.target.value || null)} /></label>
+                <label className="grid gap-1"><span>Annuité</span><Input type="number" min={0} readOnly={fractionne} value={ligne.annuite_xaf ?? ""} onChange={(event) => modifierGarantie(index, "annuite_xaf", event.target.value ? Number(event.target.value) : null)} /></label>
+                <label className="grid gap-1"><span>Prime période</span><Input type="number" min={0} readOnly={fractionne} value={ligne.prime_periode_xaf ?? ""} onChange={(event) => modifierGarantie(index, "prime_periode_xaf", event.target.value ? Number(event.target.value) : null)} /></label>
+                <label className="grid gap-1"><span>Réduction</span><Input type="number" min={0} readOnly={fractionne} value={ligne.reduction_xaf} onChange={(event) => modifierGarantie(index, "reduction_xaf", Number(event.target.value))} /></label>
+                <label className="grid gap-1"><span>Prime</span><Input type="number" min={0} readOnly={fractionne} value={ligne.prime_xaf ?? ""} onChange={(event) => modifierGarantie(index, "prime_xaf", event.target.value ? Number(event.target.value) : null)} /></label>
+                <Button type="button" size="icon" variant="ghost" className="self-end" aria-label="Supprimer cette garantie" onClick={() => { setBrouillonModifie(true); setDetailsGaranties((courantes) => courantes.filter((_, position) => position !== index)); }}><Trash2 /></Button>
               </div>)}
               {detailsGaranties.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Ajoutez au moins une garantie pour reproduire le tableau du proforma.</p>}
             </div>
-          </section>
-
-          <section className="grid gap-4 rounded-xl border p-4">
-            <div><p className="text-sm font-semibold">Décomposition de la prime</p><p className="text-xs text-muted-foreground">La prime TTC est calculée à partir de toutes les rubriques du proforma.</p></div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="grid gap-2"><Label>Prime nette (FCFA)</Label><Input type="number" min={0} value={primeNette} onChange={(event) => setPrimeNette(Number(event.target.value))} /></div>
-              <div className="grid gap-2"><Label>Accessoires (FCFA)</Label><Input type="number" min={0} value={accessoires} onChange={(event) => setAccessoires(Number(event.target.value))} /></div>
-              <div className="grid gap-2"><Label>Fichier ASAC (FCFA)</Label><Input type="number" min={0} value={fichierAsac} onChange={(event) => setFichierAsac(Number(event.target.value))} /></div>
-              <div className="grid gap-2"><Label>Taxe 19,25 % (calculée)</Label><Input type="number" value={taxes} readOnly /></div>
-              <div className="grid gap-2"><Label>Carte CEMAC (FCFA)</Label><Input type="number" min={0} value={carteCemac} onChange={(event) => setCarteCemac(Number(event.target.value))} /></div>
-              <div className="grid gap-2"><Label>DTA (FCFA)</Label><Input type="number" min={0} value={dta} onChange={(event) => setDta(Number(event.target.value))} /></div>
-              <div className="grid gap-2"><Label>Autres frais (FCFA)</Label><Input type="number" min={0} value={autresFrais} onChange={(event) => setAutresFrais(Number(event.target.value))} /></div>
+                  <h3>Décomposition de la prime</h3>
+            <div className="police-fields">
+              <label className="grid gap-2"><span>Prime nette (FCFA)</span><Input type="number" min={0} readOnly={fractionne} value={primeNette} onChange={(event) => setPrimeNette(Number(event.target.value))} /></label>
+              <label className="grid gap-2"><span>Accessoires (FCFA)</span><Input type="number" min={0} readOnly={fractionne} value={accessoires} onChange={(event) => setAccessoires(Number(event.target.value))} /></label>
+              <label className="grid gap-2"><span>Fichier ASAC (FCFA)</span><Input type="number" min={0} readOnly={fractionne} value={fichierAsac} onChange={(event) => setFichierAsac(Number(event.target.value))} /></label>
+              <label className="grid gap-2"><span>Taxe 19,25 % (calculée)</span><Input type="number" value={taxes} readOnly /></label>
+              <label className="grid gap-2"><span>Carte CEMAC (FCFA)</span><Input type="number" min={0} readOnly={fractionne} value={carteCemac} onChange={(event) => setCarteCemac(Number(event.target.value))} /></label>
+              <label className="grid gap-2"><span>DTA (FCFA)</span><Input type="number" min={0} readOnly={fractionne} value={dta} onChange={(event) => setDta(Number(event.target.value))} /></label>
+              <label className="grid gap-2"><span>Autres frais (FCFA)</span><Input type="number" min={0} readOnly={fractionne} value={autresFrais} onChange={(event) => setAutresFrais(Number(event.target.value))} /></label>
             </div>
-            <div className="rounded-lg border bg-muted/40 p-3 text-sm"><span>Prime TTC</span><strong className="ml-2">{money.format(primeNette + accessoires + fichierAsac + taxes + carteCemac + dta + autresFrais)}</strong></div>
-          </section>
-
-          <section className="grid gap-4 rounded-xl border p-4">
-            <div><p className="text-sm font-semibold">Clauses et exemplaires</p></div>
+                </div>
+              </details>
+              <details className="police-groupe">
+                <summary>Clauses et exemplaires<ChevronRight aria-hidden="true" /></summary>
+                <div className="police-groupe-contenu">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-2"><Label>Territoire de couverture</Label><Textarea value={territoireCouverture} onChange={(event) => setTerritoireCouverture(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Observations et clauses particulières</Label><Textarea value={observations} onChange={(event) => setObservations(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Nombre d’exemplaires</Label><Input type="number" min={1} max={10} value={nombreExemplaires} onChange={(event) => setNombreExemplaires(Number(event.target.value))} /></div>
+              <label className="grid gap-2"><span>Territoire de couverture</span><Textarea value={territoireCouverture} onChange={(event) => setTerritoireCouverture(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Observations et clauses particulières</span><Textarea value={observations} onChange={(event) => setObservations(event.target.value)} /></label>
+              <label className="grid gap-2"><span>Nombre d’exemplaires</span><Input type="number" min={1} max={10} value={nombreExemplaires} onChange={(event) => setNombreExemplaires(Number(event.target.value))} /></label>
             </div>
-          </section>
+                </div>
+              </details>
+          </fieldset>}
 
-          <div className="grid gap-3 rounded-xl border p-4">
-            <div><Label>Police officielle PDF *</Label><p className="mt-1 text-sm text-muted-foreground">Déposez uniquement le document émis, signé ou cacheté par la compagnie.</p></div>
-            <Input type="file" accept="application/pdf,.pdf" onChange={(event) => setFichierPolice(event.target.files?.[0] ?? null)} />
-            {selection.police_disponible && <div className="flex flex-wrap items-center gap-2 text-sm"><Badge variant="secondary">Police déjà déposée</Badge><span>{selection.police_nom_fichier}</span><Button size="sm" variant="outline" onClick={() => void consulterPolice()}><Eye />Consulter</Button></div>}
+          {etapePolice === 2 && projetUrl && <div className="police-projet">
+            <div className="police-projet-entete">
+              <span><FileText />Projet de police</span>
+              <a href={projetUrl} download={`projet-police-${selection.reference}.pdf`}><Download />Télécharger le projet</a>
+            </div>
+            <object data={projetUrl} type="application/pdf" aria-label="Aperçu du projet de police">
+              <p>Utilisez « Télécharger le projet » pour consulter le document.</p>
+            </object>
+          </div>}
+
+          {etapePolice === 3 && <div className="police-emission">
+            <div className="police-verification-ligne">
+              <FileText aria-hidden="true" />
+              <div><strong>Numéro officiel</strong><p>{numeroPolice.trim().length >= 3 ? numeroPolice.trim() : "À renseigner dans les informations du contrat"}</p></div>
+              <Button size="sm" variant="ghost" disabled={Boolean(operation)} onClick={() => changeEtapePolice(1)}>Modifier</Button>
+            </div>
+            {selection.police_disponible && <div className="police-verification-ligne">
+              <Check aria-hidden="true" />
+              <div><strong>PDF officiel déposé</strong><p>{selection.police_nom_fichier || "Document disponible"}</p></div>
+              {lienPolice
+                ? <a href={lienPolice} target="_blank" rel="noreferrer">Ouvrir le PDF</a>
+                : <Button size="sm" variant="ghost" disabled={Boolean(operation)} onClick={() => void consulterPolice()}>{operation === "consultation" ? "Préparation du lien…" : "Consulter le PDF"}</Button>}
+            </div>}
+            <div className="police-depot-fichier">
+              <Label htmlFor="police-fichier">{selection.police_disponible ? "Remplacer le PDF officiel" : "PDF officiel"}</Label>
+              <Input ref={fichierPoliceRef} id="police-fichier" type="file" accept="application/pdf,.pdf" disabled={Boolean(operation)} onChange={(event) => {
+                const fichier = event.target.files?.[0] ?? null;
+                setErreurPolice("");
+                if (fichier && !fichier.name.toLowerCase().endsWith(".pdf")) {
+                  event.target.value = "";
+                  setFichierPolice(null);
+                  setErreurPolice("Sélectionnez un fichier PDF.");
+                  return;
+                }
+                setFichierPolice(fichier);
+              }} />
+              {fichierPolice && <p className="police-field-note">{fichierPolice.name}</p>}
+            </div>
+            {fractionne && suiviPolice === false && <p className="police-note"><LockKeyhole />Le règlement fractionné doit être terminé avant l’activation.</p>}
+          </div>}
+
+          {erreurPolice && <div className="police-erreur" role="alert"><TriangleAlert /><p>{erreurPolice}</p></div>}
+          <div className="police-actions">
+            {etapePolice === 1 ? <>
+              <span className="police-action-etat" aria-live="polite">{brouillonModifie ? "Modifications à enregistrer" : "Brouillon"}</span>
+              <Button variant="outline" disabled={Boolean(operation) || !dateEffetValide || !dateExpiration} onClick={() => void enregistrerBrouillon()}>
+                {operation === "brouillon" && <LoaderCircle className="animate-spin" />}{operation === "brouillon" ? "Enregistrement…" : "Enregistrer le brouillon"}
+              </Button>
+              <Button disabled={Boolean(operation) || !dateEffetValide || !dateExpiration} onClick={() => void voirProjet()}>
+                {operation === "projet" ? <LoaderCircle className="animate-spin" /> : <FileText />}{operation === "projet" ? "Génération du PDF…" : "Générer le projet PDF"}
+              </Button>
+            </> : <>
+              <Button variant="ghost" className="police-action-retour" disabled={Boolean(operation)} onClick={() => changeEtapePolice(etapePolice - 1)}>
+                <ArrowLeft />{etapePolice === 2 ? "Modifier les informations" : "Revoir le projet"}
+              </Button>
+              {etapePolice === 2 ? <Button onClick={() => changeEtapePolice(3)}>Passer à l’émission<ChevronRight /></Button>
+                : fichierPolice || !selection.police_disponible ? <Button disabled={Boolean(operation) || !fichierPolice} onClick={() => void deposerPolice()}>
+                  {operation === "depot" ? <LoaderCircle className="animate-spin" /> : <Upload />}{operation === "depot" ? "Dépôt en cours…" : "Déposer le PDF officiel"}
+                </Button> : <Button disabled={Boolean(operation) || numeroPolice.trim().length < 3 || suiviPolice === false} onClick={() => setConfirmerActivation(true)}>
+                  {operation === "activation" ? <LoaderCircle className="animate-spin" /> : <ShieldCheck />}{operation === "activation" ? "Activation…" : "Activer la police"}
+                </Button>}
+            </>}
           </div>
-        </>}
-        <div className="sticky bottom-4 z-10 flex flex-wrap justify-end gap-2 rounded-xl border bg-background/95 p-4 shadow-lg backdrop-blur">
-          <Button variant="outline" onClick={fermer}>{contratInitial?"Retour aux souscriptions en agence":"Retour aux contrats"}</Button>
-          <Button variant="outline" disabled={operation || !dateEffetValide || !dateExpiration} onClick={() => void enregistrerBrouillon()}>{operation && <LoaderCircle className="animate-spin" />}Enregistrer le brouillon</Button>
-          <Button variant="outline" disabled={operation || !dateEffetValide || !dateExpiration} onClick={() => void voirProjet()}>{operation ? <LoaderCircle className="animate-spin" /> : <Download />}Enregistrer et voir le projet</Button>
-          <Button disabled={operation || numeroPolice.trim().length < 3 || !dateEffetValide || !dateExpiration || (!selection?.police_disponible && !fichierPolice)} onClick={() => void activer()}>{operation ? <LoaderCircle className="animate-spin" /> : <Upload />}Déposer, activer et notifier</Button>
-        </div>
+        </section>
+        <aside className="police-synthese" aria-label="Récapitulatif du dossier">
+          <h2>Récapitulatif</h2>
+          <dl>
+            <div><dt>Dossier</dt><dd>{selection.demande_reference}</dd></div>
+            <div><dt>Assureur</dt><dd>{selection.assureur}</dd></div>
+            <div><dt>Offre retenue</dt><dd>{selection.offre_reference}</dd></div>
+            <div><dt>Couverture</dt><dd>{displayDate(dateEffet)} au {displayDate(dateExpiration)}</dd></div>
+            <div><dt>Franchise</dt><dd>{money.format(selection.franchise_xaf)}</dd></div>
+          </dl>
+          <div className="police-synthese-total"><span>Prime TTC</span><strong>{money.format(primeNette + accessoires + fichierAsac + taxes + carteCemac + dta + autresFrais)}</strong></div>
+        </aside>
       </div>
+
+      <AlertDialog open={sortieDemandee} onOpenChange={setSortieDemandee}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>Quitter la préparation ?</AlertDialogTitle><AlertDialogDescription>Les modifications et le fichier sélectionné seront perdus s’ils n’ont pas été enregistrés.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>Rester sur le contrat</AlertDialogCancel><AlertDialogAction onClick={fermer}>Quitter</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={confirmerActivation} onOpenChange={setConfirmerActivation}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>Activer la police ?</AlertDialogTitle><AlertDialogDescription>Vérifiez que le PDF déposé correspond à la police {numeroPolice.trim()} avant de confirmer.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>Annuler</AlertDialogCancel><AlertDialogAction onClick={() => void activer()}>Confirmer l’activation</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>}
   </>;
 }
@@ -1994,8 +2157,8 @@ export function CourtierApp() {
   const ouvrirListeDemandes=()=>{window.history.pushState({},"","/?vue=demandes");setReferenceDemandeOuverte(null);setActive("requests");setNouvellesDemandes(0);};
   const revenirListeDemandes=()=>{window.history.replaceState({},"","/?vue=demandes");setReferenceDemandeOuverte(null);setActive("requests");setNouvellesDemandes(0);window.scrollTo({top:0,behavior:"smooth"});};
   const ouvrirListeAgence=()=>{window.history.pushState({},"","/?vue=souscriptions-agence");setReferenceDemandeOuverte(null);setActive("agency");};
-  const revenirListeAgence=()=>{window.history.replaceState({},"","/?vue=souscriptions-agence");setReferenceDemandeOuverte(null);setActive("agency");window.scrollTo({top:0,behavior:"smooth"});};
-  const ouvrirSouscription=(reference:string)=>{window.history.pushState({},"",`/?souscription=${encodeURIComponent(reference)}`);setReferenceDemandeOuverte(reference);setActive("agency");window.scrollTo({top:0,behavior:"smooth"});};
+  const revenirListeAgence=()=>{window.history.replaceState({},"","/?vue=souscriptions-agence");setReferenceDemandeOuverte(null);setActive("agency");};
+  const ouvrirSouscription=(reference:string)=>{window.history.pushState({},"",`/?souscription=${encodeURIComponent(reference)}`);setReferenceDemandeOuverte(reference);setActive("agency");};
   const ouvrirDemande=(reference:string,origine?:"portail"|"agence")=>{
     const ouvrir=(source:"portail"|"agence")=>{
       if(source==="agence"){ouvrirSouscription(reference);return;}

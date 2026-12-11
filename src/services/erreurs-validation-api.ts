@@ -19,7 +19,7 @@ export function lireDetailsValidationApi(valeur: unknown): DetailValidationApi[]
 const CHAMPS: Record<string, string> = {
   prenom: "Prénoms", prenoms: "Prénoms", nom: "Nom", date_naissance: "Date de naissance",
   telephone: "Téléphone", adresse_email: "Adresse e-mail", adresse: "Adresse", ville: "Ville",
-  profession: "Profession", nui: "NUI", numero_cni: "Numéro de CNI",
+  profession: "Profession", nui: "NIU", numero_contribuable: "NIU", numero_cni: "Numéro de CNI",
   cni_delivree_le: "Date de délivrance de la CNI", cni_valide_jusqu_au: "Validité de la CNI",
   cni_delivree_a: "Lieu de délivrance de la CNI", numero_permis: "Numéro du permis",
   categorie_permis: "Catégorie du permis", permis_delivre_le: "Date d’obtention du permis",

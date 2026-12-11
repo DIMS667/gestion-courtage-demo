@@ -22,6 +22,6 @@ assert(!("input" in details[0]));
 assert.equal(messageValidationAgence([...details, ...details]), message);
 assert.deepEqual(lireDetailsValidationApi(null), []);
 assert.deepEqual(lireDetailsValidationApi([null, 4, {}, {message: "incorrect"}]), []);
-assert.equal(messageValidationAgence(lireDetailsValidationApi([{loc: ["body", "client", "nui"], msg: "Field required", type: "missing"}])), "Souscripteur — NUI : Ce champ est obligatoire.");
+assert.equal(messageValidationAgence(lireDetailsValidationApi([{loc: ["body", "client", "nui"], msg: "Field required", type: "missing"}])), "Souscripteur — NIU : Ce champ est obligatoire.");
 assert.equal(messageValidationAgence(lireDetailsValidationApi([{emplacement: ["body", "donnees", "vehicule", "puissance_fiscale"], message: "Input should be less than or equal to 99", type: "less_than_equal"}])), "Véhicule — Puissance fiscale : Saisissez un nombre inférieur ou égal à 99.");
 console.log("Validation agence : détails conservés, champs identifiés, messages compréhensibles, données saisies non exposées.");

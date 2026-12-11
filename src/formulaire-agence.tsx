@@ -151,7 +151,7 @@ export function FormulaireAgence({etape,onEtape,onProgression,clientInitial,refe
    e.preventDefault();if(soumission.current||!parametres)return;
    if(etape!=="saisie"||!personnesPretes)return;
    if(enregistrement&&(!modifie||lectureSeule)){onEnregistre(enregistrement,false);return}
-   if(!client.adresse_email.trim()||!client.nui.trim()){setErreur("L’adresse e-mail et le NUI du client sont obligatoires.");erreurRef.current?.focus();return}
+   if(!client.adresse_email.trim()||!client.nui.trim()){setErreur("L’adresse e-mail et le NIU du client sont obligatoires.");erreurRef.current?.focus();return}
    if(vehiculeMotorise&&!chauffeur.profession){setErreur("Choisissez le métier du chauffeur pour appliquer le tarif de la compagnie.");erreurRef.current?.focus();return}
    if(!dateEffetAutorisee(dateEffet)){setErreur("La date de prise d'effet doit être aujourd'hui ou une date future.");erreurRef.current?.focus();return}
    if(apporteur==="apporte"&&nomApporteur.trim().length<2){setErreur("Renseignez le nom de l’apporteur.");erreurRef.current?.focus();return}

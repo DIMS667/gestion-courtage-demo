@@ -462,6 +462,7 @@ export type ContratAssuranceBackoffice = {
   exclusions: string[];
   documents_requis: string[];
   informations_police: {
+    paiement_fractionne?: boolean;
     numero_inscription?: string | null;
     numero_avenant?: string | null;
     numero_attestation?: string | null;
