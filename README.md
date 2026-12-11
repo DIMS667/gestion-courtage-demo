@@ -143,7 +143,12 @@ agence (nom, téléphone, NUI, CNI). Les comptes du portail ne sont pas des fich
 
 **Nouvelle souscription** ouvre une modale native du backoffice : Assurance, Véhicule
 (pour l’automobile), Personnes, Informations, Offre, Règlement et Police. L’assurance
-est choisie sur de grandes cartes avec icônes ; l’automobile propose ensuite Voiture ou Moto.
+est choisie sur des cartes illustrées. Un clic ouvre directement l’étape suivante.
+L’automobile propose deux choix, Voiture et Moto. Les catégories affichées sous chaque
+choix sont indicatives : cliquer sur le type de véhicule ouvre les personnes concernées,
+sans bouton Continuer. La catégorie précise est ensuite choisie dans le formulaire.
+Les libellés moto sont CAT5A et CAT5B ; les codes API `cat5` et `cat5_bis` restent inchangés.
+La modale peut atteindre 1280 px de largeur et reste adaptée à la taille de l’écran.
 Avant toute fiche personnelle, les questions « À qui appartient le véhicule ? » et
 « Qui conduit habituellement le véhicule ? » déterminent les personnes à renseigner.
 Les autres assurances demandent uniquement qui sera assuré. Un récapitulatif présente
@@ -152,7 +157,7 @@ La carte grise et les garanties passent par les validations et tarifs existants.
 
 Les choix de rôles regroupent les champs dans une seule fiche par personne : CNI pour le
 souscripteur, permis pour le chauffeur et carte grise pour l’assuré. Si l’assuré distinct est
-aussi le chauffeur, cochez **L’assuré est aussi le chauffeur** : sa fiche réunit le permis et
+aussi le chauffeur, choisissez **Le propriétaire du véhicule** : sa fiche réunit le permis et
 la carte grise. Les retours et la reprise d’une souscription conservent ces choix et les saisies.
 
 L’e-mail et le NUI du client sont obligatoires. Aucun compte portail n’est créé et aucun mot de passe n’est demandé.

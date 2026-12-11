@@ -10,6 +10,7 @@ import {appelerAgence,objetAgence,personneAgenceVide,personneDepuisFiche,personn
 import {appelerSaisie,type DetailDemandeClient} from "./services/api-backoffice";
 import {concerneLicenceTransport,montantDta} from "./services/automobile-dta";
 import {calculerPoidsTotal} from "./services/vehicule-poids";
+import {CATEGORIES_MOTO_AGENCE,categoriesVoitureAgence} from "./services/categories-agence";
 import {ChoixAssuranceAgence,ChoixVehiculeAgence,PersonnesConcerneesAgence,type EtapeInformationsAgence,type ProgressionInformationsAgence} from "./choix-parcours-agence";
 
 type MembreSante={id:string;relationship:"spouse"|"child";firstNames:string;lastName:string;birthDate:string};
@@ -81,6 +82,8 @@ export function FormulaireAgence({etape,onEtape,onProgression,clientInitial,refe
  const erreurRef=useRef<HTMLDivElement>(null);
  const vehiculeMotorise=assurance==="automobile";
  const moto=produit==="moto";
+ const categoriesVoiture=categoriesVoitureAgence(parametres?.categories??{},vehicule.usage);
+ const categoriesUsage=moto?CATEGORIES_MOTO_AGENCE:categoriesVoiture;
  const poidsTotal=calculerPoidsTotal(vehicule.charge_utile_kg,vehicule.poids_vide_kg);
  const chauffeurAssure=vehiculeMotorise&&pourAutrui&&conducteurDistinct&&conducteurEstAssure;
  const roleConducteur=!conducteurDistinct?"souscripteur":chauffeurAssure?"assure":"autre";
@@ -93,7 +96,16 @@ export function FormulaireAgence({etape,onEtape,onProgression,clientInitial,refe
    if(valeur===produit)return;
    setProduit(valeur);setProprietaireDefini(false);setChauffeurDefini(false);setPourAutrui(false);setConducteurDistinct(false);setConducteurEstAssure(false);setMembres([]);setDateEffet("");setVehicule(vehiculeAgenceVide());setDuree("");setGaranties(valeur==="moto"?normaliserGarantiesMoto([]):["responsabilite_civile","defense_et_recours"]);setAutres({});signalerModification();
  };
- const choisirAssurance=(valeur:string)=>{if(valeur===assurance)return;setAssurance(valeur);choisirProduit(valeur==="automobile"?"":valeur)};
+ const choisirAssurance=(valeur:string)=>{
+   if(envoi||lectureSeule&&valeur!==assurance)return;
+   if(valeur!==assurance){setAssurance(valeur);choisirProduit(valeur==="automobile"?"":valeur)}
+   onEtape(valeur==="automobile"?"vehicule":"personnes");
+ };
+ const choisirVehicule=(nouveauProduit:string)=>{
+   if(envoi||lectureSeule&&nouveauProduit!==produit)return;
+   if(!lectureSeule)choisirProduit(nouveauProduit);
+   onEtape("personnes");
+ };
  const choisirAssure=(valeur:"souscripteur"|"autre")=>{
    if(proprietaireDefini&&pourAutrui===(valeur==="autre"))return;
    setPourAutrui(valeur==="autre");setProprietaireDefini(true);setChauffeurDefini(false);setConducteurDistinct(false);setConducteurEstAssure(false);signalerModification();
@@ -164,7 +176,7 @@ export function FormulaireAgence({etape,onEtape,onProgression,clientInitial,refe
        {champVehicule("charge_utile_kg","Charge utile (kg)","number",false)}
        {champVehicule("poids_vide_kg","Poids à vide (kg)","number",false)}
        <label className="agency-field" htmlFor="agence-vehicule-poids_total_kg"><span>Poids total calculé (kg)</span><Input id="agence-vehicule-poids_total_kg" type="number" readOnly value={poidsTotal??""} placeholder="Calcul automatique"/><small>Poids à vide + charge utile</small></label>
-       <label className="agency-field" htmlFor="agence-vehicule-usage"><span>Catégorie / usage *</span><select id="agence-vehicule-usage" className="agency-select" required value={vehicule.usage} onChange={e=>{setVehicule(v=>({...v,usage:e.target.value,nombre_places:"",possede_licence_transport:""}));setDuree("")}}><option value="">Sélectionner</option>{Object.entries(moto?{cat5:"CAT5 — Usage privé",cat5_bis:"CAT5 bis — Transport payant"}:parametres?.categories??{}).map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label>
+       <label className="agency-field" htmlFor="agence-vehicule-usage"><span>Catégorie / usage *</span><select id="agence-vehicule-usage" className="agency-select" required value={vehicule.usage} onChange={e=>{setVehicule(v=>({...v,usage:e.target.value,nombre_places:"",possede_licence_transport:""}));setDuree("")}}><option value="">Sélectionner</option>{Object.entries(categoriesUsage).map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label>
        {!moto&&places?<label className="agency-field" htmlFor="agence-vehicule-nombre_places"><span>Places, chauffeur compris *</span><select id="agence-vehicule-nombre_places" className="agency-select" required value={vehicule.nombre_places} onChange={e=>modifierVehicule("nombre_places",e.target.value)}><option value="">Sélectionner</option>{places.map(p=><option value={p} key={p}>{p} places</option>)}</select></label>:champVehicule("nombre_places","Places, chauffeur compris","number")}
        {!moto&&<label className="agency-field" htmlFor="agence-vehicule-zone"><span>Zone de circulation *</span><select id="agence-vehicule-zone" className="agency-select" required value={vehicule.zone_circulation_principale} onChange={e=>modifierVehicule("zone_circulation_principale",e.target.value)}><option value="">Sélectionner</option>{["A","B","C"].map(z=><option key={z}>{z}</option>)}</select></label>}
        {lt&&<ChoixOuiNon id="agence-vehicule-lt" libelle="Le véhicule possède-t-il une licence de transport (LT) ?" valeur={vehicule.possede_licence_transport===""?null:vehicule.possede_licence_transport==="oui"} onChange={valeur=>modifierVehicule("possede_licence_transport",valeur?"oui":"non")}/>}
@@ -175,19 +187,17 @@ export function FormulaireAgence({etape,onEtape,onProgression,clientInitial,refe
    {erreur&&<div ref={erreurRef} role="alert" tabIndex={-1} className="agency-form-error"><strong>Vérifiez la saisie</strong><p>{erreur}</p>{(!parametres||!contextePret)&&<Button type="button" variant="outline" onClick={()=>{setErreur("");setVersion(v=>v+1)}}>Réessayer</Button>}</div>}
    {etape==="assurance"&&<>
      {contexte&&contexte.dossiers.length>0&&<label className="agency-field" htmlFor="agence-source"><span>Informations à reprendre</span><select id="agence-source" className="agency-select" disabled={lectureSeule||envoi} value={source} onChange={e=>{setSource(e.target.value);const ancien=contexte.dossiers.find(d=>d.reference===e.target.value);if(ancien){reprendre(ancien);signalerModification()}else{choisirProduit("");setAssurance("")}}}><option value="">Nouveau véhicule ou nouvelle assurance</option>{contexte.dossiers.map(d=><option value={d.reference} key={d.reference}>{d.reference} · {d.libelle_produit} · {String(objetAgence(d.donnees.vehicule).immatriculation??"")}</option>)}</select></label>}
-     <ChoixAssuranceAgence produits={parametres&&contextePret?parametres.produits:null} valeur={assurance} disabled={lectureSeule||envoi} onChange={choisirAssurance}/>
-     <div className="agency-actions"><Button type="button" disabled={!assurancePrete||envoi} onClick={()=>onEtape(vehiculeMotorise?"vehicule":"personnes")}>Continuer<ArrowRight/></Button></div>
+     <ChoixAssuranceAgence produits={parametres&&contextePret?parametres.produits:null} valeur={assurance} disabled={envoi} lectureSeule={lectureSeule} onChange={choisirAssurance}/>
    </>}
    {etape==="vehicule"&&<>
-     <ChoixVehiculeAgence valeur={produit} disabled={lectureSeule||envoi} onChange={choisirProduit}/>
-     <div className="agency-actions"><Button type="button" disabled={!vehiculePret||envoi} onClick={()=>onEtape("personnes")}>Continuer<ArrowRight/></Button></div>
+     <ChoixVehiculeAgence valeur={produit} categoriesVoiture={categoriesVoiture} disabled={envoi} lectureSeule={lectureSeule} onChange={choisirVehicule}/>
    </>}
    {etape==="personnes"&&<>
      <PersonnesConcerneesAgence motorise={vehiculeMotorise} assure={proprietaireDefini?pourAutrui?"autre":"souscripteur":null} chauffeur={chauffeurDefini?roleConducteur:null} disabled={lectureSeule||envoi} onAssure={choisirAssure} onChauffeur={choisirChauffeur}/>
      <div className="agency-actions"><Button type="button" disabled={!personnesPretes||envoi} onClick={()=>onEtape("saisie")}>{lectureSeule?"Consulter les personnes":"Renseigner les personnes"}<ArrowRight/></Button></div>
    </>}
    {etape==="saisie"&&personnesPretes&&<>
-     <div className="agency-step-heading"><h2>Informations à renseigner</h2><p>{parametres?.produits[produit]}{vehiculeMotorise?` · ${moto?"Moto":"Voiture"}`:""} · Une seule fiche par personne.</p></div>
+     <div className="agency-step-heading"><h2 tabIndex={-1}>Informations à renseigner</h2><p>{parametres?.produits[produit]}{vehiculeMotorise?` · ${moto?"Moto":"Voiture"}`:""} · Une seule fiche par personne.</p></div>
      <fieldset disabled={lectureSeule||envoi} className="agency-form-sections">
      <FichePersonneAgence prefixe="agence-client" titre={["Souscripteur",...(!pourAutrui?["assuré"]:[]),...(vehiculeMotorise&&!conducteurDistinct?["chauffeur"]:[])].join(" · ")} valeur={client} onChange={v=>{setClient(v);signalerModification()}} cni permis={vehiculeMotorise&&!conducteurDistinct} moto={moto} lectureSeule={lectureSeule} coordonneesObligatoires>{!pourAutrui&&carteGrise}</FichePersonneAgence>
      {pourAutrui&&<FichePersonneAgence prefixe="agence-assure" titre={chauffeurAssure?"Assuré · chauffeur":"Assuré"} valeur={autreAssure} onChange={v=>{setAutreAssure(v);signalerModification()}} permis={chauffeurAssure} moto={moto} naissanceObligatoire={!vehiculeMotorise} lectureSeule={lectureSeule}>{carteGrise}</FichePersonneAgence>}

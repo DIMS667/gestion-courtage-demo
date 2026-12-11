@@ -20,6 +20,7 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
  const [progression,setProgression]=useState<ProgressionInformationsAgence>({assurance:!!dossierInitial,vehicule:!!dossierInitial,personnes:!!dossierInitial,motorise:["automobile","moto"].includes(dossierInitial?.produit??"")});
  const signalerProgression=useCallback((valeur:ProgressionInformationsAgence)=>setProgression(valeur),[]);
  const etapes:Etape[]=["assurance",...(progression.motorise?["vehicule" as const]:[]),"personnes","saisie","offre","paiement","police"];
+ const precedente:Etape=({assurance:"assurance",vehicule:"assurance",personnes:progression.motorise?"vehicule":"assurance",saisie:"personnes",offre:"saisie",paiement:"offre",police:"paiement"} as const)[phase];
  const [dossier,setDossier]=useState<DetailDemandeClient|null>(dossierInitial??null);
  const [reference,setReference]=useState(dossierInitial?.reference??"");
  const [offre,setOffre]=useState<OffreAssuranceBackoffice|null>(null);
@@ -38,7 +39,12 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
  const occupe=useRef(false);
  const corps=useRef<HTMLDivElement>(null);
  useEffect(()=>{occupe.current=operation},[operation]);
- useEffect(()=>{corps.current?.scrollTo({top:0})},[phase]);
+ useEffect(()=>{
+   corps.current?.scrollTo({top:0});
+   if(!estEtapeInformations(phase))return;
+   const image=requestAnimationFrame(()=>corps.current?.querySelector<HTMLElement>(".agency-step-heading h2")?.focus({preventScroll:true}));
+   return()=>cancelAnimationFrame(image);
+ },[phase]);
  useEffect(()=>{
    if(!reference)return;let actif=true;
    Promise.all([apiBackoffice.obtenirDemande(reference),apiBackoffice.listerOffresDemande(reference)]).then(([detail,offres])=>{
@@ -71,6 +77,7 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
  };
  const estComplete=(etape:Etape)=>etape==="assurance"?progression.assurance:etape==="vehicule"?progression.vehicule:etape==="personnes"?progression.personnes:etape==="saisie"?!!dossier&&!brouillonModifie:etape==="offre"?!!offre&&!brouillonModifie:etape==="paiement"?verrouille:contrat?.police_disponible;
  const aller=(etape:Etape)=>{if(!peutAller(etape))return;setNavigationManuelle(true);setErreur("");setPhase(etape)};
+ const avancerInformations=(etape:EtapeInformationsAgence)=>{if(occupe.current)return;if(etape==="vehicule")setProgression(p=>({...p,motorise:true}));setNavigationManuelle(true);setErreur("");setPhase(etape)};
  const enregistrerInformations=(detail:DetailDemandeClient,modifie:boolean)=>{
    if(modifie){setOffre(null);setPaiement(null);setContrat(null);setReglementPret(false);setDossier(detail);setReference(detail.reference);setVersion(v=>v+1);onActualiser()}
    setNavigationManuelle(true);setPhase("offre");
@@ -92,8 +99,8 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
    <ol className="agency-wizard-steps" aria-label="Étapes de la souscription">{etapes.map((etape,index)=><li key={etape} aria-current={phase===etape?"step":undefined} className={estComplete(etape)&&phase!==etape?"is-done":""}><button type="button" disabled={!peutAller(etape)} aria-current={phase===etape?"step":undefined} onClick={()=>aller(etape)}><span>{estComplete(etape)&&phase!==etape?<Check size={15}/>:index+1}</span><strong>{TITRES[etape]}</strong></button></li>)}</ol>
    <div className="agency-wizard-body" ref={corps} aria-busy={operation}>
      {erreur&&<div role="alert" className="agency-form-error"><p>{erreur}</p><Button variant="outline" disabled={operation} onClick={()=>{setErreur("");setVersion(v=>v+1)}}>Réessayer</Button></div>}
-     {phase!=="assurance"&&<Button className="mb-5" type="button" variant="outline" disabled={operation} onClick={()=>aller(etapes[etapes.indexOf(phase)-1])}><ArrowLeft/>Précédent : {TITRES[etapes[etapes.indexOf(phase)-1]].toLocaleLowerCase("fr")}</Button>}
-     <div hidden={!estEtapeInformations(phase)}><FormulaireAgence etape={estEtapeInformations(phase)?phase:"saisie"} onEtape={aller} onProgression={signalerProgression} clientInitial={clientInitial} referenceSource={referenceSource} dossierInitial={dossierInitial} revisionCourante={dossier?.modifie_le} lectureSeule={verrouille||!!offre&&!reglementPret} onModifie={signalerModification} onOccupation={setOperation} onEnregistre={enregistrerInformations}/></div>
+     {phase!=="assurance"&&<Button className="mb-5" type="button" variant="outline" disabled={operation} onClick={()=>aller(precedente)}><ArrowLeft/>Précédent : {TITRES[precedente].toLocaleLowerCase("fr")}</Button>}
+     <div hidden={!estEtapeInformations(phase)}><FormulaireAgence etape={estEtapeInformations(phase)?phase:"saisie"} onEtape={avancerInformations} onProgression={signalerProgression} clientInitial={clientInitial} referenceSource={referenceSource} dossierInitial={dossierInitial} revisionCourante={dossier?.modifie_le} lectureSeule={verrouille||!!offre&&!reglementPret} onModifie={signalerModification} onOccupation={setOperation} onEnregistre={enregistrerInformations}/></div>
      {dossier&&<div hidden={phase!=="offre"}>{verrouille&&<p className="agency-info-note">L’offre est verrouillée. Vous pouvez consulter les propositions.</p>}<fieldset key={dossier.modifie_le} disabled={verrouille||operation} className="agency-form-sections">{renderOffres(dossier,retenir)}</fieldset>{offre&&<Button type="button" className="mt-5" disabled={operation} onClick={()=>aller("paiement")}>Continuer vers le règlement</Button>}</div>}
      {offre&&dossier&&<div hidden={phase!=="paiement"}>{!reglementPret?<p role="status">Vérification du règlement…</p>:verrouille?<section className="grid gap-5"><h2 className="text-xl font-semibold">{paiement?"Paiement déjà enregistré":"Contrat déjà en préparation"}</h2>{paiement&&<p>{paiement.reference} · {paiement.montant_xaf.toLocaleString("fr-FR")} FCFA</p>}<p>Le règlement et le choix de l’offre sont verrouillés.</p><Button type="button" onClick={()=>aller("police")}>Continuer vers la police</Button></section>:<div className="grid gap-5"><label className="agency-field">Justificatif de paiement (facultatif)<input type="file" accept="application/pdf,image/jpeg,image/png" disabled={operation} onChange={e=>{setJustificatif(e.target.files?.[0]??null);setJustificatifDepose(false)}}/></label><div key={offre.id}>{renderPaiement(dossier,offre,suivi,confirmer,()=>{toast.success("Souscription enregistrée. Le règlement pourra être ajouté depuis le tableau.");onActualiser();onFermer()},setOperation)}</div></div>}</div>}
      {phase==="police"&&<section className="grid gap-5"><div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5"><h2 className="text-xl font-semibold">{paiement?"Paiement enregistré":"Contrat en préparation"}</h2>{paiement&&<p className="mt-2">{paiement.reference} · {paiement.montant_xaf.toLocaleString("fr-FR")} FCFA</p>}<p className="mt-2 text-sm">Vous pouvez maintenant préparer la police du client.</p></div>{justificatif&&!justificatifDepose&&<div className="grid gap-3 rounded-xl border p-4"><p>Justificatif à joindre : {justificatif.name}</p><label className="agency-field">Remplacer le justificatif<input type="file" accept="application/pdf,image/jpeg,image/png" disabled={operation} onChange={e=>{setJustificatif(e.target.files?.[0]??null);setErreur("")}}/></label><Button variant="outline" disabled={operation} onClick={()=>{setJustificatif(null);setErreur("")}}>Retirer le justificatif</Button></div>}<div className="agency-actions"><Button variant="outline" disabled={operation} onClick={async()=>{setOperation(true);try{await deposerJustificatif();onActualiser();onFermer()}catch(cause){setErreur(String(cause))}finally{setOperation(false)}}}>Terminer</Button><Button disabled={operation} onClick={()=>void preparerPolice()}>{operation&&<LoaderCircle className="animate-spin"/>}Préparer la police</Button></div></section>}
