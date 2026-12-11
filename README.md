@@ -197,3 +197,9 @@ Dans « Origine de l’affaire », le choix **Affaire apportée** affiche un cha
 Le nom est conservé dans le dossier et prérempli sur la police ; il est également repris
 à la réouverture du formulaire. **Affaire directe** n’affiche pas ce champ et ne transmet
 aucun apporteur.
+
+La fiche véhicule comprend une liste de carrosseries selon le type de véhicule,
+la cylindrée en cm³, la charge utile et le poids à vide en kg. Le poids total affiché
+est calculé et en lecture seule ; il reste vide tant que les deux valeurs ne sont pas
+connues. Les champs sont conservés au retour et à la réouverture du dossier, et repris
+dans la préparation de police. Les formulaires du portail client ne sont pas modifiés.

@@ -1,4 +1,5 @@
 import {garantiesMoto} from "./services/garanties-moto";
+import {calculerPoidsTotal} from "./services/vehicule-poids";
 import {dateCouranteCameroun,dateEffetAutorisee} from "./services/dates";
 import { SouscriptionsAgenceView } from "./souscriptions-agence-view";
 import { ChoixOffreAgence } from "./choix-offre-agence";
@@ -409,6 +410,7 @@ const chaineStatutsSinistres:Array<{statut:StatutSinistre;libelle:string;descrip
 ];
 const libellesStatutsSinistres=Object.fromEntries(chaineStatutsSinistres.map((etape)=>[etape.statut,etape.libelle])) as Record<StatutSinistre,string>;
 const libellesChamps:Record<string,string>={
+  carrosserie:"Carrosserie",charge_utile_kg:"Charge utile (kg)",poids_vide_kg:"Poids à vide (kg)",poids_total_kg:"Poids total calculé (kg)",
   pour_autrui:"Assurance pour une autre personne",profil_confirme:"Profil vérifié",prenom:"Prénom",prenoms:"Prénoms",nom:"Nom",telephone:"Téléphone",adresse_email:"Adresse e-mail",adresse:"Adresse",ville:"Ville",est_souscripteur:"Même personne que le souscripteur",date_naissance:"Date de naissance",profession:"Profession",numero_permis:"Numéro de permis",categorie_permis:"Catégorie du permis",permis_delivre_le:"Permis délivré le",permis_valide_jusqu_au:"Permis valide jusqu’au",marque:"Marque",modele:"Modèle",annee:"Année",date_premiere_mise_circulation:"Date de première mise en circulation",immatriculation:"Immatriculation",nombre_places:"Nombre de places",numero_chassis:"Numéro de châssis",energie:"Énergie",puissance_fiscale:"Puissance fiscale",cylindree_cm3:"Cylindrée",usage:"Usage",valeur_estimee:"Valeur estimée",transporte_matieres_inflammables:"Transport de matières inflammables",possede_remorque:"Remorque",duree_mois:"Durée de couverture",date_effet_souhaitee:"Date d’effet souhaitée",date_effet_inconnue:"Date d’effet inconnue",garanties:"Garanties",type_besoin:"Nature du besoin",precision_autre_besoin:"Précision",message_delegation:"Message confié au courtier",possede_dta:"Le souscripteur a une vignette",possede_vignette:"Vignette en cours de validité",
   point_of_sale:"Point de vente",policy_effective_date:"Prise d’effet du contrat",policy_expiry_date:"Échéance du contrat",accident_time:"Heure de l’accident",insured:"Assuré",insured_driver:"Conducteur du véhicule assuré",adverse_party_involved:"Tiers impliqué",adversary:"Tiers",adversary_driver:"Conducteur du véhicule adverse",insured_vehicle:"Véhicule assuré",adverse_vehicle:"Véhicule adverse",circumstances:"Circonstances",impact_point_a:"Point de choc du véhicule A",impact_point_b:"Point de choc du véhicule B",damage_description_a:"Dommages du véhicule A",damage_description_b:"Dommages du véhicule B",narrative:"Récit de l’accident",injuries_in_vehicle:"Blessés dans le véhicule assuré",other_injuries:"Autres personnes blessées",witnesses:"Témoins",attested_at:"Déclaration certifiée le",
   last_name:"Nom",first_names:"Prénoms",phone:"Téléphone",email:"Adresse e-mail",age:"Âge",relationship:"Lien avec l’assuré",licence_number:"Numéro de permis",licence_category:"Catégorie du permis",licence_issued_on:"Permis délivré le",licence_issued_at:"Lieu de délivrance du permis",licence_valid_until:"Permis valide jusqu’au",capacity_certificate_number:"Numéro du certificat de capacité",capacity_certificate_issued_on:"Certificat délivré le",capacity_certificate_issued_at:"Lieu de délivrance du certificat",capacity_certificate_valid_until:"Certificat valide jusqu’au",type:"Type",brand:"Marque",registration:"Immatriculation",first_registration_date:"Première mise en circulation",technical_inspection_valid_until:"Visite technique valide jusqu’au",insurer:"Assureur",broker:"Courtier ou agence",policy_number:"Numéro de police",code:"Numéro",label:"Situation",vehicle_a:"Véhicule A",vehicle_b:"Véhicule B",name:"Nom et prénoms",injuries:"Blessures",hospital:"Établissement de soins",admission_date:"Date d’admission"
@@ -1414,6 +1416,7 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
   const [typeConducteur, setTypeConducteur] = useState("");
   const [datePremiereMiseCirculation, setDatePremiereMiseCirculation] = useState("");
   const [chargeUtileKg, setChargeUtileKg] = useState(0);
+  const poidsTotalPolice=calculerPoidsTotal(String(chargeUtileKg),String(selection?.informations_police.poids_vide_kg??""));
   const [valeurNeuve, setValeurNeuve] = useState(0);
   const [valeurVenale, setValeurVenale] = useState(0);
   const [valeurAccessoires, setValeurAccessoires] = useState(0);
@@ -1555,7 +1558,11 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
     categorie_socioprofessionnelle: categorieSocioprofessionnelle.trim() || null,
     type_conducteur: typeConducteur.trim() || null,
     date_premiere_mise_circulation: datePremiereMiseCirculation || null,
-    charge_utile_kg: Math.max(0, chargeUtileKg) || null,
+    charge_utile_kg: Math.max(0, chargeUtileKg),
+    carrosserie: selection?.informations_police.carrosserie ?? null,
+    cylindree_cm3: selection?.informations_police.cylindree_cm3 ?? null,
+    poids_vide_kg: selection?.informations_police.poids_vide_kg ?? null,
+    poids_total_kg: poidsTotalPolice,
     valeur_neuve_xaf: Math.max(0, valeurNeuve) || null,
     valeur_venale_xaf: Math.max(0, valeurVenale) || null,
     valeur_accessoires_xaf: Math.max(0, valeurAccessoires) || null,
@@ -1796,7 +1803,11 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
               <div className="grid gap-2"><Label>Catégorie socioprofessionnelle</Label><Input value={categorieSocioprofessionnelle} onChange={(event) => setCategorieSocioprofessionnelle(event.target.value)} /></div>
               <div className="grid gap-2"><Label>Type de conducteur</Label><Input value={typeConducteur} onChange={(event) => setTypeConducteur(event.target.value)} /></div>
               <div className="grid gap-2"><Label>Première mise en circulation</Label><Input type="date" value={datePremiereMiseCirculation} onChange={(event) => setDatePremiereMiseCirculation(event.target.value)} /></div>
-              <div className="grid gap-2"><Label>Charge utile (kg)</Label><Input type="number" min={0} value={chargeUtileKg} onChange={(event) => setChargeUtileKg(Number(event.target.value))} /></div>
+              <div className="grid gap-2"><Label>Carrosserie</Label><Input readOnly value={selection?.informations_police.carrosserie??""}/></div>
+              <div className="grid gap-2"><Label>Cylindrée (cm³)</Label><Input readOnly value={selection?.informations_police.cylindree_cm3??""}/></div>
+              <div className="grid gap-2"><Label>Charge utile (kg)</Label><Input type="number" min={0} max={100000} step={1} value={chargeUtileKg} onChange={(event) => setChargeUtileKg(Number(event.target.value))} /></div>
+              <div className="grid gap-2"><Label>Poids à vide (kg)</Label><Input readOnly value={selection?.informations_police.poids_vide_kg??""}/></div>
+              <div className="grid gap-2"><Label>Poids total calculé (kg)</Label><Input readOnly value={poidsTotalPolice??""}/></div>
               <div className="grid gap-2"><Label>Valeur neuve (FCFA)</Label><Input type="number" min={0} value={valeurNeuve} onChange={(event) => setValeurNeuve(Number(event.target.value))} /></div>
               <div className="grid gap-2"><Label>Valeur vénale (FCFA)</Label><Input type="number" min={0} value={valeurVenale} onChange={(event) => setValeurVenale(Number(event.target.value))} /></div>
               <div className="grid gap-2"><Label>Valeur des accessoires (FCFA)</Label><Input type="number" min={0} value={valeurAccessoires} onChange={(event) => setValeurAccessoires(Number(event.target.value))} /></div>

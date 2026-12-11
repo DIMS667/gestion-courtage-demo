@@ -485,6 +485,10 @@ export type ContratAssuranceBackoffice = {
     type_conducteur?: string | null;
     date_premiere_mise_circulation?: string | null;
     charge_utile_kg?: number | null;
+    carrosserie?: string | null;
+    cylindree_cm3?: number | null;
+    poids_vide_kg?: number | null;
+    poids_total_kg?: number | null;
     valeur_neuve_xaf?: number | null;
     valeur_venale_xaf?: number | null;
     valeur_accessoires_xaf?: number | null;
@@ -1044,6 +1048,10 @@ export const apiBackoffice = {
       type_conducteur: string | null;
       date_premiere_mise_circulation: string | null;
       charge_utile_kg: number | null;
+      carrosserie?: string | null;
+      cylindree_cm3?: number | null;
+      poids_vide_kg?: number | null;
+      poids_total_kg?: number | null;
       valeur_neuve_xaf: number | null;
       valeur_venale_xaf: number | null;
       valeur_accessoires_xaf: number | null;
