@@ -116,7 +116,7 @@ function ActionsLigne({
             <Ellipsis aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" onCloseAutoFocus={event => {
+        <DropdownMenuContent className="agency-list-popup" align="end" sideOffset={6} onCloseAutoFocus={event => {
           if (choixMenu.current) {
             choixMenu.current = false;
             event.preventDefault();
@@ -125,7 +125,7 @@ function ActionsLigne({
           {(reprendre || preparer) && (
             <DropdownMenuItem onSelect={() => choisir(consulter)}><Eye aria-hidden="true" />Consulter le dossier</DropdownMenuItem>
           )}
-          <DropdownMenuItem onSelect={() => choisir(nouveau)}><FilePlus2 aria-hidden="true" />Nouveau contrat pour ce client</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => choisir(nouveau)}><FilePlus2 aria-hidden="true" />Nouveau contrat</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

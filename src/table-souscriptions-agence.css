@@ -158,6 +158,31 @@
   outline-offset: 1px;
 }
 
+.agency-list-popup {
+  border: 1px solid #dbe5ef;
+  border-radius: .5rem;
+  padding: .25rem;
+  background: #fff;
+  color: #24374b;
+  box-shadow: 0 .3rem .9rem #17324f14;
+}
+
+.agency-list-popup:focus {
+  outline: none;
+}
+
+.agency-list-popup [data-slot="dropdown-menu-item"] {
+  min-height: 2.25rem;
+  padding-inline: .6rem;
+  border-radius: .3rem;
+  cursor: pointer;
+}
+
+.agency-list-popup [data-slot="dropdown-menu-item"]:is(:hover, [data-highlighted]) {
+  background: #edf5fc;
+  color: #174b78;
+}
+
 .agency-list-error {
   display: flex;
   flex-wrap: wrap;
