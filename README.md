@@ -141,10 +141,13 @@ L’application est une SPA sans routes serveur : aucune redirection spéciale n
 Responsable, Créée le et Actions. La recherche porte sur les références et les fiches
 agence (nom, téléphone, NUI, CNI). Les comptes du portail ne sont pas des fiches agence.
 
-**Nouvelle souscription** ouvre une modale native du backoffice, avec les étapes
-Informations, Offre, Règlement et Police. L’assurance se choisit en premier dans un
-select. Identité, naissance, profession, NUI, CNI et permis sont regroupés ; l’apporteur
-est un champ, pas une étape. Les parties assurée et conductrice peuvent être distinctes.
+**Nouvelle souscription** ouvre une modale native du backoffice : Assurance, Véhicule
+(pour l’automobile), Personnes, Informations, Offre, Règlement et Police. L’assurance
+est choisie sur de grandes cartes avec icônes ; l’automobile propose ensuite Voiture ou Moto.
+Avant toute fiche personnelle, les questions « À qui appartient le véhicule ? » et
+« Qui conduit habituellement le véhicule ? » déterminent les personnes à renseigner.
+Les autres assurances demandent uniquement qui sera assuré. Un récapitulatif présente
+le nombre de fiches et les pièces attendues. L’apporteur reste un champ du formulaire.
 La carte grise et les garanties passent par les validations et tarifs existants.
 
 Les choix de rôles regroupent les champs dans une seule fiche par personne : CNI pour le
@@ -167,8 +170,10 @@ Le déploiement nécessite la migration backend `20261208_37`. Elle conserve les
 comptes et dossiers en ajoutant leur fiche agence. L’activation future d’un accès au portail
 n’est pas incluse dans ce parcours.
 
-Les étapes déjà atteintes sont accessibles par leur bouton ou par **Précédent**. Le formulaire
-d'informations et le règlement en cours conservent leur saisie pendant les retours. Avant paiement,
+Les étapes déjà atteintes sont accessibles par leur bouton ou par **Précédent**. Les choix
+et le formulaire restent conservés pendant les retours ; changer le propriétaire nécessite
+de confirmer à nouveau le chauffeur. Les fiches sont affichées après confirmation des rôles.
+Le règlement en cours conserve aussi sa saisie. Avant paiement,
 une correction enregistre les informations sur le même dossier et recalcule ses offres ; elle nécessite
 la migration backend `20261210_38`. Après règlement confirmé ou création du contrat, le retour sert
 à consulter : les informations et le choix sont verrouillés, sans nouveau formulaire de paiement.

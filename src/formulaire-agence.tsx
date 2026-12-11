@@ -1,6 +1,6 @@
 import {dateCouranteCameroun,dateEffetAutorisee} from "./services/dates";
 import {useEffect,useRef,useState,type FormEvent} from "react";
-import {ArrowRight,LoaderCircle,ShieldCheck} from "lucide-react";
+import {ArrowRight,LoaderCircle} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {FichePersonneAgence} from "./fiche-personne-agence";
@@ -10,6 +10,7 @@ import {appelerAgence,objetAgence,personneAgenceVide,personneDepuisFiche,personn
 import {appelerSaisie,type DetailDemandeClient} from "./services/api-backoffice";
 import {concerneLicenceTransport,montantDta} from "./services/automobile-dta";
 import {calculerPoidsTotal} from "./services/vehicule-poids";
+import {ChoixAssuranceAgence,ChoixVehiculeAgence,PersonnesConcerneesAgence,type EtapeInformationsAgence,type ProgressionInformationsAgence} from "./choix-parcours-agence";
 
 type MembreSante={id:string;relationship:"spouse"|"child";firstNames:string;lastName:string;birthDate:string};
 type AutreChamp={cle:string;label:string;type?:string;requis?:boolean};
@@ -39,7 +40,7 @@ const lectureMembres=(data:Record<string,unknown>):MembreSante[]=>{
  }):[];
 };
 
-export function FormulaireAgence({clientInitial,referenceSource,dossierInitial,revisionCourante,lectureSeule=false,onEnregistre,onOccupation,onModifie}:{clientInitial?:ClientAgence;referenceSource?:string;dossierInitial?:DetailDemandeClient;revisionCourante?:string;lectureSeule?:boolean;onEnregistre:(detail:DetailDemandeClient,modifie:boolean)=>void;onOccupation:(valeur:boolean)=>void;onModifie:(valeur:boolean)=>void}){
+export function FormulaireAgence({etape,onEtape,onProgression,clientInitial,referenceSource,dossierInitial,revisionCourante,lectureSeule=false,onEnregistre,onOccupation,onModifie}:{etape:EtapeInformationsAgence;onEtape:(etape:EtapeInformationsAgence)=>void;onProgression:(valeur:ProgressionInformationsAgence)=>void;clientInitial?:ClientAgence;referenceSource?:string;dossierInitial?:DetailDemandeClient;revisionCourante?:string;lectureSeule?:boolean;onEnregistre:(detail:DetailDemandeClient,modifie:boolean)=>void;onOccupation:(valeur:boolean)=>void;onModifie:(valeur:boolean)=>void}){
  const initiales=dossierInitial?.donnees??{},couvertureInitiale=objetAgence(initiales.couverture);
  const [parametres,setParametres]=useState<ParametresAgence|null>(null);
  const [apporteurs,setApporteurs]=useState<{id:string;code:string;nom:string}[]>([]);
@@ -47,6 +48,10 @@ export function FormulaireAgence({clientInitial,referenceSource,dossierInitial,r
  const [contexte,setContexte]=useState<ContexteAgence|null>(null);
  const [source,setSource]=useState(referenceSource??"");
  const [produit,setProduit]=useState(()=>donneesMoto(initiales,dossierInitial?.sous_type??dossierInitial?.produit)?"moto":dossierInitial?.produit??"");
+ const [assurance,setAssurance]=useState(()=>dossierInitial?.produit==="moto"?"automobile":dossierInitial?.produit??"");
+ const [proprietaireDefini,setProprietaireDefini]=useState(!!dossierInitial);
+ const [chauffeurDefini,setChauffeurDefini]=useState(!!dossierInitial);
+ const [contextePret,setContextePret]=useState(!clientInitial||!!dossierInitial);
  const [apporteur,setApporteur]=useState(()=>dossierInitial?.saisie_backoffice?.affaire_directe===true?"direct":String(dossierInitial?.saisie_backoffice?.apporteur_id??(dossierInitial?.saisie_backoffice?.apporteur_libelle?"apporte":"")));
  const [nomApporteur,setNomApporteur]=useState(()=>String(dossierInitial?.saisie_backoffice?.apporteur_libelle??""));
  const [pourAutrui,setPourAutrui]=useState(()=>objetAgence(initiales.beneficiaire).pour_autrui===true);
@@ -74,12 +79,26 @@ export function FormulaireAgence({clientInitial,referenceSource,dossierInitial,r
  const signalerModification=()=>{setModifie(true);onModifie(true)};
  const soumission=useRef(false);
  const erreurRef=useRef<HTMLDivElement>(null);
- const vehiculeMotorise=produit==="automobile"||produit==="moto";
+ const vehiculeMotorise=assurance==="automobile";
  const moto=produit==="moto";
  const poidsTotal=calculerPoidsTotal(vehicule.charge_utile_kg,vehicule.poids_vide_kg);
  const chauffeurAssure=vehiculeMotorise&&pourAutrui&&conducteurDistinct&&conducteurEstAssure;
  const roleConducteur=!conducteurDistinct?"souscripteur":chauffeurAssure?"assure":"autre";
  const chauffeur=roleConducteur==="souscripteur"?client:roleConducteur==="assure"?autreAssure:conducteur;
+ const assurancePrete=!!parametres&&contextePret&&!!assurance;
+ const vehiculePret=assurancePrete&&!!produit;
+ const personnesPretes=vehiculePret&&proprietaireDefini&&(!vehiculeMotorise||chauffeurDefini);
+ useEffect(()=>{onProgression({assurance:assurancePrete,vehicule:vehiculePret,personnes:personnesPretes,motorise:vehiculeMotorise})},[assurancePrete,vehiculePret,personnesPretes,vehiculeMotorise,onProgression]);
+ const choisirProduit=(valeur:string)=>{
+   if(valeur===produit)return;
+   setProduit(valeur);setProprietaireDefini(false);setChauffeurDefini(false);setPourAutrui(false);setConducteurDistinct(false);setConducteurEstAssure(false);setMembres([]);setDateEffet("");setVehicule(vehiculeAgenceVide());setDuree("");setGaranties(valeur==="moto"?normaliserGarantiesMoto([]):["responsabilite_civile","defense_et_recours"]);setAutres({});signalerModification();
+ };
+ const choisirAssurance=(valeur:string)=>{if(valeur===assurance)return;setAssurance(valeur);choisirProduit(valeur==="automobile"?"":valeur)};
+ const choisirAssure=(valeur:"souscripteur"|"autre")=>{
+   if(proprietaireDefini&&pourAutrui===(valeur==="autre"))return;
+   setPourAutrui(valeur==="autre");setProprietaireDefini(true);setChauffeurDefini(false);setConducteurDistinct(false);setConducteurEstAssure(false);signalerModification();
+ };
+ const choisirChauffeur=(valeur:"souscripteur"|"assure"|"autre")=>{if(chauffeurDefini&&roleConducteur===valeur)return;setConducteurDistinct(valeur!=="souscripteur");setConducteurEstAssure(valeur==="assure");setChauffeurDefini(true);signalerModification()};
  const reprendre=(ancien:SourceAgence)=>{
    const data=ancien.donnees,couverture=objetAgence(data.couverture),benef=objetAgence(data.beneficiaire),profil=objetAgence(data.conducteur);
    const souscripteur=lecturePersonne(objetAgence(data.souscripteur));
@@ -90,6 +109,7 @@ export function FormulaireAgence({clientInitial,referenceSource,dossierInitial,r
      return reprise;
    });
    setProduit(donneesMoto(data,ancien.produit)?"moto":ancien.produit);
+   setAssurance(donneesMoto(data,ancien.produit)||ancien.produit==="automobile"?"automobile":ancien.produit);setProprietaireDefini(true);setChauffeurDefini(true);
    const valeurs=lectureVehicule(data);
    setVehicule(valeurs);setDuree(couverture.duree_mois?String(couverture.duree_mois):"");setDateEffet("");setVignette((data.possede_dta??data.possede_vignette)===true?"oui":(data.possede_dta??data.possede_vignette)===false?"non":"");
    const choix=Array.isArray(couverture.garanties)?couverture.garanties.filter((g):g is string=>typeof g==="string"):[];
@@ -105,7 +125,7 @@ export function FormulaireAgence({clientInitial,referenceSource,dossierInitial,r
  },[version]);
  useEffect(()=>{
    if(!clientInitial||dossierInitial)return;let actif=true;
-   appelerAgence<ContexteAgence>(`/clients/${clientInitial.id}`).then(c=>{if(!actif)return;setContexte(c);setClient(personneDepuisFiche(c.client));const reference=referenceSource??(c.dossiers.length===1?c.dossiers[0].reference:"");setSource(reference);const ancien=c.dossiers.find(d=>d.reference===reference);if(ancien)reprendre(ancien)}).catch(cause=>{if(actif)setErreur(String(cause))});return()=>{actif=false};
+   appelerAgence<ContexteAgence>(`/clients/${clientInitial.id}`).then(c=>{if(!actif)return;setContexte(c);setClient(personneDepuisFiche(c.client));const reference=referenceSource??(c.dossiers.length===1?c.dossiers[0].reference:"");setSource(reference);const ancien=c.dossiers.find(d=>d.reference===reference);if(ancien)reprendre(ancien);setContextePret(true)}).catch(cause=>{if(actif)setErreur(String(cause))});return()=>{actif=false};
  },[clientInitial,referenceSource,dossierInitial,version]);
  const modifierVehicule=(cle:keyof VehiculeAgence,valeur:string|boolean)=>setVehicule(v=>({...v,[cle]:valeur}));
  const places=parametres?.places[vehicule.usage];
@@ -115,6 +135,7 @@ export function FormulaireAgence({clientInitial,referenceSource,dossierInitial,r
  const champVehicule=(cle:keyof VehiculeAgence,label:string,type="text",requis=true)=><label className="agency-field" htmlFor={`agence-vehicule-${cle}`} key={cle}><span>{label}{requis?" *":""}</span><Input id={`agence-vehicule-${cle}`} type={type} required={requis} min={type==="number"?cle==="charge_utile_kg"?0:1:undefined} max={cle==="puissance_fiscale"?99:cle==="nombre_places"?100:["charge_utile_kg","poids_vide_kg","cylindree_cm3"].includes(cle)?moto&&cle==="cylindree_cm3"?10000:100000:cle==="date_premiere_mise_circulation"?new Date().toLocaleDateString("en-CA"):undefined} step={type==="number"?1:undefined} maxLength={cle==="numero_chassis"?17:100} pattern={cle==="numero_chassis"?"[A-Z0-9]{17}":cle==="immatriculation"?moto?"[A-Z]{4} [0-9]{3} [A-Z]{2}":"[A-Z]{2} [0-9]{3} [A-Z]{2}":undefined} placeholder={cle==="immatriculation"?moto?"CEMT 551 EA":"LT 123 AB":undefined} value={String(vehicule[cle])} onChange={e=>modifierVehicule(cle,["numero_chassis","immatriculation"].includes(cle)?e.target.value.toUpperCase():e.target.value)}/></label>;
  const soumettre=async(e:FormEvent<HTMLFormElement>)=>{
    e.preventDefault();if(soumission.current||!parametres)return;
+   if(etape!=="saisie"||!personnesPretes)return;
    if(enregistrement&&(!modifie||lectureSeule)){onEnregistre(enregistrement,false);return}
    if(!client.adresse_email.trim()||!client.nui.trim()){setErreur("L’adresse e-mail et le NUI du client sont obligatoires.");erreurRef.current?.focus();return}
    if(vehiculeMotorise&&!chauffeur.profession){setErreur("Choisissez le métier du chauffeur pour appliquer le tarif de la compagnie.");erreurRef.current?.focus();return}
@@ -151,15 +172,23 @@ export function FormulaireAgence({clientInitial,referenceSource,dossierInitial,r
      </div><div className="agency-inline-options"><label><input type="checkbox" checked={vehicule.possede_remorque} onChange={e=>modifierVehicule("possede_remorque",e.target.checked)}/> Présence d’une remorque</label><label><input type="checkbox" checked={vehicule.transporte_matieres_inflammables} onChange={e=>modifierVehicule("transporte_matieres_inflammables",e.target.checked)}/> Transport de matières inflammables</label></div>{dta!==undefined&&<p className="agency-info-note">DTA à ajouter : <strong>{dta.toLocaleString("fr-FR")} FCFA</strong>. {vignette==="oui"?"Le souscripteur a déjà sa vignette.":lt&&vehicule.possede_licence_transport==="non"?"Le tarif général s’applique en l’absence de licence de transport.":"Calculée selon les caractéristiques déclarées."}</p>}</section>:null;
  return <form onSubmit={e=>void soumettre(e)} onChange={signalerModification} className="agency-native-form">
    {lectureSeule&&<p className="agency-info-note">Un paiement ou un contrat est enregistré. Ces informations restent consultables et sont verrouillées.</p>}
-   {erreur&&<div ref={erreurRef} role="alert" tabIndex={-1} className="agency-form-error"><strong>Vérifiez la saisie</strong><p>{erreur}</p>{!parametres&&<Button type="button" variant="outline" onClick={()=>setVersion(v=>v+1)}>Réessayer</Button>}</div>}
-   <fieldset disabled={lectureSeule||envoi} className="agency-form-sections">
-   <section className="agency-intake-section"><div className="agency-section-heading"><ShieldCheck/><div><h2>Assurance à souscrire</h2><p>Choisissez l’assurance pour afficher les informations nécessaires.</p></div></div><label className="agency-field" htmlFor="agence-produit"><span>Assurance *</span><select id="agence-produit" className="agency-select" required value={produit} disabled={envoi||!parametres} onChange={e=>{setProduit(e.target.value);setPourAutrui(false);setConducteurDistinct(false);setConducteurEstAssure(false);setMembres([]);setDateEffet("");setVehicule(vehiculeAgenceVide());setDuree("");setGaranties(e.target.value==="moto"?normaliserGarantiesMoto([]):["responsabilite_civile","defense_et_recours"]);setAutres({})}}><option value="">Sélectionner une assurance</option>{Object.entries(parametres?.produits??{}).map(([code,label])=><option key={code} value={code}>{label}</option>)}</select></label>
-   {contexte&&contexte.dossiers.length>0&&<label className="agency-field mt-4" htmlFor="agence-source"><span>Informations à reprendre</span><select id="agence-source" className="agency-select" value={source} onChange={e=>{setSource(e.target.value);const ancien=contexte.dossiers.find(d=>d.reference===e.target.value);if(ancien)reprendre(ancien);else{setVehicule(vehiculeAgenceVide());setProduit("")}}}><option value="">Nouveau véhicule ou nouvelle assurance</option>{contexte.dossiers.map(d=><option value={d.reference} key={d.reference}>{d.reference} · {d.libelle_produit} · {String(objetAgence(d.donnees.vehicule).immatriculation??"")}</option>)}</select></label>}
-   </section>
-   {produit&&<fieldset disabled={envoi} className="agency-form-sections">
-     <section className="agency-intake-section"><h2>Rôles des personnes</h2><div className="agency-inline-options"><label><input type="checkbox" checked={pourAutrui} onChange={e=>{setPourAutrui(e.target.checked);if(!e.target.checked&&chauffeurAssure){setConducteur(autreAssure);setConducteurEstAssure(false)}}}/> L’assuré est différent du souscripteur</label>{vehiculeMotorise&&<label><input type="checkbox" checked={conducteurDistinct} onChange={e=>{setConducteurDistinct(e.target.checked);if(!e.target.checked)setConducteurEstAssure(false)}}/> Le chauffeur est différent du souscripteur</label>}{vehiculeMotorise&&pourAutrui&&conducteurDistinct&&<label><input type="checkbox" checked={conducteurEstAssure} onChange={e=>setConducteurEstAssure(e.target.checked)}/> L’assuré est aussi le chauffeur</label>}</div>
-       <p>Une seule fiche par personne, avec les informations correspondant à ses rôles.</p>
-     </section>
+   {erreur&&<div ref={erreurRef} role="alert" tabIndex={-1} className="agency-form-error"><strong>Vérifiez la saisie</strong><p>{erreur}</p>{(!parametres||!contextePret)&&<Button type="button" variant="outline" onClick={()=>{setErreur("");setVersion(v=>v+1)}}>Réessayer</Button>}</div>}
+   {etape==="assurance"&&<>
+     {contexte&&contexte.dossiers.length>0&&<label className="agency-field" htmlFor="agence-source"><span>Informations à reprendre</span><select id="agence-source" className="agency-select" disabled={lectureSeule||envoi} value={source} onChange={e=>{setSource(e.target.value);const ancien=contexte.dossiers.find(d=>d.reference===e.target.value);if(ancien){reprendre(ancien);signalerModification()}else{choisirProduit("");setAssurance("")}}}><option value="">Nouveau véhicule ou nouvelle assurance</option>{contexte.dossiers.map(d=><option value={d.reference} key={d.reference}>{d.reference} · {d.libelle_produit} · {String(objetAgence(d.donnees.vehicule).immatriculation??"")}</option>)}</select></label>}
+     <ChoixAssuranceAgence produits={parametres&&contextePret?parametres.produits:null} valeur={assurance} disabled={lectureSeule||envoi} onChange={choisirAssurance}/>
+     <div className="agency-actions"><Button type="button" disabled={!assurancePrete||envoi} onClick={()=>onEtape(vehiculeMotorise?"vehicule":"personnes")}>Continuer<ArrowRight/></Button></div>
+   </>}
+   {etape==="vehicule"&&<>
+     <ChoixVehiculeAgence valeur={produit} disabled={lectureSeule||envoi} onChange={choisirProduit}/>
+     <div className="agency-actions"><Button type="button" disabled={!vehiculePret||envoi} onClick={()=>onEtape("personnes")}>Continuer<ArrowRight/></Button></div>
+   </>}
+   {etape==="personnes"&&<>
+     <PersonnesConcerneesAgence motorise={vehiculeMotorise} assure={proprietaireDefini?pourAutrui?"autre":"souscripteur":null} chauffeur={chauffeurDefini?roleConducteur:null} disabled={lectureSeule||envoi} onAssure={choisirAssure} onChauffeur={choisirChauffeur}/>
+     <div className="agency-actions"><Button type="button" disabled={!personnesPretes||envoi} onClick={()=>onEtape("saisie")}>{lectureSeule?"Consulter les personnes":"Renseigner les personnes"}<ArrowRight/></Button></div>
+   </>}
+   {etape==="saisie"&&personnesPretes&&<>
+     <div className="agency-step-heading"><h2>Informations à renseigner</h2><p>{parametres?.produits[produit]}{vehiculeMotorise?` · ${moto?"Moto":"Voiture"}`:""} · Une seule fiche par personne.</p></div>
+     <fieldset disabled={lectureSeule||envoi} className="agency-form-sections">
      <FichePersonneAgence prefixe="agence-client" titre={["Souscripteur",...(!pourAutrui?["assuré"]:[]),...(vehiculeMotorise&&!conducteurDistinct?["chauffeur"]:[])].join(" · ")} valeur={client} onChange={v=>{setClient(v);signalerModification()}} cni permis={vehiculeMotorise&&!conducteurDistinct} moto={moto} lectureSeule={lectureSeule} coordonneesObligatoires>{!pourAutrui&&carteGrise}</FichePersonneAgence>
      {pourAutrui&&<FichePersonneAgence prefixe="agence-assure" titre={chauffeurAssure?"Assuré · chauffeur":"Assuré"} valeur={autreAssure} onChange={v=>{setAutreAssure(v);signalerModification()}} permis={chauffeurAssure} moto={moto} naissanceObligatoire={!vehiculeMotorise} lectureSeule={lectureSeule}>{carteGrise}</FichePersonneAgence>}
      {conducteurDistinct&&vehiculeMotorise&&!chauffeurAssure&&<FichePersonneAgence prefixe="agence-conducteur" titre="Chauffeur" valeur={conducteur} onChange={v=>{setConducteur(v);signalerModification()}} lectureSeule={lectureSeule} permis moto={moto}/>}
@@ -174,8 +203,8 @@ export function FormulaireAgence({clientInitial,referenceSource,dossierInitial,r
        <label className="agency-field mt-5" htmlFor="agence-notes"><span>Observations du gestionnaire</span><textarea id="agence-notes" className="agency-select" rows={3} maxLength={5000} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
      </section>
      <div className="agency-intake-footer"><p>Les tarifs seront calculés par les compagnies à partir de ces informations.</p><Button type="submit" disabled={envoi||!parametres}>{envoi?<LoaderCircle className="animate-spin"/>:<ArrowRight/>}Enregistrer et afficher les offres</Button></div>
-   </fieldset>}
    </fieldset>
    {enregistrement&&<Button type="button" disabled={envoi||(!lectureSeule&&modifie)} variant="outline" onClick={()=>onEnregistre(enregistrement,false)}>Continuer vers les offres</Button>}
+   </>}
  </form>;
 }
