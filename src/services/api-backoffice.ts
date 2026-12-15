@@ -1065,7 +1065,6 @@ export const apiBackoffice = {
       remorque_description: string | null;
       lieu_emission: string | null;
       date_emission: string | null;
-      heure_emission: string | null;
       date_effet: string;
       date_expiration: string;
       reconduction: string | null;

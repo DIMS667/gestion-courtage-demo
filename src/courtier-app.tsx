@@ -1456,7 +1456,9 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
   const [remorqueDescription, setRemorqueDescription] = useState("");
   const [lieuEmission, setLieuEmission] = useState("");
   const [dateEmission, setDateEmission] = useState("");
-  const [heureEmission, setHeureEmission] = useState("");
+  const heureEmission = selection?.informations_police.heure_emission
+    ?? contrats.find((contrat) => contrat.id === selection?.id)?.informations_police.heure_emission
+    ?? "";
   const [dateEffet, setDateEffet] = useState("");
   const dateExpiration = dateEffet === selection?.date_effet ? selection.date_expiration : dateEcheanceAssurance(dateEffet,selection?.duree_mois ?? null);
   const [reconduction, setReconduction] = useState("Tacite");
@@ -1547,7 +1549,6 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
     setRemorqueDescription(informations.remorque_description ?? "");
     setLieuEmission(informations.lieu_emission ?? "");
     setDateEmission(informations.date_emission ?? "");
-    setHeureEmission(informations.heure_emission ?? "");
     setDateEffet(contrat.date_effet);
     setReconduction(informations.reconduction ?? "Tacite");
     setDetailsGaranties(informations.details_garanties?.length ? informations.details_garanties : [...contrat.garanties, ...contrat.options].map((libelle, index) => ({
@@ -1608,7 +1609,6 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
     remorque_description: remorqueDescription.trim() || null,
     lieu_emission: lieuEmission.trim() || null,
     date_emission: dateEmission || null,
-    heure_emission: heureEmission || null,
     date_effet: dateEffet,
     date_expiration: dateExpiration,
     reconduction: reconduction.trim() || "Sans tacite reconduction",
@@ -1674,6 +1674,11 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
       const aModifie = brouillonModifie;
       const contrat = await enregistrer();
       const fichier = await apiBackoffice.telechargerProjetContrat(contrat.id);
+      if (!contrat.informations_police.heure_emission) {
+        void apiBackoffice.listerContratsReels().then(setContrats).catch(() => {
+          // L’actualisation périodique relira l’heure si cette requête échoue.
+        });
+      }
       if (aModifie) setFichierPolice(null);
       setProjetUrl(URL.createObjectURL(fichier));
       changeEtapePolice(2);
@@ -1860,7 +1865,13 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
               <label className="grid gap-2"><span>Nom de l’apporteur</span><Input value={apporteurLibelle} onChange={(event) => setApporteurLibelle(event.target.value)} /></label>
               <label className="grid gap-2"><span>Lieu d’émission</span><Input value={lieuEmission} onChange={(event) => setLieuEmission(event.target.value)} /></label>
               <label className="grid gap-2"><span>Date d’émission</span><Input type="date" value={dateEmission} onChange={(event) => setDateEmission(event.target.value)} /></label>
-              <label className="grid gap-2"><span>Heure d’émission</span><Input type="time" value={heureEmission} onChange={(event) => setHeureEmission(event.target.value)} /></label>
+              <label className="grid gap-2">
+                <span>Heure d’émission</span>
+                <Input value={heureEmission} placeholder="Automatique" readOnly aria-describedby="police-heure-aide" />
+                <small id="police-heure-aide" className="text-xs text-muted-foreground">
+                  Heure du Cameroun, renseignée à la génération du projet.
+                </small>
+              </label>
             </div>
                 </div>
               </details>
