@@ -85,6 +85,15 @@ export function etapesSaisie(etat: Pick<EtatSaisieAgence, "assurance">): EtapeSa
   return ["assurance", "client", "couverture", "recapitulatif"];
 }
 
+/** Après un changement d'assurance ou de type de véhicule : on garde les écrans validés situés avant l'écran courant. */
+export function validationsApresChoix(validees: Set<EtapeSaisie>, etapes: EtapeSaisie[], courante: EtapeSaisie): Set<EtapeSaisie> {
+  const position = etapes.indexOf(courante);
+  return new Set([...validees].filter(etape => {
+    const rang = etapes.indexOf(etape);
+    return rang >= 0 && rang < position;
+  }));
+}
+
 export const garantiesParDefaut = (produit: string) =>
   produit === "moto" ? normaliserGarantiesMoto([]) : ["responsabilite_civile", "defense_et_recours"];
 

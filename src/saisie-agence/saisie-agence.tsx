@@ -18,6 +18,7 @@ import {
   estMotorise,
   etapesSaisie,
   choisirClientExistant,
+  validationsApresChoix,
   etatDepuisClient,
   etatDepuisDossier,
   etatVide,
@@ -252,7 +253,8 @@ export function SaisieAgence({actif, clientInitial, referenceSource, renouvellem
     if ((lectureSeule || etat.renouvellement) && change) return;
     if (change) {
       maj(courant => choisirProduit(courant, assurance, produit));
-      setValidees(new Set());
+      // Les écrans déjà passés avant celui-ci restent validés ; ceux d'après sont à revoir.
+      setValidees(v => validationsApresChoix(v, etapesSaisie({assurance}), etapeCourante));
     }
     // Assurance auto : on passe au choix voiture / moto ; sinon, directement au souscripteur.
     const depuisAssurance = etapeCourante === "assurance";

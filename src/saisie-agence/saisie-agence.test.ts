@@ -16,7 +16,7 @@ import {
 import {construireRequete, controlerEtape, premiereEtapeIncorrecte} from "./requete";
 import {parametresRecherche} from "./couverture-existante";
 import {parametresVehicule} from "./vehicule-deja-assure";
-import {choisirClientExistant, retirerClientExistant} from "./etat";
+import {choisirClientExistant, retirerClientExistant, validationsApresChoix} from "./etat";
 
 const personne = (nom: string, extra: Partial<PersonneAgence> = {}): PersonneAgence => ({
   ...personneAgenceVide(),
@@ -275,5 +275,13 @@ describe("affaire nouvelle", () => {
     expect(parametres.get("immatriculation")).toBe("LT 123 AB");
     expect(parametres.get("client_agence_id")).toBe("cl-1");
     expect(parametresVehicule({...etat, renouvellement: {contrat_id: "c", contrat_reference: "C", numero_police: null, assureur: "A", date_expiration: "2098-01-01"}})).toBeNull();
+  });
+});
+
+describe("navigation", () => {
+  it("garde l'écran Assurance validé quand on choisit voiture ou moto", () => {
+    const etapes = etapesSaisie({assurance: "automobile"});
+    const apres = validationsApresChoix(new Set(["assurance", "client"]), etapes, "typeVehicule");
+    expect([...apres]).toEqual(["assurance"]);
   });
 });
