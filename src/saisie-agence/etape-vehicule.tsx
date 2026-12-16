@@ -4,6 +4,7 @@ import {ChoixOuiNon} from "../components/choix-oui-non";
 import type {VehiculeAgence} from "../services/agence";
 import {CATEGORIES_MOTO_AGENCE, categoriesVoitureAgence} from "../services/categories-agence";
 import {calculerPoidsTotal} from "../services/vehicule-poids";
+import {formaterImmatriculation} from "../services/immatriculation";
 import {ChampsMarqueModele} from "./champs-marque-modele";
 import {Bloc, ChampsPersonne, EnteteEtape, QuestionChoix, type ProprietesEtape} from "./champs";
 import {changerAssure, estMoto, nomComplet, type ChoixAssure} from "./etat";
@@ -38,7 +39,8 @@ export function EtapeVehicule({etat, maj, parametres, lectureSeule, onAssureChan
         step={type === "number" ? 1 : undefined} maxLength={cle === "numero_chassis" ? 17 : 100}
         pattern={pattern} title={cle === "immatriculation" ? (moto ? "Format : CEMT 551 EA" : "Format : LT 123 AB") : cle === "numero_chassis" ? "17 lettres ou chiffres" : undefined}
         placeholder={cle === "immatriculation" ? (moto ? "CEMT 551 EA" : "LT 123 AB") : undefined}
-        value={String(v[cle])} onChange={e => modifier(cle, majuscules ? e.target.value.toUpperCase() : e.target.value)}/>
+        value={String(v[cle])} onChange={e => modifier(cle, cle === "immatriculation" ? formaterImmatriculation(e.target.value)
+          : majuscules ? e.target.value.toUpperCase() : e.target.value)}/>
     </label>;
   };
 
@@ -84,8 +86,8 @@ export function EtapeVehicule({etat, maj, parametres, lectureSeule, onAssureChan
           </select>
         </label>
         {!moto && champ("puissance_fiscale", "Puissance fiscale (CV)", "number")}
-        <label className="agency-field" htmlFor="saisie-vehicule-carrosserie"><span>Carrosserie</span>
-          <select id="saisie-vehicule-carrosserie" className="agency-select" value={v.carrosserie} onChange={e => modifier("carrosserie", e.target.value)}>
+        <label className="agency-field" htmlFor="saisie-vehicule-carrosserie"><span>Carrosserie <span aria-hidden="true">*</span></span>
+          <select id="saisie-vehicule-carrosserie" className="agency-select" required value={v.carrosserie} onChange={e => modifier("carrosserie", e.target.value)}>
             <option value="">Sélectionner</option>
             {(parametres.carrosseries?.[moto ? "moto" : "voiture"] ?? []).map(c => <option key={c} value={c}>{c}</option>)}
           </select>

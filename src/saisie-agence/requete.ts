@@ -129,6 +129,9 @@ export function controlerEtape(etat: EtatSaisieAgence, etape: EtapeSaisie): stri
     if (!etat.client.adresse_email.trim()) erreurs.push("L’adresse e-mail du souscripteur est obligatoire.");
     if (!etat.client.nui.trim()) erreurs.push("Le NIU du souscripteur est obligatoire.");
   }
+  if (etape === "vehicule" && estMotorise(etat) && !etat.vehicule.carrosserie) {
+    erreurs.push("Sélectionnez la carrosserie du véhicule (carte grise).");
+  }
   if (etape === "conducteur" && estMotorise(etat) && !personneConductrice(etat).profession) {
     erreurs.push("Choisissez le métier du conducteur : il sert au tarif de la compagnie.");
   }

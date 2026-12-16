@@ -36,8 +36,10 @@ const personne = (nom: string, extra: Partial<PersonneAgence> = {}): PersonneAge
 });
 
 function voiture(modifs: Partial<EtatSaisieAgence> = {}): EtatSaisieAgence {
+  const base = choisirProduit(etatVide(), "automobile", "automobile");
   return {
-    ...choisirProduit(etatVide(), "automobile", "automobile"),
+    ...base,
+    vehicule: {...base.vehicule, carrosserie: "Berline"},
     client: personne("SOUSCRIPTEUR"),
     autreAssure: personne("PROPRIETAIRE"),
     autreConducteur: personne("CHAUFFEUR"),
@@ -283,5 +285,13 @@ describe("navigation", () => {
     const etapes = etapesSaisie({assurance: "automobile"});
     const apres = validationsApresChoix(new Set(["assurance", "client"]), etapes, "typeVehicule");
     expect([...apres]).toEqual(["assurance"]);
+  });
+});
+
+describe("carrosserie", () => {
+  it("est obligatoire à l'écran Véhicule", () => {
+    const etat = voiture({vehicule: {...voiture().vehicule, carrosserie: ""}});
+    expect(controlerEtape(etat, "vehicule")).toContain("Sélectionnez la carrosserie du véhicule (carte grise).");
+    expect(controlerEtape(voiture(), "vehicule")).toEqual([]);
   });
 });
