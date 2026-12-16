@@ -230,7 +230,7 @@ function ApercuPolice({contrat}: {contrat: ContratAssuranceBackoffice}) {
   return <section className="police-apercu" aria-labelledby="police-apercu-titre">
     <header className="police-apercu-entete">
       <div>
-        <h3 id="police-apercu-titre">Police n° {contrat.numero_police ?? contrat.reference}</h3>
+        <h3 id="police-apercu-titre">Police n° {contrat.numero_police ?? contrat.reference}{contrat.informations_police?.numero_avenant ? ` · renouvellement ${contrat.informations_police.numero_avenant}` : ""}</h3>
         <p>Vérifiez la police ci-dessous avant de la télécharger et de la remettre au client.</p>
       </div>
       <div className="police-apercu-actions">

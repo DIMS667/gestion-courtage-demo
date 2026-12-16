@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { referencePolice } from "./souscriptions-agence/etat-ligne";
 import { ArrowRight, ExternalLink, FilePlus2, FileText, LoaderCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -155,7 +156,7 @@ export function ConsultationAgence({
               </div>
               <DialogDescription>
                 {dossier
-                  ? [contrat?.numero_police || contrat?.reference || dossier.reference, dossier.libelle_produit].join(" · ")
+                  ? [referencePolice(contrat) || dossier.reference, dossier.libelle_produit].join(" · ")
                   : reference}
               </DialogDescription>
             </div>

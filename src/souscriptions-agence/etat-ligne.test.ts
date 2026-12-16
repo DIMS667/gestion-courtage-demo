@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {etatContrat} from "./etat-ligne";
+import {etatContrat, referencePolice} from "./etat-ligne";
 
 const contrat = (date_effet: string, date_expiration: string, statut: "actif" | "expire" | "en_preparation" = "actif") =>
   ({statut, date_effet, date_expiration});
@@ -12,6 +12,14 @@ describe("statut du contrat dans le tableau agence", () => {
     const etat = etatContrat(contrat("2026-01-01", "2026-12-31"), "2026-12-21");
     expect(etat).toMatchObject({libelle: "Expire bientôt", detail: "Encore 10 jours"});
     expect(etatContrat(contrat("2026-01-01", "2026-12-31"), "2026-12-31").detail).toBe("Dernier jour aujourd’hui");
+  });
+  it("alerte 45 jours avant l'échéance (Code CIMA, art. 14)", () => {
+    expect(etatContrat(contrat("2026-01-01", "2026-12-31"), "2026-11-16").libelle).toBe("Expire bientôt");
+    expect(etatContrat(contrat("2026-01-01", "2026-12-31"), "2026-11-15").libelle).toBe("En cours");
+  });
+  it("affiche l'avenant de renouvellement avec le numéro de police", () => {
+    expect(referencePolice({numero_police: "POL-1", reference: "CTR-2", informations_police: {numero_avenant: "R1"}})).toBe("POL-1 · R1");
+    expect(referencePolice({numero_police: null, reference: "CTR-2", informations_police: {}})).toBe("CTR-2");
   });
   it("terminé le lendemain de l'échéance", () => {
     expect(etatContrat(contrat("2026-01-01", "2026-12-31"), "2027-01-01").libelle).toBe("Terminé");

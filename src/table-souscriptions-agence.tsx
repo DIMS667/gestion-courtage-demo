@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { ContratAssuranceBackoffice, ResumeDemandeClient } from "./services/api-backoffice";
 import type { ClientAgence } from "./services/agence";
 import { dateCouranteCameroun } from "./services/dates";
-import { dateCourte, etatLigne } from "./souscriptions-agence/etat-ligne";
+import { dateCourte, etatLigne, referencePolice } from "./souscriptions-agence/etat-ligne";
 import "./table-souscriptions-agence.css";
 
 export type LigneAgence = {
@@ -184,7 +184,7 @@ export function TableSouscriptionsAgence(props: Props) {
                 const etat = etatLigne(ligne, aujourdhui);
                 const echeance = contrat?.date_expiration;
                 const badge = <span className="agency-list-status" data-couleur={etat.couleur}>{etat.libelle}</span>;
-                const reference = contrat?.numero_police || contrat?.reference || dossier?.reference;
+                const reference = referencePolice(contrat) || dossier?.reference;
                 const produit = dossier?.libelle_produit || contrat?.libelle_produit;
                 const creeLe = dossier?.cree_le || client.cree_le;
                 const dateCreation = dateCourte(creeLe);

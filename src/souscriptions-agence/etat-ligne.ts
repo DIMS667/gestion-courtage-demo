@@ -5,8 +5,11 @@ import type {ContratAssuranceBackoffice, ResumeDemandeClient} from "../services/
 export type CouleurStatut = "vert" | "bleu" | "orange" | "gris";
 export type EtatLigne = {libelle: string; couleur: CouleurStatut; detail?: string};
 
-/** Nombre de jours avant l'échéance à partir duquel on signale le contrat à renouveler. */
-export const ALERTE_ECHEANCE_JOURS = 30;
+/**
+ * Nombre de jours avant l'échéance à partir duquel on signale le contrat à renouveler :
+ * le Code CIMA (article 14) impose l'avis d'échéance au moins 45 jours à l'avance.
+ */
+export const ALERTE_ECHEANCE_JOURS = 45;
 
 const etapesSouscription: Record<ResumeDemandeClient["statut"], string> = {
   nouvelle: "Souscription en cours",
@@ -42,6 +45,14 @@ export function etatLigne({dossier, contrat}: {dossier?: ResumeDemandeClient; co
   if (contrat) return etatContrat(contrat, aujourdhui);
   if (dossier) return {libelle: etapesSouscription[dossier.statut], couleur: dossier.statut === "finalisee" ? "gris" : "bleu"};
   return {libelle: "Fiche client", couleur: "gris"};
+}
+
+/** Numéro de police suivi de l'avenant de renouvellement (R1, R2…) quand il y en a un. */
+export function referencePolice(contrat?: Pick<ContratAssuranceBackoffice, "numero_police" | "reference" | "informations_police">): string {
+  if (!contrat) return "";
+  const avenant = contrat.informations_police?.numero_avenant;
+  const numero = contrat.numero_police || contrat.reference;
+  return avenant ? `${numero} · ${avenant}` : numero;
 }
 
 export const dateCourte = (iso?: string | null) =>
