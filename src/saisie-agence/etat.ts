@@ -53,10 +53,11 @@ export type EtatSaisieAgence = {
   nomApporteur: string;
 };
 
-export type EtapeSaisie = "assurance" | "client" | "vehicule" | "conducteur" | "assure" | "couverture" | "recapitulatif";
+export type EtapeSaisie = "assurance" | "typeVehicule" | "client" | "vehicule" | "conducteur" | "assure" | "couverture" | "recapitulatif";
 
 export const TITRES_ETAPES: Record<EtapeSaisie, string> = {
   assurance: "Assurance",
+  typeVehicule: "Type de véhicule",
   client: "Souscripteur",
   vehicule: "Véhicule et assuré",
   conducteur: "Conducteur",
@@ -70,7 +71,7 @@ export const estMoto = (etat: Pick<EtatSaisieAgence, "produit">) => etat.produit
 
 /** Le parcours suit les documents remis par le client : CNI, carte grise, permis. */
 export function etapesSaisie(etat: Pick<EtatSaisieAgence, "assurance">): EtapeSaisie[] {
-  if (estMotorise(etat)) return ["assurance", "client", "vehicule", "conducteur", "couverture", "recapitulatif"];
+  if (estMotorise(etat)) return ["assurance", "typeVehicule", "client", "vehicule", "conducteur", "couverture", "recapitulatif"];
   if (etat.assurance) return ["assurance", "client", "assure", "couverture", "recapitulatif"];
   return ["assurance", "client", "couverture", "recapitulatif"];
 }

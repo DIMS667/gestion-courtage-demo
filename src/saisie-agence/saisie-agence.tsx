@@ -26,7 +26,7 @@ import {
   type EtatSaisieAgence,
 } from "./etat";
 import {construireRequete, controlerEtape, premiereEtapeIncorrecte} from "./requete";
-import {EtapeAssurance} from "./etape-assurance";
+import {EtapeAssurance, EtapeTypeVehicule} from "./etape-assurance";
 import {EtapeClient} from "./etape-client";
 import {EtapeVehicule} from "./etape-vehicule";
 import {EtapeConducteur} from "./etape-conducteur";
@@ -61,7 +61,9 @@ function resume(etape: EtapeSaisie, etat: EtatSaisieAgence, parametres: Parametr
   const motorise = estMotorise(etat);
   switch (etape) {
     case "assurance":
-      return etat.assurance ? `${parametres?.produits[etat.assurance] ?? etat.assurance}${motorise && etat.produit ? ` · ${estMoto(etat) ? "Moto" : "Voiture"}` : ""}` : "";
+      return etat.assurance ? parametres?.produits[etat.assurance] ?? etat.assurance : "";
+    case "typeVehicule":
+      return motorise && etat.produit ? (estMoto(etat) ? "Moto" : "Voiture") : "";
     case "client":
       return nomComplet(etat.client);
     case "vehicule":
@@ -216,11 +218,12 @@ export function SaisieAgence({actif, clientInitial, referenceSource, dossierInit
       maj(courant => choisirProduit(courant, assurance, produit));
       setValidees(new Set());
     }
-    if (assurance !== "automobile" || produit) {
-      setValidees(v => new Set(v).add("assurance"));
-      setErreurs([]);
-      setEtape("client");
-    }
+    // Assurance auto : on passe au choix voiture / moto ; sinon, directement au souscripteur.
+    const depuisAssurance = etapeCourante === "assurance";
+    if (!depuisAssurance && !produit) return;
+    setValidees(v => new Set(v).add(etapeCourante));
+    setErreurs([]);
+    setEtape(depuisAssurance && assurance === "automobile" ? "typeVehicule" : "client");
   };
 
   const reprendre = (reference: string) => {
@@ -298,7 +301,7 @@ export function SaisieAgence({actif, clientInitial, referenceSource, dossierInit
   };
 
   const pret = !!parametres && contextePret;
-  const choixAssuranceFait = !!etat.assurance && (!estMotorise(etat) || !!etat.produit);
+  const choixFait = etapeCourante === "assurance" ? !!etat.assurance : etapeCourante === "typeVehicule" ? !!etat.produit : true;
   const proprietes = parametres ? {etat, maj, parametres, lectureSeule} : null;
   const libelleEnregistrer = lectureSeule || (enregistrement && !modifie) ? "Continuer vers les offres"
     : enregistrement ? "Enregistrer les modifications et voir les offres" : "Enregistrer et voir les offres";
@@ -344,8 +347,9 @@ export function SaisieAgence({actif, clientInitial, referenceSource, dossierInit
       </div>}
 
       <fieldset className="agency-form-sections" disabled={envoi}>
-        {etapeCourante === "assurance" && <EtapeAssurance etat={etat} produits={pret ? parametres.produits : null} categories={parametres?.categories ?? {}}
+        {etapeCourante === "assurance" && <EtapeAssurance etat={etat} produits={pret ? parametres.produits : null}
           lectureSeule={lectureSeule} anciensDossiers={contexte?.dossiers ?? []} onReprendre={reprendre} onChoisir={choisir}/>}
+        {proprietes && etapeCourante === "typeVehicule" && <EtapeTypeVehicule etat={etat} categories={proprietes.parametres.categories} lectureSeule={lectureSeule} onChoisir={choisir}/>}
         {etapeCourante !== "assurance" && !proprietes && <div className="grid gap-4" aria-label="Chargement"><Skeleton className="h-10 w-64"/><Skeleton className="h-48 w-full"/><Skeleton className="h-48 w-full"/></div>}
         {proprietes && <fieldset className="agency-form-sections" disabled={lectureSeule}>
           {etapeCourante === "client" && <EtapeClient {...proprietes}/>}
@@ -363,7 +367,7 @@ export function SaisieAgence({actif, clientInitial, referenceSource, dossierInit
           : <span/>}
         {etapeCourante === "recapitulatif"
           ? <Button type="submit" disabled={envoi || !parametres}>{envoi ? <LoaderCircle className="animate-spin"/> : <ArrowRight/>}{libelleEnregistrer}</Button>
-          : suivante && (etapeCourante !== "assurance" || choixAssuranceFait)
+          : suivante && choixFait
             ? <Button type="submit" disabled={envoi || !pret}>Suivant : {TITRES_ETAPES[suivante].toLocaleLowerCase("fr")}<ArrowRight/></Button>
             : null}
       </div>

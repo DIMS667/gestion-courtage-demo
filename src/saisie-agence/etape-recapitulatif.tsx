@@ -51,7 +51,8 @@ export function EtapeRecapitulatif({etat, parametres, lectureSeule, apporteurs, 
     <EnteteEtape titre="Récapitulatif" description="Relisez ces informations avec le client avant d’enregistrer. Les offres des compagnies seront calculées à partir d’elles."/>
     <div className="saisie-recap">
       <Section titre="Assurance" etape="assurance" {...section}>
-        <Ligne libelle="Produit" valeur={`${parametres.produits[etat.assurance] ?? etat.assurance}${motorise ? ` · ${moto ? "Moto" : "Voiture"}` : ""}`}/>
+        <Ligne libelle="Produit" valeur={parametres.produits[etat.assurance] ?? etat.assurance}/>
+        {motorise && <Ligne libelle="Véhicule" valeur={<>{moto ? "Moto" : "Voiture"} <button type="button" className="saisie-lien" onClick={() => onModifier("typeVehicule")}>{lectureSeule ? "Voir" : "Changer"}</button></>}/>}
         {etat.source && <Ligne libelle="Informations reprises de" valeur={etat.source}/>}
       </Section>
 

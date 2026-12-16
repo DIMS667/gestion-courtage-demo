@@ -62,7 +62,7 @@ const requete = (etat: EtatSaisieAgence) => construireRequete(etat, contexte) as
 
 describe("parcours", () => {
   it("suit les documents du client pour l'automobile", () => {
-    expect(etapesSaisie({assurance: "automobile"})).toEqual(["assurance", "client", "vehicule", "conducteur", "couverture", "recapitulatif"]);
+    expect(etapesSaisie({assurance: "automobile"})).toEqual(["assurance", "typeVehicule", "client", "vehicule", "conducteur", "couverture", "recapitulatif"]);
   });
   it("pose seulement la question de l'assuré pour les autres produits", () => {
     expect(etapesSaisie({assurance: "sante"})).toEqual(["assurance", "client", "assure", "couverture", "recapitulatif"]);

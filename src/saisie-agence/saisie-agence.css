@@ -31,8 +31,6 @@
 .saisie-question .agency-role-choice-grid { margin-top: 4px; }
 .saisie-espace { margin-top: 18px; }
 .saisie-reprise { max-width: 560px; }
-.saisie-vehicule-type { display: grid; gap: 14px; scroll-margin-top: 16px; }
-.saisie-vehicule-type h3 { margin: 0; font-size: 1.02rem; font-weight: 650; color: #10294b; }
 .saisie-erreurs { display: grid; gap: 4px; margin: 0; padding-left: 18px; }
 
 /* Brouillon retrouvé */
@@ -68,3 +66,4 @@
   .saisie-navigation button { flex: 1; }
   .saisie-recap-section dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+.saisie-lien { margin-left: 8px; color: #155fa0; font-size: .8rem; text-decoration: underline; cursor: pointer; }

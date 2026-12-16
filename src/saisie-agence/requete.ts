@@ -113,7 +113,9 @@ export function controlerEtape(etat: EtatSaisieAgence, etape: EtapeSaisie): stri
   const erreurs: string[] = [];
   if (etape === "assurance") {
     if (!etat.assurance) erreurs.push("Choisissez l’assurance à souscrire.");
-    else if (estMotorise(etat) && !etat.produit) erreurs.push("Indiquez s’il s’agit d’une voiture ou d’une moto.");
+  }
+  if (etape === "typeVehicule" && estMotorise(etat) && !etat.produit) {
+    erreurs.push("Indiquez s’il s’agit d’une voiture ou d’une moto.");
   }
   if (etape === "client") {
     if (!etat.client.adresse_email.trim()) erreurs.push("L’adresse e-mail du souscripteur est obligatoire.");
