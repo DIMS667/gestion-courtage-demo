@@ -92,7 +92,7 @@ export function FormulaireAgence({etape,onEtape,onProgression,clientInitial,refe
  const chauffeur=roleConducteur==="souscripteur"?client:roleConducteur==="assure"?autreAssure:conducteur;
  const assurancePrete=!!parametres&&contextePret&&!!assurance;
  const vehiculePret=assurancePrete&&!!produit;
- const personnesPretes=vehiculePret&&proprietaireDefini&&(!vehiculeMotorise||chauffeurDefini);
+ const personnesPretes=vehiculePret&&(vehiculeMotorise||proprietaireDefini);
  useEffect(()=>{onProgression({assurance:assurancePrete,vehicule:vehiculePret,personnes:personnesPretes,motorise:vehiculeMotorise})},[assurancePrete,vehiculePret,personnesPretes,vehiculeMotorise,onProgression]);
  const choisirProduit=(valeur:string)=>{
    if(valeur===produit)return;
@@ -106,8 +106,10 @@ export function FormulaireAgence({etape,onEtape,onProgression,clientInitial,refe
  const choisirVehicule=(nouveauProduit:string)=>{
    if(envoi||lectureSeule&&nouveauProduit!==produit)return;
    if(!lectureSeule)choisirProduit(nouveauProduit);
-   onEtape("personnes");
+   onEtape("saisie");
  };
+ const changerProprietaireDistinct=(valeur:boolean)=>{setPourAutrui(valeur);if(!valeur)setConducteurEstAssure(false)};
+ const changerChauffeurDistinct=(valeur:boolean)=>{setConducteurDistinct(valeur);if(!valeur)setConducteurEstAssure(false)};
  const choisirAssure=(valeur:"souscripteur"|"autre")=>{
    if(proprietaireDefini&&pourAutrui===(valeur==="autre"))return;
    setPourAutrui(valeur==="autre");setProprietaireDefini(true);setChauffeurDefini(false);setConducteurDistinct(false);setConducteurEstAssure(false);signalerModification();
@@ -201,8 +203,18 @@ export function FormulaireAgence({etape,onEtape,onProgression,clientInitial,refe
    {etape==="saisie"&&personnesPretes&&<>
      <div className="agency-step-heading"><h2 tabIndex={-1}>Informations à renseigner</h2><p>{parametres?.produits[produit]}{vehiculeMotorise?` · ${moto?"Moto":"Voiture"}`:""} · Une seule fiche par personne.</p></div>
      <fieldset disabled={lectureSeule||envoi} className="agency-form-sections">
+     {vehiculeMotorise&&<section className="agency-roles-box" aria-labelledby="agence-roles-titre">
+       <h3 id="agence-roles-titre">Le client présent est le souscripteur</h3>
+       <p>Par défaut, il est aussi l’assuré (titulaire de la carte grise) et le chauffeur du véhicule. Cochez uniquement ce qui est différent.</p>
+       <label className="agency-role-option"><input type="checkbox" checked={pourAutrui} onChange={e=>changerProprietaireDistinct(e.target.checked)}/><span><strong>Le véhicule appartient à une autre personne</strong><small>Le titulaire de la carte grise figurera comme assuré sur la police.</small></span></label>
+       <label className="agency-role-option"><input type="checkbox" checked={conducteurDistinct} onChange={e=>changerChauffeurDistinct(e.target.checked)}/><span><strong>Le véhicule est conduit par une autre personne</strong><small>Le permis du chauffeur sera demandé à la place de celui du souscripteur.</small></span></label>
+       {pourAutrui&&conducteurDistinct&&<fieldset className="agency-role-driver"><legend>Qui conduit le véhicule ?</legend>
+         <label><input type="radio" name="agence-qui-conduit" checked={conducteurEstAssure} onChange={()=>setConducteurEstAssure(true)}/>Le propriétaire du véhicule</label>
+         <label><input type="radio" name="agence-qui-conduit" checked={!conducteurEstAssure} onChange={()=>setConducteurEstAssure(false)}/>Une autre personne</label>
+       </fieldset>}
+     </section>}
      <FichePersonneAgence prefixe="agence-client" titre={["Souscripteur",...(!pourAutrui?["assuré"]:[]),...(vehiculeMotorise&&!conducteurDistinct?["chauffeur"]:[])].join(" · ")} valeur={client} onChange={v=>{setClient(v);signalerModification()}} cni permis={vehiculeMotorise&&!conducteurDistinct} moto={moto} lectureSeule={lectureSeule} coordonneesObligatoires>{!pourAutrui&&carteGrise}</FichePersonneAgence>
-     {pourAutrui&&<FichePersonneAgence prefixe="agence-assure" titre={chauffeurAssure?"Assuré · chauffeur":"Assuré"} valeur={autreAssure} onChange={v=>{setAutreAssure(v);signalerModification()}} permis={chauffeurAssure} moto={moto} naissanceObligatoire={!vehiculeMotorise} lectureSeule={lectureSeule}>{carteGrise}</FichePersonneAgence>}
+     {pourAutrui&&<FichePersonneAgence prefixe="agence-assure" titre={vehiculeMotorise?chauffeurAssure?"Propriétaire du véhicule · assuré · chauffeur":"Propriétaire du véhicule · assuré":"Assuré"} valeur={autreAssure} onChange={v=>{setAutreAssure(v);signalerModification()}} permis={chauffeurAssure} moto={moto} naissanceObligatoire={!vehiculeMotorise} lectureSeule={lectureSeule}>{carteGrise}</FichePersonneAgence>}
      {conducteurDistinct&&vehiculeMotorise&&!chauffeurAssure&&<FichePersonneAgence prefixe="agence-conducteur" titre="Chauffeur" valeur={conducteur} onChange={v=>{setConducteur(v);signalerModification()}} lectureSeule={lectureSeule} permis moto={moto}/>}
 
      {(CHAMPS[produit]?.length??0)>0&&<section className="agency-intake-section"><h2>Informations sur le risque à assurer</h2><div className="agency-native-grid">{CHAMPS[produit].map(c=><label key={c.cle} htmlFor={`agence-risque-${c.cle}`} className="agency-field"><span>{c.label}{c.requis?" *":""}</span><Input id={`agence-risque-${c.cle}`} type={c.type??"text"} min={c.type==="number"?0:undefined} required={c.requis} value={autres[c.cle]??""} onChange={e=>setAutres(v=>({...v,[c.cle]:e.target.value}))}/></label>)}</div></section>}

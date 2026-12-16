@@ -19,8 +19,10 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
  const [phase,setPhase]=useState<Etape>(dossierInitial?"offre":"assurance");
  const [progression,setProgression]=useState<ProgressionInformationsAgence>({assurance:!!dossierInitial,vehicule:!!dossierInitial,personnes:!!dossierInitial,motorise:["automobile","moto"].includes(dossierInitial?.produit??"")});
  const signalerProgression=useCallback((valeur:ProgressionInformationsAgence)=>setProgression(valeur),[]);
- const etapes:Etape[]=["assurance",...(progression.motorise?["vehicule" as const]:[]),"personnes","saisie","offre","paiement","police"];
- const precedente:Etape=({assurance:"assurance",vehicule:"assurance",personnes:progression.motorise?"vehicule":"assurance",saisie:"personnes",offre:"saisie",paiement:"offre",police:"paiement"} as const)[phase];
+ // Auto/moto : le client en agence est souscripteur, assuré et chauffeur par défaut ;
+ // les exceptions se cochent dans la fiche, sans étape « Personnes ».
+ const etapes:Etape[]=["assurance",...(progression.motorise?["vehicule" as const]:["personnes" as const]),"saisie","offre","paiement","police"];
+ const precedente:Etape=({assurance:"assurance",vehicule:"assurance",personnes:"assurance",saisie:progression.motorise?"vehicule":"personnes",offre:"saisie",paiement:"offre",police:"paiement"} as const)[phase];
  const [dossier,setDossier]=useState<DetailDemandeClient|null>(dossierInitial??null);
  const [reference,setReference]=useState(dossierInitial?.reference??"");
  const [offre,setOffre]=useState<OffreAssuranceBackoffice|null>(null);
