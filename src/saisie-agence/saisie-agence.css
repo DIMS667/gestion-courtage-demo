@@ -94,3 +94,4 @@
 .saisie-client-existant p { flex: 1; min-width: 220px; margin: 0; font-size: 14px; line-height: 1.5; }
 .saisie-client-existant strong { color: #10294b; }
 .saisie-pleine-largeur { grid-column: 1 / -1; margin-top: 4px; }
+.saisie-client-manquants { display: block; margin-top: 4px; color: #b42318; font-weight: 600; }

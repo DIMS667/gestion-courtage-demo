@@ -6,8 +6,10 @@ import {Input} from "@/components/ui/input";
 import {appelerAgence} from "../services/api-backoffice";
 import type {ClientAgence} from "../services/agence";
 
-export function RechercheClient({clientExistant, onChoisir, onRetirer}: {
+export function RechercheClient({clientExistant, manquants, onChoisir, onRetirer}: {
   clientExistant: {id: string; nom: string} | null;
+  /** Informations obligatoires absentes de sa fiche. */
+  manquants: string[];
   onChoisir: (client: ClientAgence) => void;
   onRetirer: () => void;
 }) {
@@ -30,7 +32,8 @@ export function RechercheClient({clientExistant, onChoisir, onRetirer}: {
   if (clientExistant) {
     return <div className="saisie-client-existant" role="status">
       <UserCheck size={18} aria-hidden="true"/>
-      <p>Client existant : <strong>{clientExistant.nom}</strong>. Ses informations personnelles sont reprises ci-dessous ; le véhicule et la couverture sont à saisir.</p>
+      <p>Client existant : <strong>{clientExistant.nom}</strong>. Ses informations personnelles sont reprises ci-dessous ; le véhicule et la couverture sont à saisir.
+        {manquants.length > 0 && <span className="saisie-client-manquants"> Sa fiche est incomplète : renseignez {manquants.join(", ")} pour continuer.</span>}</p>
       <Button type="button" size="sm" variant="ghost" onClick={onRetirer}><X aria-hidden="true"/>Autre client</Button>
     </div>;
   }

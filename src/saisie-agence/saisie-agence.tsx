@@ -42,6 +42,19 @@ import "./saisie-agence.css";
 type Apporteur = {id: string; code: string; nom: string};
 type Brouillon = {etat: EtatSaisieAgence; etape: EtapeSaisie; enregistre_le: string};
 
+/** Libellé et message de chaque champ incomplet de l'écran, pour les afficher en clair. */
+function champsInvalides(formulaire: HTMLFormElement): string[] {
+  const messages = new Set<string>();
+  for (const element of Array.from(formulaire.elements)) {
+    if (!(element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement)) continue;
+    if (element.validity.valid) continue;
+    const libelle = (element.labels?.[0]?.querySelector("span")?.textContent ?? element.labels?.[0]?.textContent ?? "")
+      .replace("*", "").trim();
+    messages.add(libelle ? `${libelle} : ${element.validity.valueMissing ? "à renseigner" : element.validationMessage}` : element.validationMessage);
+  }
+  return [...messages];
+}
+
 const cleBrouillon = (client?: ClientAgence) => `followup-backoffice:saisie-agence:${client?.id ?? "nouveau"}`;
 
 function lireBrouillon(cle: string): Brouillon | null {
@@ -201,7 +214,12 @@ export function SaisieAgence({actif, clientInitial, referenceSource, renouvellem
   /** Contrôle l'écran affiché : champs obligatoires du navigateur puis règles métier. */
   const etapeValide = (): boolean => {
     if (lectureSeule) return true;
-    if (formulaire.current && !formulaire.current.reportValidity()) return false;
+    if (formulaire.current && !formulaire.current.checkValidity()) {
+      // Les champs incomplets sont listés dans le cadre rouge : la bulle du navigateur seule passe inaperçue.
+      setErreurs(champsInvalides(formulaire.current));
+      formulaire.current.reportValidity();
+      return false;
+    }
     const liste = controlerEtape(etat, etapeCourante);
     if (etapeCourante === "couverture" && couvertureExistante?.deja_assure && couvertureExistante.message) liste.push(couvertureExistante.message);
     if (etapeCourante === "vehicule" && vehiculeDejaAssure?.deja_assure && vehiculeDejaAssure.message) liste.push(vehiculeDejaAssure.message);
