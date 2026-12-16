@@ -138,73 +138,101 @@ export function ComparateurOffresAgence({offres, donnees, chargement, peutCreer,
           <p>Calculez une proposition avec le tarifaire d’une compagnie : elle apparaîtra ici pour être comparée.</p>
           {peutCreer && boutonAjout}
         </div>
-        : <div className="offres-agence-liste" role="radiogroup" aria-label="Offres proposées">
-          {triees.map(offre => {
-            const complete = offreComplete(offre);
-            const choisie = offre.id === choix;
-            const detail = choisie ? renduDetail(offre) : null;
-            const conditions = offre.options.length > 0 || offre.exclusions.length > 0 || offre.documents_requis.length > 0 || !!offre.conseil;
-            return <article key={offre.id} className={`offre-agence${choisie ? " est-choisie" : ""}${complete ? "" : " est-incomplete"}`}>
-              <label className="offre-agence-ligne">
-                <input type="radio" className="sr-only" name="offre-agence" value={offre.id} checked={choisie} disabled={!complete || envoi} onChange={() => choisir(offre)}/>
-                <span className="offre-agence-radio" aria-hidden="true">{choisie && <Check size={13}/>}</span>
-                <LogoAssureur nom={offre.assureur} compagnie={offre.compagnie_id ? logos[offre.compagnie_id] : undefined}/>
-                <span className="offre-agence-compagnie">
-                  <strong>{offre.assureur}</strong>
-                  <span className="offre-agence-etiquettes">
-                    {offre.selectionnee && <span className="etiquette etiquette--retenue">Retenue</span>}
-                    {moinsChere?.id === offre.id && <span className="etiquette etiquette--prix">Moins chère</span>}
-                    {!complete && <span className="etiquette etiquette--alerte">Calcul à compléter</span>}
+        : <>
+          <div className="offres-agence-cartes" role="radiogroup" aria-label="Offres proposées">
+            {triees.map(offre => {
+              const complete = offreComplete(offre);
+              const choisie = offre.id === choix;
+              return <article key={offre.id} className={`offre-agence${choisie ? " est-choisie" : ""}${complete ? "" : " est-incomplete"}`}>
+                <label className="offre-agence-carte">
+                  <input type="radio" className="sr-only" name="offre-agence" value={offre.id} checked={choisie} disabled={!complete || envoi} onChange={() => choisir(offre)}/>
+                  <span className="offre-agence-haut">
+                    <span className="offre-agence-etiquettes">
+                      {offre.selectionnee && <span className="etiquette etiquette--retenue">Retenue</span>}
+                      {moinsChere?.id === offre.id && <span className="etiquette etiquette--prix">Moins chère</span>}
+                      {!complete && <span className="etiquette etiquette--alerte">Calcul à compléter</span>}
+                    </span>
+                    <span className="offre-agence-radio" aria-hidden="true">{choisie && <span/>}</span>
                   </span>
-                </span>
-                <span className="offre-agence-franchise"><small>Franchise</small>{offre.franchise_xaf > 0 ? fcfa(offre.franchise_xaf) : "Aucune"}</span>
-                <span className="offre-agence-prix">
-                  <small>{complete ? "Total TTC" : "Prime provisoire"}</small>
-                  <strong>{fcfa(offre.prime_xaf)}</strong>
-                  {moinsChere && complete && offre.id !== moinsChere.id && <small className="offre-agence-ecart">+{fcfa(offre.prime_xaf - moinsChere.prime_xaf)}</small>}
-                </span>
-              </label>
+                  <span className="offre-agence-compagnie">
+                    <LogoAssureur nom={offre.assureur} compagnie={offre.compagnie_id ? logos[offre.compagnie_id] : undefined}/>
+                    <strong>{offre.assureur}</strong>
+                  </span>
+                  <span className="offre-agence-prix">
+                    <strong>{fcfa(offre.prime_xaf)}</strong>
+                    <small>{complete ? "TTC" : "Prime provisoire"} · {offre.duree_mois} mois · franchise {offre.franchise_xaf > 0 ? fcfa(offre.franchise_xaf) : "aucune"}</small>
+                    {moinsChere && complete && offre.id !== moinsChere.id && <small className="offre-agence-ecart">+{fcfa(offre.prime_xaf - moinsChere.prime_xaf)} par rapport à la moins chère</small>}
+                  </span>
+                </label>
+                {!complete && peutCreer && <div className="offre-agence-incomplete">
+                  <TriangleAlert size={16} aria-hidden="true"/>
+                  <span>Il manque des montants pour finaliser ce prix.</span>
+                  <Button type="button" size="sm" variant="outline" onClick={() => onCompleter(offre)}>Compléter le calcul</Button>
+                </div>}
+              </article>;
+            })}
+          </div>
 
-              {garanties.length > 0 && <ul className="offre-agence-garanties" aria-label={`Garanties de l’offre ${offre.assureur}`}>
-                {garanties.map(g => {
-                  const incluse = offre.garanties.includes(g);
-                  return <li key={g} className={incluse ? "est-incluse" : "est-absente"}>
-                    {incluse ? <Check size={13} aria-hidden="true"/> : <Minus size={13} aria-hidden="true"/>}
-                    <span>{g}</span><span className="sr-only">{incluse ? " : incluse" : " : non incluse"}</span>
-                  </li>;
-                })}
-              </ul>}
+          {garanties.length > 0 && <section className="offres-agence-section" aria-labelledby="offres-agence-garanties">
+            <h3 id="offres-agence-garanties">Comparer les garanties</h3>
+            <div className="offres-agence-tableau">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Garantie</th>
+                    {triees.map(o => <th scope="col" key={o.id} className={o.id === choix ? "est-choisie" : undefined}>
+                      {o.assureur}{o.id === choix && <span className="sr-only"> (offre choisie)</span>}
+                    </th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {garanties.map(g => <tr key={g}>
+                    <th scope="row">{g}</th>
+                    {triees.map(o => {
+                      const incluse = o.garanties.includes(g);
+                      return <td key={o.id} className={o.id === choix ? "est-choisie" : undefined}>
+                        <span className={incluse ? "est-incluse" : "est-absente"}>
+                          {incluse ? <Check size={16} aria-hidden="true"/> : <Minus size={16} aria-hidden="true"/>}{incluse ? "Incluse" : "Non incluse"}
+                        </span>
+                      </td>;
+                    })}
+                  </tr>)}
+                  <tr>
+                    <th scope="row">Franchise</th>
+                    {triees.map(o => <td key={o.id} className={o.id === choix ? "est-choisie" : undefined}>{o.franchise_xaf > 0 ? fcfa(o.franchise_xaf) : "Aucune"}</td>)}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>}
 
-              {!complete && peutCreer && <div className="offre-agence-incomplete">
-                <TriangleAlert size={16} aria-hidden="true"/>
-                <span>Il manque des montants pour finaliser ce prix.</span>
-                <Button type="button" size="sm" variant="outline" onClick={() => onCompleter(offre)}>Compléter le calcul</Button>
-              </div>}
-
-              {choisie && <div className="offre-agence-detail">
-                <dl className="offre-agence-periode">
-                  <div><dt>Durée</dt><dd>{offre.duree_mois} mois</dd></div>
-                  <div><dt>Du</dt><dd>{dateLongue(offre.date_effet)}</dd></div>
-                  <div><dt>Au</dt><dd>{dateLongue(dateEcheanceAssurance(offre.date_effet.slice(0, 10), offre.duree_mois))}</dd></div>
-                </dl>
-                {detail && <details className="offre-agence-depliant">
-                  <summary>Voir le détail du prix</summary>
-                  {detail}
-                </details>}
-                {conditions && <details className="offre-agence-depliant">
-                  <summary>Voir les conditions de l’offre</summary>
-                  <div className="offre-agence-conditions">
-                    {offre.options.length > 0 && <div><strong>Options</strong><ul>{offre.options.map(o => <li key={o}>{o}</li>)}</ul></div>}
-                    {offre.exclusions.length > 0 && <div><strong>Exclusions</strong><ul>{offre.exclusions.map(e => <li key={e}>{e}</li>)}</ul></div>}
-                    {offre.documents_requis.length > 0 && <div><strong>Documents requis</strong><ul>{offre.documents_requis.map(d => <li key={d}>{d}</li>)}</ul></div>}
-                    {offre.conseil && <div><strong>Conseil au client</strong><p>{offre.conseil}</p></div>}
-                  </div>
-                </details>}
-                <p className="offre-agence-technique">Réf. {offre.reference}</p>
-              </div>}
-            </article>;
-          })}
-        </div>}
+          {retenue && (() => {
+            const detail = renduDetail(retenue);
+            const conditions = retenue.options.length > 0 || retenue.exclusions.length > 0 || retenue.documents_requis.length > 0 || !!retenue.conseil;
+            return <section className="offres-agence-section offre-agence-detail" aria-labelledby="offres-agence-detail">
+              <h3 id="offres-agence-detail">Offre {retenue.assureur}</h3>
+              <dl className="offre-agence-periode">
+                <div><dt>Durée</dt><dd>{retenue.duree_mois} mois</dd></div>
+                <div><dt>Du</dt><dd>{dateLongue(retenue.date_effet)}</dd></div>
+                <div><dt>Au</dt><dd>{dateLongue(dateEcheanceAssurance(retenue.date_effet.slice(0, 10), retenue.duree_mois))}</dd></div>
+                <div><dt>Référence</dt><dd>{retenue.reference}</dd></div>
+              </dl>
+              {detail && <details className="offre-agence-depliant">
+                <summary>Voir le détail du prix</summary>
+                {detail}
+              </details>}
+              {conditions && <details className="offre-agence-depliant">
+                <summary>Voir les conditions de l’offre</summary>
+                <div className="offre-agence-conditions">
+                  {retenue.options.length > 0 && <div><strong>Options</strong><ul>{retenue.options.map(o => <li key={o}>{o}</li>)}</ul></div>}
+                  {retenue.exclusions.length > 0 && <div><strong>Exclusions</strong><ul>{retenue.exclusions.map(e => <li key={e}>{e}</li>)}</ul></div>}
+                  {retenue.documents_requis.length > 0 && <div><strong>Documents requis</strong><ul>{retenue.documents_requis.map(d => <li key={d}>{d}</li>)}</ul></div>}
+                  {retenue.conseil && <div><strong>Conseil au client</strong><p>{retenue.conseil}</p></div>}
+                </div>
+              </details>}
+            </section>;
+          })()}
+        </>}
 
     {!chargement && offres.length > 0 && peutCreer && <div className="offres-agence-barre">
       {retenue

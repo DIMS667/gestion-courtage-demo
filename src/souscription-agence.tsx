@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
-import {ArrowLeft,Check,LoaderCircle} from "lucide-react";
+import {ArrowLeft,Check,LoaderCircle,X} from "lucide-react";
 import {toast} from "sonner";
 import {Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle} from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
@@ -14,6 +14,8 @@ type Etape="informations"|"offre"|"paiement"|"police";
 const ETAPES:Etape[]=["informations","offre","paiement","police"];
 const TITRES:Record<Etape,string>={informations:"Informations",offre:"Offre",paiement:"Règlement",police:"Police"};
 const PRECEDENTES:Record<Etape,Etape>={informations:"informations",offre:"informations",paiement:"offre",police:"paiement"};
+
+const initiales=(nom:string)=>nom.split(/\s+/).filter(Boolean).slice(0,2).map(mot=>mot[0]).join("").toUpperCase()||"FU";
 
 export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clientInitial,referenceSource,dossierInitial,renderOffres,renderPaiement}:{onFermer:()=>void;onActualiser:()=>void;onPreparerPolice:(contrat:ContratAssuranceBackoffice)=>void;clientInitial?:ClientAgence;referenceSource?:string;dossierInitial?:DetailDemandeClient;renderOffres:RenduOffresAgence;renderPaiement:RenduPaiementAgence}) {
  const [phase,setPhase]=useState<Etape>(dossierInitial?"offre":"informations");
@@ -51,6 +53,7 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
      const existant=contrats.find(c=>c.demande_reference===dossier.reference);setContrat(existant??null);setPaiement(confirme??null);if((confirme||existant)&&!navigationManuelle)setPhase("police");setReglementPret(true);
    }).catch(cause=>{if(actif)setErreur(cause instanceof Error?cause.message:"Vérification des règlements impossible.")});return()=>{actif=false};
  },[dossier,offre,version,navigationManuelle]);
+ const nomClient=dossier?.client.nom_complet??clientInitial?.nom_complet??"";
  const fermer=()=>{
    if(occupe.current)return;
    if(paiement&&justificatif&&!justificatifDepose){setErreur("Joignez le justificatif avec « Terminer » avant de fermer.");return}
@@ -82,9 +85,19 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
  const deposerJustificatif=async()=>{if(!dossier||!justificatif||justificatifDepose)return;await televerserDocumentSaisie(dossier.reference,"reglement_justificatif",justificatif);setJustificatifDepose(true)};
  const confirmer=async(reglement:PaiementBackoffice)=>{setPaiement(reglement);setPhase("police");onActualiser();if(justificatif){setOperation(true);try{await deposerJustificatif()}catch(cause){setErreur(`Le paiement est enregistré. Le justificatif n’a pas pu être joint : ${String(cause)}`)}finally{setOperation(false)}}};
  const preparerPolice=async()=>{if(!dossier||operation)return;setOperation(true);setErreur("");try{await deposerJustificatif();const resultat=contrat??await apiBackoffice.preparerContrat(dossier.reference);setContrat(resultat);onActualiser();onPreparerPolice(resultat)}catch(cause){setErreur(cause instanceof Error?cause.message:"La préparation de la police a échoué.")}finally{setOperation(false)}};
- return <Dialog open onOpenChange={ouvert=>{if(!ouvert)fermer()}}><DialogContent className="agency-wizard-dialog" showCloseButton={!operation} onInteractOutside={event=>event.preventDefault()} onEscapeKeyDown={event=>{if(occupe.current)event.preventDefault()}}>
-   <DialogHeader className="agency-wizard-header"><p className="eyebrow">Production · Souscription en agence</p><DialogTitle>{dossierInitial?"Reprendre la souscription":clientInitial?"Établir un autre contrat":"Nouvelle souscription"}</DialogTitle><DialogDescription>{dossier?.client.nom_complet??clientInitial?.nom_complet??"Renseignez les informations du client présent en agence et des pièces qu’il vous remet."}</DialogDescription></DialogHeader>
-   <ol className="agency-wizard-steps" aria-label="Étapes de la souscription">{ETAPES.map((etape,index)=><li key={etape} aria-current={phase===etape?"step":undefined} className={estComplete(etape)&&phase!==etape?"is-done":""}><button type="button" disabled={!peutAller(etape)} aria-current={phase===etape?"step":undefined} onClick={()=>aller(etape)}><span>{estComplete(etape)&&phase!==etape?<Check size={15}/>:index+1}</span><strong>{TITRES[etape]}</strong></button></li>)}</ol>
+ return <Dialog open onOpenChange={ouvert=>{if(!ouvert)fermer()}}><DialogContent className="agency-wizard-dialog" showCloseButton={false} onInteractOutside={event=>event.preventDefault()} onEscapeKeyDown={event=>{if(occupe.current)event.preventDefault()}}>
+   <DialogHeader className="agency-wizard-header">
+     <div className="agency-wizard-identite">
+       <span className="agency-wizard-avatar" aria-hidden="true">{initiales(nomClient)}</span>
+       <div className="min-w-0">
+         <p className="agency-wizard-eyebrow">{dossierInitial?"Reprise d’une souscription":clientInitial?"Nouveau contrat · client connu":"Souscription en agence"}</p>
+         <DialogTitle>{nomClient||"Nouvelle souscription"}{dossier&&<span className="agency-wizard-produit"> · {dossier.libelle_produit}</span>}</DialogTitle>
+         <DialogDescription className="sr-only">Saisie de la souscription du client présent en agence, de ses informations jusqu’à la police.</DialogDescription>
+       </div>
+     </div>
+     <Button type="button" variant="outline" disabled={operation} onClick={fermer}><X/>Fermer</Button>
+   </DialogHeader>
+   <nav className="agency-wizard-steps" aria-label="Étapes de la souscription"><ol>{ETAPES.map((etape,index)=>{const faite=estComplete(etape)&&phase!==etape;const courante=phase===etape;return <li key={etape} className={faite?"is-done":courante?"is-current":""}><button type="button" disabled={!peutAller(etape)} aria-current={courante?"step":undefined} onClick={()=>aller(etape)}><span className="agency-wizard-step-state">{faite&&<Check size={12} aria-hidden="true"/>}Étape {index+1}{faite?" · terminée":courante?" · en cours":""}</span><strong>{TITRES[etape]}</strong></button></li>})}</ol></nav>
    <div className="agency-wizard-body" ref={corps} aria-busy={operation}>
      {erreur&&<div role="alert" className="agency-form-error"><p>{erreur}</p><Button variant="outline" disabled={operation} onClick={()=>{setErreur("");setVersion(v=>v+1)}}>Réessayer</Button></div>}
      {phase!=="informations"&&<Button className="mb-5" type="button" variant="outline" disabled={operation} onClick={()=>aller(precedente)}><ArrowLeft/>Précédent : {TITRES[precedente].toLocaleLowerCase("fr")}</Button>}
