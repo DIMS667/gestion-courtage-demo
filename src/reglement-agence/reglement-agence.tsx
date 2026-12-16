@@ -1,6 +1,6 @@
 // Écrans « Règlement » et « Police » de la souscription en agence (maquette validée le 16/12/2026).
 import {useEffect, useRef, useState, type FormEvent, type ReactNode} from "react";
-import {ArrowRight, Check, Download, ExternalLink, FileText, LoaderCircle, RotateCcw} from "lucide-react";
+import {ArrowRight, BadgeCheck, Check, Download, ExternalLink, FileText, LoaderCircle, RotateCcw} from "lucide-react";
 import {toast} from "sonner";
 import {Button} from "@/components/ui/button";
 import {apiBackoffice, type ContratAssuranceBackoffice, type DetailDemandeClient, type OffreAssuranceBackoffice, type PaiementBackoffice, type SuiviFractionnement} from "../services/api-backoffice";
@@ -240,6 +240,12 @@ function ApercuPolice({contrat}: {contrat: ContratAssuranceBackoffice}) {
         </Button>
       </div>
     </header>
+    {(contrat.produit === "automobile" || contrat.produit === "moto") && <div className="police-e-attestation">
+      <BadgeCheck aria-hidden="true"/>
+      <p id="police-e-attestation-note"><strong>E-attestation ASAC</strong>Disponible dès que la connexion à la plateforme de l’ASAC sera ouverte.</p>
+      {/* À brancher sur l’API de l’ASAC quand l’accès sera obtenu. */}
+      <Button type="button" variant="outline" disabled aria-describedby="police-e-attestation-note"><Download/>Télécharger l’e-attestation</Button>
+    </div>}
     {url
       ? <iframe className="police-apercu-document" src={url} title={`Police ${contrat.numero_police ?? contrat.reference}`}/>
       : erreur
