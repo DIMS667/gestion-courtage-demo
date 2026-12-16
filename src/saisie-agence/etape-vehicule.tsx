@@ -3,6 +3,7 @@ import {ChoixOuiNon} from "../components/choix-oui-non";
 import type {VehiculeAgence} from "../services/agence";
 import {CATEGORIES_MOTO_AGENCE, categoriesVoitureAgence} from "../services/categories-agence";
 import {calculerPoidsTotal} from "../services/vehicule-poids";
+import {ChampsMarqueModele} from "./champs-marque-modele";
 import {Bloc, ChampsPersonne, EnteteEtape, QuestionChoix, type ProprietesEtape} from "./champs";
 import {changerAssure, estMoto, nomComplet, type ChoixAssure} from "./etat";
 import {licenceTransportConcernee} from "./requete";
@@ -59,8 +60,8 @@ export function EtapeVehicule({etat, maj, parametres, lectureSeule, onAssureChan
 
     <Bloc titre={moto ? "Carte grise de la moto" : "Carte grise du véhicule"}>
       <div className="agency-native-grid">
-        {champ("marque", "Marque")}
-        {champ("modele", "Modèle / type")}
+        <ChampsMarqueModele key={moto ? "moto" : "voiture"} moto={moto} marque={v.marque} modele={v.modele} lectureSeule={lectureSeule}
+          onChange={({marque, modele}) => maj(e => ({...e, vehicule: {...e.vehicule, marque, modele}}))}/>
         {champ("immatriculation", "Immatriculation")}
         {champ("date_premiere_mise_circulation", "Première mise en circulation", "date")}
         {champ("numero_chassis", "Numéro de châssis (17 caractères)")}
