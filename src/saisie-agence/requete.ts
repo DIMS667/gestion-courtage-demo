@@ -1,0 +1,141 @@
+// Conversion de la saisie vers l'API et contrôles métier qui ne relèvent pas
+// des simples champs obligatoires du navigateur. Fichier pur, testé.
+import {personneVersApi} from "../services/agence";
+import {concerneLicenceTransport} from "../services/automobile-dta";
+import {dateEffetAutorisee} from "../services/dates";
+import {normaliserGarantiesMoto} from "../services/garanties-moto";
+import {calculerPoidsTotal} from "../services/vehicule-poids";
+import {
+  estMoto,
+  estMotorise,
+  personneConductrice,
+  type EtapeSaisie,
+  type EtatSaisieAgence,
+} from "./etat";
+
+export type ContexteRequete = {
+  identifiantSaisie: string;
+  clientAgenceId: string | null;
+  /** Date de modification connue, pour une correction d'un dossier déjà enregistré. */
+  modifieLeAttendu?: string;
+};
+
+export const licenceTransportConcernee = (etat: EtatSaisieAgence) =>
+  etat.produit === "automobile" && concerneLicenceTransport(etat.vehicule.usage);
+
+function donneesProduit(etat: EtatSaisieAgence): Record<string, unknown> {
+  if (!estMotorise(etat)) {
+    const donnees: Record<string, unknown> = {
+      informations_risque: etat.risque,
+      notes_gestionnaire: etat.notes,
+      date_effet: etat.dateEffet,
+    };
+    if (etat.produit === "sante") {
+      const assure = etat.assure === "autre" ? etat.autreAssure : etat.client;
+      donnees.healthRequest = {
+        insuredName: `${assure.nom} ${assure.prenom}`,
+        insuredPeople: [
+          {
+            id: "principal",
+            relationship: "principal",
+            firstNames: assure.prenom,
+            lastName: assure.nom,
+            birthDate: assure.date_naissance,
+            desiredStartDate: etat.dateEffet,
+          },
+          ...etat.membres,
+        ],
+      };
+    }
+    return donnees;
+  }
+
+  const v = etat.vehicule;
+  const moto = estMoto(etat);
+  return {
+    notes_gestionnaire: etat.notes,
+    vehicule: {
+      ...v,
+      type_vehicule: moto ? "moto_deux_trois_roues" : "voiture",
+      annee: Number(v.date_premiere_mise_circulation.slice(0, 4)),
+      puissance_fiscale: Number(v.puissance_fiscale || 0),
+      nombre_places: Number(v.nombre_places),
+      carrosserie: v.carrosserie || null,
+      cylindree_cm3: v.cylindree_cm3 ? Number(v.cylindree_cm3) : null,
+      charge_utile_kg: v.charge_utile_kg !== "" ? Number(v.charge_utile_kg) : null,
+      poids_vide_kg: v.poids_vide_kg !== "" ? Number(v.poids_vide_kg) : null,
+      poids_total_kg: calculerPoidsTotal(v.charge_utile_kg, v.poids_vide_kg),
+      valeur_estimee: v.valeur_estimee ? Number(v.valeur_estimee) : null,
+      possede_licence_transport: licenceTransportConcernee(etat) ? v.possede_licence_transport === "oui" : null,
+    },
+    couverture: {
+      duree_mois: Number(etat.duree),
+      date_effet_souhaitee: etat.dateEffet,
+      garanties: moto ? normaliserGarantiesMoto(etat.garanties) : etat.garanties,
+    },
+    possede_dta: etat.vignette === "oui",
+  };
+}
+
+/** Corps envoyé à POST/PATCH /backoffice/agence/souscriptions — inchangé côté serveur. */
+export function construireRequete(etat: EtatSaisieAgence, contexte: ContexteRequete): Record<string, unknown> {
+  const motorise = estMotorise(etat);
+  const moto = estMoto(etat);
+  const autreAssure = etat.assure === "autre";
+  const role = motorise ? etat.conducteur : null;
+  const assureConduit = motorise && autreAssure && role === "assure";
+  return {
+    identifiant_saisie: contexte.identifiantSaisie,
+    client_agence_id: contexte.clientAgenceId,
+    reference_reprise: etat.source || null,
+    produit: etat.produit,
+    client: personneVersApi(etat.client, {souscripteur: true, chauffeur: motorise && role === "souscripteur"}, moto),
+    assure: autreAssure
+      ? personneVersApi(etat.autreAssure, {souscripteur: false, chauffeur: assureConduit, naissance: !motorise}, moto)
+      : null,
+    conducteur: motorise && role === "autre"
+      ? personneVersApi(etat.autreConducteur, {souscripteur: false, chauffeur: true}, moto)
+      : null,
+    role_conducteur: role,
+    affaire_directe: etat.apporteur === "direct",
+    apporteur_id: ["direct", "apporte", ""].includes(etat.apporteur) ? null : etat.apporteur,
+    apporteur_nom: etat.apporteur === "apporte" ? etat.nomApporteur.trim() : null,
+    donnees: donneesProduit(etat),
+    ...(contexte.modifieLeAttendu ? {modifie_le_attendu: contexte.modifieLeAttendu} : {}),
+  };
+}
+
+/**
+ * Contrôles d'une étape en plus des champs obligatoires du navigateur.
+ * Retourne des phrases prêtes à afficher, vides si l'étape est correcte.
+ */
+export function controlerEtape(etat: EtatSaisieAgence, etape: EtapeSaisie): string[] {
+  const erreurs: string[] = [];
+  if (etape === "assurance") {
+    if (!etat.assurance) erreurs.push("Choisissez l’assurance à souscrire.");
+    else if (estMotorise(etat) && !etat.produit) erreurs.push("Indiquez s’il s’agit d’une voiture ou d’une moto.");
+  }
+  if (etape === "client") {
+    if (!etat.client.adresse_email.trim()) erreurs.push("L’adresse e-mail du souscripteur est obligatoire.");
+    if (!etat.client.nui.trim()) erreurs.push("Le NIU du souscripteur est obligatoire.");
+  }
+  if (etape === "conducteur" && estMotorise(etat) && !personneConductrice(etat).profession) {
+    erreurs.push("Choisissez le métier du conducteur : il sert au tarif de la compagnie.");
+  }
+  if (etape === "couverture") {
+    if (!dateEffetAutorisee(etat.dateEffet)) erreurs.push("La date d’effet doit être aujourd’hui ou une date future.");
+    if (!etat.apporteur) erreurs.push("Indiquez l’origine de l’affaire.");
+    if (etat.apporteur === "apporte" && etat.nomApporteur.trim().length < 2) erreurs.push("Renseignez le nom de l’apporteur.");
+    if (estMotorise(etat) && etat.vignette === "") erreurs.push("Indiquez si le souscripteur a déjà sa vignette.");
+  }
+  return erreurs;
+}
+
+/** Première étape encore incorrecte, pour y ramener le gestionnaire avant l'enregistrement. */
+export function premiereEtapeIncorrecte(etat: EtatSaisieAgence, etapes: EtapeSaisie[]): {etape: EtapeSaisie; erreurs: string[]} | null {
+  for (const etape of etapes) {
+    const erreurs = controlerEtape(etat, etape);
+    if (erreurs.length) return {etape, erreurs};
+  }
+  return null;
+}

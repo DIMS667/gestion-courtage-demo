@@ -1,0 +1,167 @@
+import {Button} from "@/components/ui/button";
+import {Input} from "@/components/ui/input";
+import {ChoixOuiNon} from "../components/choix-oui-non";
+import {montantDta} from "../services/automobile-dta";
+import {dateCouranteCameroun} from "../services/dates";
+import {dateEcheanceAssurance} from "../services/durees-assurance";
+import {garantiesMoto} from "../services/garanties-moto";
+import {Bloc, EnteteEtape, type ProprietesEtape} from "./champs";
+import {estMoto, estMotorise, type MembreSante} from "./etat";
+import {licenceTransportConcernee} from "./requete";
+
+type ChampRisque = {cle: string; label: string; type?: string; requis?: boolean};
+
+export const CHAMPS_RISQUE: Record<string, ChampRisque[]> = {
+  voyage: [
+    {cle: "destination", label: "Destination", requis: true},
+    {cle: "depart", label: "Date de départ", type: "date", requis: true},
+    {cle: "retour", label: "Date de retour", type: "date", requis: true},
+    {cle: "motif", label: "Motif du voyage"},
+  ],
+  habitation: [
+    {cle: "adresse_risque", label: "Adresse du logement", requis: true},
+    {cle: "occupation", label: "Propriétaire / locataire"},
+    {cle: "valeur_batiment", label: "Valeur du bâtiment (FCFA)", type: "number"},
+    {cle: "valeur_contenu", label: "Valeur du contenu (FCFA)", type: "number"},
+  ],
+  caution: [
+    {cle: "raison_sociale", label: "Raison sociale", requis: true},
+    {cle: "rccm", label: "RCCM"},
+    {cle: "beneficiaire_caution", label: "Bénéficiaire de la caution", requis: true},
+    {cle: "objet_marche", label: "Objet du marché", requis: true},
+    {cle: "reference_marche", label: "Référence du marché"},
+    {cle: "montant_marche", label: "Montant du marché (FCFA)", type: "number", requis: true},
+    {cle: "montant_caution", label: "Montant de la caution (FCFA)", type: "number", requis: true},
+  ],
+  entreprise: [
+    {cle: "raison_sociale", label: "Raison sociale", requis: true},
+    {cle: "activite", label: "Activité", requis: true},
+    {cle: "rccm", label: "RCCM"},
+    {cle: "effectif", label: "Effectif", type: "number"},
+    {cle: "adresse_risque", label: "Adresse du risque", requis: true},
+  ],
+  vie_capitalisation: [
+    {cle: "beneficiaire_vie", label: "Bénéficiaire désigné", requis: true},
+    {cle: "capital", label: "Capital souhaité (FCFA)", type: "number"},
+    {cle: "objectif", label: "Objectif de la couverture"},
+  ],
+};
+
+export const garantiesDisponibles = (etat: ProprietesEtape["etat"], parametres: ProprietesEtape["parametres"]) =>
+  estMoto(etat) ? garantiesMoto : parametres.garanties ?? {};
+
+export const garantiesObligatoires = (etat: ProprietesEtape["etat"]) =>
+  estMoto(etat) ? ["responsabilite_civile"] : ["responsabilite_civile", "defense_et_recours"];
+
+export const dureesPossibles = (etat: ProprietesEtape["etat"], parametres: ProprietesEtape["parametres"]) =>
+  estMoto(etat) ? [2, 3, 4, 6, 8, 12] : parametres.durees[etat.vehicule.usage] ?? [2, 4, 6, 8, 12];
+
+/** Montant DTA tel qu'il sera ajouté, ou undefined tant que les informations manquent. */
+export function dtaPrevue(etat: ProprietesEtape["etat"]): number | undefined {
+  if (etat.produit !== "automobile") return undefined;
+  if (etat.vignette === "oui") return 0;
+  if (etat.vignette !== "non" || !etat.vehicule.puissance_fiscale) return undefined;
+  const lt = licenceTransportConcernee(etat);
+  if (lt && !etat.vehicule.possede_licence_transport) return undefined;
+  return montantDta(etat.vehicule.usage, Number(etat.vehicule.puissance_fiscale), lt ? etat.vehicule.possede_licence_transport === "oui" : null);
+}
+
+export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs}: ProprietesEtape & {apporteurs: {id: string; code: string; nom: string}[]}) {
+  const motorise = estMotorise(etat);
+  const champsRisque = CHAMPS_RISQUE[etat.produit] ?? [];
+  const obligatoires = garantiesObligatoires(etat);
+  const dta = dtaPrevue(etat);
+  const modifierMembre = (index: number, modif: Partial<MembreSante>) =>
+    maj(e => ({...e, membres: e.membres.map((m, i) => i === index ? {...m, ...modif} : m)}));
+
+  return <section className="agency-intake-choice">
+    <EnteteEtape titre="La couverture" description={motorise ? "Durée, garanties et origine de l’affaire." : "Le risque à assurer, la date d’effet et l’origine de l’affaire."}/>
+
+    {champsRisque.length > 0 && <Bloc titre="Le risque à assurer">
+      <div className="agency-native-grid">
+        {champsRisque.map(c => <label key={c.cle} htmlFor={`saisie-risque-${c.cle}`} className="agency-field">
+          <span>{c.label}{c.requis && <span aria-hidden="true"> *</span>}</span>
+          <Input id={`saisie-risque-${c.cle}`} type={c.type ?? "text"} min={c.type === "number" ? 0 : undefined} required={c.requis} readOnly={lectureSeule}
+            value={etat.risque[c.cle] ?? ""} onChange={e => maj(etatCourant => ({...etatCourant, risque: {...etatCourant.risque, [c.cle]: e.target.value}}))}/>
+        </label>)}
+      </div>
+    </Bloc>}
+
+    {etat.produit === "sante" && <Bloc titre="Bénéficiaires santé" description="L’assuré est repris comme assuré principal. Ajoutez le conjoint et les enfants à couvrir.">
+      {etat.membres.map((m, index) => <div className="agency-family-row" key={m.id}>
+        <label className="agency-field">Lien
+          <select className="agency-select" value={m.relationship} onChange={e => modifierMembre(index, {relationship: e.target.value as MembreSante["relationship"]})}>
+            <option value="spouse">Conjoint</option><option value="child">Enfant</option>
+          </select>
+        </label>
+        <label className="agency-field">Nom<Input required value={m.lastName} onChange={e => modifierMembre(index, {lastName: e.target.value})}/></label>
+        <label className="agency-field">Prénoms<Input required value={m.firstNames} onChange={e => modifierMembre(index, {firstNames: e.target.value})}/></label>
+        <label className="agency-field">Date de naissance<Input type="date" required value={m.birthDate} onChange={e => modifierMembre(index, {birthDate: e.target.value})}/></label>
+        <Button type="button" variant="outline" onClick={() => maj(e => ({...e, membres: e.membres.filter(x => x.id !== m.id)}))}>Retirer</Button>
+      </div>)}
+      <Button type="button" variant="outline" className="saisie-espace" onClick={() => maj(e => ({...e, membres: [...e.membres, {id: crypto.randomUUID(), relationship: e.membres.some(x => x.relationship === "spouse") ? "child" : "spouse", firstNames: "", lastName: "", birthDate: ""}]}))}>
+        Ajouter un bénéficiaire
+      </Button>
+    </Bloc>}
+
+    <Bloc titre="Période de couverture">
+      <div className="agency-native-grid">
+        <label className="agency-field" htmlFor="saisie-date-effet"><span>Date d’effet souhaitée <span aria-hidden="true">*</span></span>
+          <Input id="saisie-date-effet" type="date" min={dateCouranteCameroun()} required readOnly={lectureSeule} value={etat.dateEffet} onChange={e => maj({dateEffet: e.target.value})}/>
+        </label>
+        {motorise && <label className="agency-field" htmlFor="saisie-duree"><span>Durée de couverture <span aria-hidden="true">*</span></span>
+          <select id="saisie-duree" className="agency-select" required value={etat.duree} onChange={e => maj({duree: e.target.value})}>
+            <option value="">Sélectionner</option>
+            {dureesPossibles(etat, parametres).map(n => <option key={n} value={n}>{n} mois</option>)}
+          </select>
+        </label>}
+        {motorise && <label className="agency-field" htmlFor="saisie-echeance"><span>Date d’échéance</span>
+          <Input id="saisie-echeance" type="date" readOnly value={dateEcheanceAssurance(etat.dateEffet, Number(etat.duree))} aria-describedby="saisie-echeance-aide"/>
+          <small id="saisie-echeance-aide">Calculée automatiquement, dernier jour couvert inclus.</small>
+        </label>}
+      </div>
+    </Bloc>
+
+    {motorise && <Bloc titre="Garanties et vignette">
+      <ChoixOuiNon id="saisie-vignette" libelle="Le souscripteur a-t-il déjà sa vignette (DTA) ?" disabled={lectureSeule}
+        valeur={etat.vignette === "" ? null : etat.vignette === "oui"} onChange={valeur => maj({vignette: valeur ? "oui" : "non"})}/>
+      {dta !== undefined && <p className="agency-info-note">
+        DTA à ajouter : <strong>{dta.toLocaleString("fr-FR")} FCFA</strong>.{" "}
+        {etat.vignette === "oui" ? "Le souscripteur a déjà sa vignette."
+          : licenceTransportConcernee(etat) && etat.vehicule.possede_licence_transport === "non" ? "Le tarif général s’applique en l’absence de licence de transport."
+            : "Calculée selon les caractéristiques du véhicule."}
+      </p>}
+      <fieldset className="agency-guarantees"><legend>Garanties souhaitées</legend>
+        {Object.entries(garantiesDisponibles(etat, parametres)).map(([code, libelle]) => {
+          const obligatoire = obligatoires.includes(code);
+          return <label key={code}>
+            <input type="checkbox" checked={etat.garanties.includes(code)} disabled={obligatoire}
+              onChange={e => maj(etatCourant => ({...etatCourant, garanties: e.target.checked ? [...etatCourant.garanties, code] : etatCourant.garanties.filter(g => g !== code)}))}/>
+            <span>{libelle}{obligatoire && <small>Obligatoire</small>}</span>
+          </label>;
+        })}
+      </fieldset>
+    </Bloc>}
+
+    <Bloc titre="Origine de l’affaire">
+      <div className="agency-native-grid">
+        <label className="agency-field" htmlFor="saisie-apporteur"><span>Origine <span aria-hidden="true">*</span></span>
+          <select id="saisie-apporteur" className="agency-select" required value={etat.apporteur} onChange={e => maj({apporteur: e.target.value})}>
+            <option value="">Sélectionner</option>
+            <option value="direct">Affaire directe</option>
+            <option value="apporte">Affaire apportée</option>
+            {apporteurs.length > 0 && <optgroup label="Apporteurs enregistrés">
+              {apporteurs.map(a => <option value={a.id} key={a.id}>{a.code} — {a.nom}</option>)}
+            </optgroup>}
+          </select>
+        </label>
+        {etat.apporteur === "apporte" && <label className="agency-field" htmlFor="saisie-apporteur-nom"><span>Nom de l’apporteur <span aria-hidden="true">*</span></span>
+          <Input id="saisie-apporteur-nom" required minLength={2} maxLength={120} readOnly={lectureSeule} value={etat.nomApporteur} onChange={e => maj({nomApporteur: e.target.value})}/>
+        </label>}
+      </div>
+      <label className="agency-field saisie-espace" htmlFor="saisie-notes"><span>Observations du gestionnaire</span>
+        <textarea id="saisie-notes" className="agency-select" rows={3} maxLength={5000} readOnly={lectureSeule} value={etat.notes} onChange={e => maj({notes: e.target.value})}/>
+      </label>
+    </Bloc>
+  </section>;
+}

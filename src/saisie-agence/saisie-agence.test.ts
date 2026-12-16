@@ -1,0 +1,192 @@
+import {describe, expect, it} from "vitest";
+import {personneAgenceVide, type PersonneAgence} from "../services/agence";
+import type {DetailDemandeClient} from "../services/api-backoffice";
+import {
+  appliquerReprise,
+  changerAssure,
+  choisirProduit,
+  etapesSaisie,
+  etatDepuisDossier,
+  etatVide,
+  personneConductrice,
+  type EtatSaisieAgence,
+} from "./etat";
+import {construireRequete, controlerEtape, premiereEtapeIncorrecte} from "./requete";
+
+const personne = (nom: string, extra: Partial<PersonneAgence> = {}): PersonneAgence => ({
+  ...personneAgenceVide(),
+  nom,
+  prenom: "Jean",
+  date_naissance: "1985-04-12",
+  telephone: "+237690000000",
+  profession: "Commerçant",
+  numero_cni: `CNI-${nom}`,
+  nui: `NIU-${nom}`,
+  adresse_email: `${nom.toLowerCase()}@exemple.cm`,
+  numero_permis: `PERMIS-${nom}`,
+  categorie_permis: "B",
+  permis_delivre_le: "2010-01-01",
+  permis_valide_jusqu_au: "2030-01-01",
+  ...extra,
+});
+
+function voiture(modifs: Partial<EtatSaisieAgence> = {}): EtatSaisieAgence {
+  return {
+    ...choisirProduit(etatVide(), "automobile", "automobile"),
+    client: personne("SOUSCRIPTEUR"),
+    autreAssure: personne("PROPRIETAIRE"),
+    autreConducteur: personne("CHAUFFEUR"),
+    dateEffet: "2099-01-01",
+    duree: "12",
+    vignette: "non",
+    apporteur: "direct",
+    ...modifs,
+  };
+}
+
+const contexte = {identifiantSaisie: "id-saisie", clientAgenceId: null};
+type PersonneEnvoyee = Record<string, string | null>;
+type CorpsEnvoye = {
+  produit: string;
+  role_conducteur: string | null;
+  client: PersonneEnvoyee;
+  assure: PersonneEnvoyee | null;
+  conducteur: PersonneEnvoyee | null;
+  donnees: {
+    couverture: {garanties: string[]};
+    vehicule: {type_vehicule: string};
+    healthRequest: {insuredPeople: {lastName: string}[]};
+  };
+};
+const requete = (etat: EtatSaisieAgence) => construireRequete(etat, contexte) as unknown as CorpsEnvoye;
+
+describe("parcours", () => {
+  it("suit les documents du client pour l'automobile", () => {
+    expect(etapesSaisie({assurance: "automobile"})).toEqual(["assurance", "client", "vehicule", "conducteur", "couverture", "recapitulatif"]);
+  });
+  it("pose seulement la question de l'assuré pour les autres produits", () => {
+    expect(etapesSaisie({assurance: "sante"})).toEqual(["assurance", "client", "assure", "couverture", "recapitulatif"]);
+  });
+});
+
+describe("rôles automobile envoyés à l'API", () => {
+  it("par défaut le souscripteur est assuré et conducteur", () => {
+    const corps = requete(voiture());
+    expect(corps.role_conducteur).toBe("souscripteur");
+    expect(corps.assure).toBeNull();
+    expect(corps.conducteur).toBeNull();
+    expect(corps.client.numero_permis).toBe("PERMIS-SOUSCRIPTEUR");
+    expect(corps.client.numero_cni).toBe("CNI-SOUSCRIPTEUR");
+  });
+
+  it("assuré différent, conduit par le souscripteur", () => {
+    const corps = requete(voiture({assure: "autre"}));
+    expect(corps.role_conducteur).toBe("souscripteur");
+    expect(corps.assure?.nom).toBe("PROPRIETAIRE");
+    expect(corps.assure?.numero_permis).toBe("");
+    expect(corps.assure?.numero_cni).toBe("");
+    expect(corps.client.numero_permis).toBe("PERMIS-SOUSCRIPTEUR");
+  });
+
+  it("assuré différent qui conduit lui-même", () => {
+    const etat = voiture({assure: "autre", conducteur: "assure"});
+    const corps = requete(etat);
+    expect(corps.role_conducteur).toBe("assure");
+    expect(corps.conducteur).toBeNull();
+    expect(corps.assure?.numero_permis).toBe("PERMIS-PROPRIETAIRE");
+    expect(corps.client.numero_permis).toBe("");
+    expect(personneConductrice(etat).nom).toBe("PROPRIETAIRE");
+  });
+
+  it("autre conducteur avec son permis", () => {
+    const corps = requete(voiture({conducteur: "autre"}));
+    expect(corps.role_conducteur).toBe("autre");
+    expect(corps.conducteur?.nom).toBe("CHAUFFEUR");
+    expect(corps.conducteur?.numero_permis).toBe("PERMIS-CHAUFFEUR");
+    expect(corps.conducteur?.numero_cni).toBe("");
+    expect(corps.client.numero_permis).toBe("");
+  });
+
+  it("revenir à « le souscripteur est l'assuré » retire un conducteur devenu impossible", () => {
+    const etat = changerAssure(voiture({assure: "autre", conducteur: "assure"}), "souscripteur");
+    expect(etat.conducteur).toBe("souscripteur");
+    expect(requete(etat).role_conducteur).toBe("souscripteur");
+  });
+
+  it("moto : permis catégorie A et garanties moto seulement", () => {
+    const etat = {...voiture(), ...choisirProduit(voiture(), "automobile", "moto"), client: personne("SOUSCRIPTEUR"), garanties: ["incendie", "vol"]};
+    const corps = requete(etat);
+    expect(corps.produit).toBe("moto");
+    expect(corps.client.categorie_permis).toBe("A");
+    expect(corps.donnees.couverture.garanties).toEqual(["responsabilite_civile", "incendie"]);
+    expect(corps.donnees.vehicule.type_vehicule).toBe("moto_deux_trois_roues");
+  });
+});
+
+describe("autres produits", () => {
+  it("santé pour une autre personne : pas de rôle conducteur, naissance conservée", () => {
+    const etat = {...choisirProduit(etatVide(), "sante", "sante"), client: personne("SOUSCRIPTEUR"), assure: "autre" as const, autreAssure: personne("ENFANT"), dateEffet: "2099-01-01"};
+    const corps = requete(etat);
+    expect(corps.role_conducteur).toBeNull();
+    expect(corps.conducteur).toBeNull();
+    expect(corps.assure?.date_naissance).toBe("1985-04-12");
+    expect(corps.client.numero_permis).toBe("");
+    expect(corps.donnees.healthRequest.insuredPeople[0].lastName).toBe("ENFANT");
+  });
+});
+
+describe("contrôles", () => {
+  it("demande le métier du conducteur", () => {
+    const etat = voiture({conducteur: "autre", autreConducteur: personne("CHAUFFEUR", {profession: ""})});
+    expect(controlerEtape(etat, "conducteur")).toHaveLength(1);
+  });
+  it("demande l'origine de l'affaire et une date d'effet future", () => {
+    const etat = voiture({apporteur: "", dateEffet: "2000-01-01"});
+    expect(controlerEtape(etat, "couverture")).toHaveLength(2);
+    expect(premiereEtapeIncorrecte(etat, etapesSaisie(etat))?.etape).toBe("couverture");
+  });
+  it("accepte une saisie complète", () => {
+    const etat = voiture();
+    expect(premiereEtapeIncorrecte(etat, etapesSaisie(etat))).toBeNull();
+  });
+});
+
+describe("dossiers existants", () => {
+  const dossier = (donnees: Record<string, unknown>): DetailDemandeClient => ({
+    origine: "agence", id: "1", reference: "AUTO-1", produit: "automobile", libelle_produit: "Automobile",
+    sous_type: "voiture", mode_preparation: "saisie_directe", statut: "nouvelle" as DetailDemandeClient["statut"],
+    responsable: null, prise_en_charge_le: null, client: {id: "c", nom_complet: "", adresse_email: "", numero_telephone: ""},
+    cree_le: "", modifie_le: "", saisie_backoffice: {affaire_directe: true}, donnees,
+  });
+
+  it("rouvre un dossier dont le propriétaire conduit", () => {
+    const etat = etatDepuisDossier(dossier({
+      souscripteur: {nom: "SOUSCRIPTEUR", prenom: "Jean"},
+      assure: {nom: "PROPRIETAIRE", prenom: "Paul", numero_permis: "P1"},
+      beneficiaire: {pour_autrui: true},
+      roles_personnes: {conducteur: "assure"},
+      couverture: {duree_mois: 6, garanties: ["vol"]},
+      possede_dta: true,
+    }));
+    expect(etat.assure).toBe("autre");
+    expect(etat.conducteur).toBe("assure");
+    expect(etat.apporteur).toBe("direct");
+    expect(etat.vignette).toBe("oui");
+    expect(etat.garanties).toEqual(["responsabilite_civile", "defense_et_recours", "vol"]);
+    expect(requete(etat).role_conducteur).toBe("assure");
+  });
+
+  it("reprise d'un ancien dossier sans écraser la saisie du client", () => {
+    const depart = {...etatVide(), client: {...personneAgenceVide(), nom: "NOUVEAU", telephone: "+237600000000"}};
+    const etat = appliquerReprise(depart, {
+      reference: "AUTO-0", produit: "automobile", libelle_produit: "Automobile",
+      donnees: {souscripteur: {nom: "ANCIEN", prenom: "Jean", telephone: "+237611111111"}, conducteur: {est_souscripteur: true, profession: "Chauffeur"}},
+    });
+    expect(etat.client.nom).toBe("NOUVEAU");
+    expect(etat.client.prenom).toBe("Jean");
+    expect(etat.client.telephone).toBe("+237600000000");
+    expect(etat.client.profession).toBe("Chauffeur");
+    expect(etat.source).toBe("AUTO-0");
+    expect(etat.conducteur).toBe("souscripteur");
+  });
+});

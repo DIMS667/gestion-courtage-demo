@@ -1,0 +1,70 @@
+/* Saisie d'une souscription en agence : sommaire à gauche, écran courant à droite. */
+.saisie-agence { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; align-items: start; min-width: 0; }
+.saisie-contenu { display: grid; gap: 22px; min-width: 0; }
+
+/* Sommaire des étapes, avec ce qui a déjà été saisi */
+.saisie-sommaire { position: sticky; top: 0; display: grid; gap: 10px; padding: 16px 12px; border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc; }
+.saisie-sommaire-titre { margin: 0 6px 2px; color: #64748b; font-size: .74rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.saisie-sommaire ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.saisie-sommaire button { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 9px 8px; border-radius: 9px; text-align: left; color: #334155; transition: background-color .15s; }
+.saisie-sommaire button:enabled { cursor: pointer; }
+.saisie-sommaire button:enabled:hover { background: #eef3f8; }
+.saisie-sommaire button:disabled { opacity: .55; cursor: default; }
+.saisie-sommaire button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.saisie-sommaire button[aria-current=step] { background: white; box-shadow: 0 0 0 1px #c9d9ea; color: #10294b; }
+.saisie-sommaire-puce { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border: 1px solid #cbd5e1; border-radius: 50%; background: white; font-size: .72rem; font-weight: 650; }
+.saisie-sommaire button[aria-current=step] .saisie-sommaire-puce { color: white; background: #155fa0; border-color: #155fa0; }
+.saisie-sommaire button.est-faite .saisie-sommaire-puce { color: white; background: #11815d; border-color: #11815d; }
+.saisie-sommaire-texte { display: grid; gap: 2px; min-width: 0; padding-top: 2px; }
+.saisie-sommaire-texte strong { font-size: .84rem; font-weight: 650; line-height: 1.35; }
+.saisie-sommaire-texte small { color: #64748b; font-size: .74rem; line-height: 1.4; overflow-wrap: anywhere; }
+
+/* En-tête d'écran et document à demander */
+.saisie-document { display: inline-flex; align-items: center; gap: 7px; margin-top: 12px !important; padding: 6px 11px; border-radius: 999px; background: #eef5fc; color: #24527a !important; font-size: .8rem !important; }
+
+/* Blocs, questions et champs */
+.saisie-bloc > h3 { margin: 0; font-size: 1rem; font-weight: 650; color: var(--foreground); }
+.saisie-bloc > p { margin: 6px 0 0; color: var(--muted-foreground); font-size: .83rem; line-height: 1.6; }
+.saisie-bloc > h3 + .agency-native-grid, .saisie-bloc > p + .agency-native-grid, .saisie-bloc > h3 + fieldset, .saisie-bloc > p + fieldset { margin-top: 18px; }
+.saisie-question { min-width: 0; margin: 0; padding: 0; border: 0; }
+.saisie-question > legend { margin-bottom: 6px; color: #10294b; font-size: 1.02rem; font-weight: 650; }
+.saisie-question .agency-role-choice-grid { margin-top: 4px; }
+.saisie-espace { margin-top: 18px; }
+.saisie-reprise { max-width: 560px; }
+.saisie-vehicule-type { display: grid; gap: 14px; scroll-margin-top: 16px; }
+.saisie-vehicule-type h3 { margin: 0; font-size: 1.02rem; font-weight: 650; color: #10294b; }
+.saisie-erreurs { display: grid; gap: 4px; margin: 0; padding-left: 18px; }
+
+/* Brouillon retrouvé */
+.saisie-brouillon { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 13px 16px; border: 1px solid #f0d9a8; border-radius: 12px; background: #fffaf0; color: #6b4a0f; font-size: .85rem; }
+.saisie-brouillon p { flex: 1; min-width: 220px; margin: 0; }
+.saisie-brouillon > div { display: flex; gap: 8px; }
+.saisie-note-haut { margin-top: 0; }
+
+/* Récapitulatif */
+.saisie-recap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.saisie-recap-section { min-width: 0; padding: 16px 18px; border: 1px solid var(--border); border-radius: 14px; background: white; }
+.saisie-recap-section header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.saisie-recap-section h3 { margin: 0; font-size: .95rem; font-weight: 650; color: #10294b; }
+.saisie-recap-section dl { display: grid; gap: 8px; margin: 0; }
+.saisie-recap-section dl > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px; font-size: .84rem; }
+.saisie-recap-section dt { color: #64748b; }
+.saisie-recap-section dd { margin: 0; overflow-wrap: anywhere; }
+.saisie-vide { color: #94a3b8; font-style: italic; }
+
+/* Navigation toujours visible en bas de la fenêtre */
+.saisie-navigation { position: sticky; bottom: -24px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -4px -24px; padding: 14px 4px 24px; border-top: 1px solid #e2e8f0; background: linear-gradient(to bottom, rgb(255 255 255 / .96), white); }
+
+@media (max-width: 1000px) {
+  .saisie-agence { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .saisie-sommaire { position: static; padding: 10px; }
+  .saisie-sommaire ol { display: flex; gap: 6px; overflow-x: auto; }
+  .saisie-sommaire li { flex-shrink: 0; }
+  .saisie-sommaire-texte small { display: none; }
+  .saisie-recap { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .saisie-navigation { bottom: -16px; margin-bottom: -16px; padding-bottom: 16px; }
+  .saisie-navigation button { flex: 1; }
+  .saisie-recap-section dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
