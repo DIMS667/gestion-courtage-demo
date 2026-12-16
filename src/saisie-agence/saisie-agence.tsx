@@ -32,6 +32,7 @@ import {EtapeVehicule} from "./etape-vehicule";
 import {EtapeConducteur} from "./etape-conducteur";
 import {EtapeAssure} from "./etape-assure";
 import {EtapeCouverture} from "./etape-couverture";
+import {useCouvertureExistante} from "./couverture-existante";
 import {EtapeRecapitulatif} from "./etape-recapitulatif";
 import "./saisie-agence.css";
 
@@ -177,6 +178,8 @@ export function SaisieAgence({actif, clientInitial, referenceSource, dossierInit
 
   useEffect(() => { onOccupation(envoi); }, [envoi, onOccupation]);
 
+  const couvertureExistante = useCouvertureExistante(etat, enregistrement?.reference);
+
   const montrerErreurs = (liste: string[]) => {
     setErreurs(liste);
     if (liste.length) requestAnimationFrame(() => zoneErreurs.current?.focus());
@@ -187,6 +190,7 @@ export function SaisieAgence({actif, clientInitial, referenceSource, dossierInit
     if (lectureSeule) return true;
     if (formulaire.current && !formulaire.current.reportValidity()) return false;
     const liste = controlerEtape(etat, etapeCourante);
+    if (etapeCourante === "couverture" && couvertureExistante?.deja_assure && couvertureExistante.message) liste.push(couvertureExistante.message);
     montrerErreurs(liste);
     return liste.length === 0;
   };
@@ -356,7 +360,7 @@ export function SaisieAgence({actif, clientInitial, referenceSource, dossierInit
           {etapeCourante === "vehicule" && <EtapeVehicule {...proprietes} onAssureChange={changementAssure}/>}
           {etapeCourante === "conducteur" && <EtapeConducteur {...proprietes}/>}
           {etapeCourante === "assure" && <EtapeAssure {...proprietes}/>}
-          {etapeCourante === "couverture" && <EtapeCouverture {...proprietes} apporteurs={apporteurs}/>}
+          {etapeCourante === "couverture" && <EtapeCouverture {...proprietes} apporteurs={apporteurs} couvertureExistante={couvertureExistante}/>}
         </fieldset>}
         {proprietes && etapeCourante === "recapitulatif" && <EtapeRecapitulatif {...proprietes} apporteurs={apporteurs} onModifier={aller}/>}
       </fieldset>

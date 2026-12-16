@@ -12,6 +12,7 @@ import {
   type EtatSaisieAgence,
 } from "./etat";
 import {construireRequete, controlerEtape, premiereEtapeIncorrecte} from "./requete";
+import {parametresRecherche} from "./couverture-existante";
 
 const personne = (nom: string, extra: Partial<PersonneAgence> = {}): PersonneAgence => ({
   ...personneAgenceVide(),
@@ -200,5 +201,17 @@ describe("formule de l'IPT", () => {
   it("envoie la formule choisie, et rien sans IPT", () => {
     expect(requete(avecIpt("standard")).donnees.couverture.formule_ipt).toBe("standard");
     expect(requete(voiture({formuleIpt: "standard"})).donnees.couverture.formule_ipt).toBeNull();
+  });
+});
+
+describe("véhicule déjà assuré", () => {
+  it("ne cherche qu'une fois le véhicule et la période connus", () => {
+    expect(parametresRecherche(voiture())).toBeNull();
+    const etat = voiture({vehicule: {...voiture().vehicule, immatriculation: "LT 123 AB"}});
+    const parametres = new URLSearchParams(parametresRecherche(etat, "SAG-1") ?? "");
+    expect(parametres.get("immatriculation")).toBe("LT 123 AB");
+    expect(parametres.get("date_effet")).toBe("2099-01-01");
+    expect(parametres.get("duree_mois")).toBe("12");
+    expect(parametres.get("demande_reference")).toBe("SAG-1");
   });
 });

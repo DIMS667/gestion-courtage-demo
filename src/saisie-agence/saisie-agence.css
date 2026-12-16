@@ -66,3 +66,9 @@
   .saisie-recap-section dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
 .saisie-lien { margin-left: 8px; color: #155fa0; font-size: .8rem; text-decoration: underline; cursor: pointer; }
+
+/* Véhicule déjà couvert sur la période choisie : le contrat ne peut pas être enregistré. */
+.saisie-deja-assure { display: flex; gap: 12px; margin-top: 18px; padding: 14px 16px; border: 1px solid #f3c7c3; border-radius: 10px; background: #fdf1f0; color: #7a1a12; }
+.saisie-deja-assure svg { flex: none; margin-top: 2px; color: #b42318; }
+.saisie-deja-assure strong { display: block; color: #b42318; font-size: 14px; }
+.saisie-deja-assure p { margin: 4px 0 10px; font-size: 14px; line-height: 1.5; }

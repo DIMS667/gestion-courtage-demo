@@ -1,3 +1,4 @@
+import {AlertTriangle} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {ChoixOuiNon} from "../components/choix-oui-non";
@@ -9,6 +10,7 @@ import {garantiesMoto} from "../services/garanties-moto";
 import {Bloc, EnteteEtape, type ProprietesEtape} from "./champs";
 import {estMoto, estMotorise, type MembreSante} from "./etat";
 import {licenceTransportConcernee} from "./requete";
+import type {CouvertureExistante} from "./couverture-existante";
 
 type ChampRisque = {cle: string; label: string; type?: string; requis?: boolean};
 
@@ -67,7 +69,7 @@ export function dtaPrevue(etat: ProprietesEtape["etat"]): number | undefined {
   return montantDta(etat.vehicule.usage, Number(etat.vehicule.puissance_fiscale), lt ? etat.vehicule.possede_licence_transport === "oui" : null);
 }
 
-export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs}: ProprietesEtape & {apporteurs: {id: string; code: string; nom: string}[]}) {
+export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs, couvertureExistante}: ProprietesEtape & {apporteurs: {id: string; code: string; nom: string}[]; couvertureExistante?: CouvertureExistante | null}) {
   const motorise = estMotorise(etat);
   const champsRisque = CHAMPS_RISQUE[etat.produit] ?? [];
   const obligatoires = garantiesObligatoires(etat);
@@ -121,6 +123,17 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
           <small id="saisie-echeance-aide">Calculée automatiquement, dernier jour couvert inclus.</small>
         </label>}
       </div>
+      {couvertureExistante?.deja_assure && <div className="saisie-deja-assure" role="alert">
+        <AlertTriangle size={18} aria-hidden="true"/>
+        <div>
+          <strong>Ce véhicule est déjà assuré sur cette période</strong>
+          <p>{couvertureExistante.message}</p>
+          {couvertureExistante.premiere_date_possible && !lectureSeule && <Button type="button" size="sm" variant="outline"
+            onClick={() => maj({dateEffet: couvertureExistante.premiere_date_possible ?? ""})}>
+            Faire commencer le contrat le {new Date(`${couvertureExistante.premiere_date_possible}T00:00:00`).toLocaleDateString("fr-FR")}
+          </Button>}
+        </div>
+      </div>}
     </Bloc>
 
     {motorise && <Bloc titre="Garanties et vignette">
