@@ -2,6 +2,7 @@ import { dateEcheanceAssurance } from "./services/durees-assurance";
 import {garantiesMoto} from "./services/garanties-moto";
 import {calculerPoidsTotal} from "./services/vehicule-poids";
 import {dateCouranteCameroun,dateEffetAutorisee} from "./services/dates";
+import {ComparateurOffresAgence} from "./offres-agence/comparateur-offres-agence";
 import { SouscriptionsAgenceView } from "./souscriptions-agence-view";
 import { ChoixOffreAgence } from "./choix-offre-agence";
 import { AjouterDocumentDossier } from "./ajouter-document-dossier";
@@ -670,6 +671,79 @@ function CapitauxPersonnesGarantie({valeur}:{valeur:unknown}) {
   return <dl className="mt-2 space-y-1 rounded-md bg-slate-50 p-2 text-xs">{lignes.map((ligne)=><div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1" key={ligne.cle}><dt className="text-muted-foreground">{ligne.libelle}</dt><dd className="font-semibold tabular-nums">{money.format(ligne.montant)}</dd></div>)}</dl>;
 }
 
+/** Détail du calcul d'une offre tarifée : correction RC, DTA, lignes, garanties et bénéficiaires. */
+function DetailCalculOffre({ offre, className }: { offre: OffreAssuranceBackoffice; className?: string }) {
+  const lignesCalcul = lignesDetailCalcul(offre.detail_calcul);
+  const garantiesTarifees = lireListeObjetsCalcul(offre.detail_calcul, "garanties_detail");
+  const beneficiairesBcare = lireListeObjetsCalcul(offre.detail_calcul, "beneficiaires");
+  const correctionRc = offre.detail_calcul.correction_rc;
+  return (
+    <div className={className}>
+    {correctionRc && (
+      <section className="rounded-lg border border-blue-100 bg-blue-50/50 p-3">
+        <strong className="text-sm">Responsabilité civile — profil du conducteur</strong>
+        <p className="mt-1 text-xs text-muted-foreground">Situation appréciée au {displayDate(correctionRc.date_reference)}. Le montant de RC retenu est déjà compris dans la prime nette.</p>
+        <dl className="mt-3 grid gap-2 text-sm">
+          <div className="flex flex-wrap justify-between gap-2"><dt>RC avant correction</dt><dd className="font-semibold tabular-nums">{money.format(correctionRc.prime_initiale_xaf)}</dd></div>
+          <div className="flex flex-wrap justify-between gap-2"><dt>{correctionRc.taux_pourcent > 0 ? `Majoration de ${correctionRc.taux_pourcent} %` : correctionRc.taux_pourcent < 0 ? `Réduction de ${Math.abs(correctionRc.taux_pourcent)} %` : "Tarif normal"}</dt><dd className="font-semibold tabular-nums">{correctionRc.montant_xaf > 0 ? "+" : ""}{money.format(correctionRc.montant_xaf)}</dd></div>
+          <div className="flex flex-wrap justify-between gap-2 border-t border-blue-100 pt-2"><dt className="font-semibold">RC retenue</dt><dd className="font-bold tabular-nums">{money.format(correctionRc.prime_corrigee_xaf)}</dd></div>
+        </dl>
+        {correctionRc.motifs.length > 0 && <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-muted-foreground">{correctionRc.motifs.map((motif,index)=><li key={`${motif}-${index}`}>{motif}</li>)}</ul>}
+      </section>
+    )}
+    {explicationDta(offre.detail_calcul.dta)&&<p className="text-sm text-muted-foreground">{explicationDta(offre.detail_calcul.dta)}</p>}
+    {lignesCalcul.length > 0 && (
+      <div className="grid gap-2 sm:grid-cols-2">
+        {lignesCalcul.map((ligne) => (
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md bg-slate-50 px-3 py-2 text-sm" key={ligne.cle}>
+            <span className="text-muted-foreground">{ligne.libelle}</span>
+            <strong className="whitespace-nowrap text-right">{money.format(ligne.valeur)}</strong>
+          </div>
+        ))}
+      </div>
+    )}
+
+    {garantiesTarifees.length > 0 && (
+      <div className="overflow-hidden rounded-lg border border-blue-100 bg-white">
+        <div className="border-b border-blue-100 px-3 py-3">
+          <strong className="text-sm">Prix des garanties sélectionnées</strong>
+          <p className="mt-1 text-xs text-muted-foreground">Les montants ci-dessous composent la ligne « Garanties choisies ».</p>
+        </div>
+        <div className="divide-y">
+          {garantiesTarifees.map((garantie,index) => {
+            const libelle=typeof garantie.libelle==="string"?garantie.libelle:`Garantie ${index+1}`;
+            const type=garantie.statut_calcul==="a_completer"?"À compléter":garantie.type==="obligatoire_incluse"?"Obligatoire · incluse":"Calculée";
+            const montant=lireNombreCalcul(garantie,"prime_xaf")??lireNombreCalcul(garantie,"montant_xaf");
+            const note=typeof garantie.note==="string"?garantie.note:"";
+            return <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 px-3 py-3 text-sm" key={`${String(garantie.code??libelle)}-${index}`}><div className="min-w-0"><strong className="block">{libelle}</strong><span className="text-xs text-muted-foreground">{type}{note?` · ${note}`:""}</span><CapitauxPersonnesGarantie valeur={garantie.capitaux_personnes}/></div><strong className="whitespace-nowrap text-right">{montant===null?"À saisir":money.format(montant)}</strong></div>;
+          })}
+        </div>
+      </div>
+    )}
+
+    {beneficiairesBcare.length > 0 && (
+      <div className="space-y-3 rounded-lg border border-blue-100 bg-white p-3">
+        <div>
+          <strong className="text-sm">Décomposition tarifaire B‑CARE</strong>
+          <p className="mt-1 text-xs text-muted-foreground">Composantes indiquées par l’assurance pour chaque bénéficiaire.</p>
+        </div>
+        {beneficiairesBcare.map((beneficiaire,index) => {
+          const code=typeof beneficiaire.beneficiaire==="string"?beneficiaire.beneficiaire:"beneficiaire";
+          const age=lireNombreCalcul(beneficiaire,"age");
+          const primeFinale=lireNombreCalcul(beneficiaire,"prime_ttc_xaf");
+          return <div className="overflow-hidden rounded-lg border" key={`${code}-${index}`}><div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 px-3 py-3"><div><strong className="block text-sm">{libellesBeneficiaires[code]??libelleCode(code)}</strong>{age!==null&&<span className="text-xs text-muted-foreground">{age} ans</span>}</div>{primeFinale!==null&&<div className="text-right"><span className="block text-xs text-muted-foreground">Prime finale</span><strong>{money.format(primeFinale)}</strong></div>}</div><div className="grid gap-px bg-border sm:grid-cols-2">{composantesBcare.flatMap(([cle,libelle])=>{const montant=lireNombreCalcul(beneficiaire,cle);return montant===null?[]:[<div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 bg-white px-3 py-2 text-sm" key={cle}><span className="text-muted-foreground">{libelle}</span><strong className="whitespace-nowrap">{money.format(montant)}</strong></div>];})}</div></div>;
+        })}
+      </div>
+    )}
+    </div>
+  );
+}
+
+/** Vrai si l'offre porte un détail de calcul à montrer. */
+const offreADetailCalcul = (offre: OffreAssuranceBackoffice) =>
+  (offre.origine === "automatique" || offre.origine === "assistee") &&
+  (lignesDetailCalcul(offre.detail_calcul).length > 0 || lireListeObjetsCalcul(offre.detail_calcul, "garanties_detail").length > 0 || lireListeObjetsCalcul(offre.detail_calcul, "beneficiaires").length > 0 || Boolean(offre.detail_calcul.correction_rc));
+
 function CarteOffreDemande({ offre, peutTransmettre, selectionneePourEnvoi, onSelectionEnvoi, onCompleter, enAgence=false }: { enAgence?:boolean;offre: OffreAssuranceBackoffice; peutTransmettre:boolean; selectionneePourEnvoi: boolean; onSelectionEnvoi: (offreId:string, selectionnee:boolean)=>void; onCompleter:(offre:OffreAssuranceBackoffice)=>void }) {
   const automatique = offre.origine === "automatique";
   const assistee = offre.origine === "assistee";
@@ -737,64 +811,7 @@ function CarteOffreDemande({ offre, peutTransmettre, selectionneePourEnvoi, onSe
                 <ChevronRight className="size-4 transition-transform group-open:rotate-90" />
               </span>
             </summary>
-            <div className="space-y-3 border-t border-blue-100 p-3">
-              {correctionRc && (
-                <section className="rounded-lg border border-blue-100 bg-blue-50/50 p-3">
-                  <strong className="text-sm">Responsabilité civile — profil du conducteur</strong>
-                  <p className="mt-1 text-xs text-muted-foreground">Situation appréciée au {displayDate(correctionRc.date_reference)}. Le montant de RC retenu est déjà compris dans la prime nette.</p>
-                  <dl className="mt-3 grid gap-2 text-sm">
-                    <div className="flex flex-wrap justify-between gap-2"><dt>RC avant correction</dt><dd className="font-semibold tabular-nums">{money.format(correctionRc.prime_initiale_xaf)}</dd></div>
-                    <div className="flex flex-wrap justify-between gap-2"><dt>{correctionRc.taux_pourcent > 0 ? `Majoration de ${correctionRc.taux_pourcent} %` : correctionRc.taux_pourcent < 0 ? `Réduction de ${Math.abs(correctionRc.taux_pourcent)} %` : "Tarif normal"}</dt><dd className="font-semibold tabular-nums">{correctionRc.montant_xaf > 0 ? "+" : ""}{money.format(correctionRc.montant_xaf)}</dd></div>
-                    <div className="flex flex-wrap justify-between gap-2 border-t border-blue-100 pt-2"><dt className="font-semibold">RC retenue</dt><dd className="font-bold tabular-nums">{money.format(correctionRc.prime_corrigee_xaf)}</dd></div>
-                  </dl>
-                  {correctionRc.motifs.length > 0 && <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-muted-foreground">{correctionRc.motifs.map((motif,index)=><li key={`${motif}-${index}`}>{motif}</li>)}</ul>}
-                </section>
-              )}
-              {explicationDta(offre.detail_calcul.dta)&&<p className="text-sm text-muted-foreground">{explicationDta(offre.detail_calcul.dta)}</p>}
-              {lignesCalcul.length > 0 && (
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {lignesCalcul.map((ligne) => (
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md bg-slate-50 px-3 py-2 text-sm" key={ligne.cle}>
-                      <span className="text-muted-foreground">{ligne.libelle}</span>
-                      <strong className="whitespace-nowrap text-right">{money.format(ligne.valeur)}</strong>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {garantiesTarifees.length > 0 && (
-                <div className="overflow-hidden rounded-lg border border-blue-100 bg-white">
-                  <div className="border-b border-blue-100 px-3 py-3">
-                    <strong className="text-sm">Prix des garanties sélectionnées</strong>
-                    <p className="mt-1 text-xs text-muted-foreground">Les montants ci-dessous composent la ligne « Garanties choisies ».</p>
-                  </div>
-                  <div className="divide-y">
-                    {garantiesTarifees.map((garantie,index) => {
-                      const libelle=typeof garantie.libelle==="string"?garantie.libelle:`Garantie ${index+1}`;
-                      const type=garantie.statut_calcul==="a_completer"?"À compléter":garantie.type==="obligatoire_incluse"?"Obligatoire · incluse":"Calculée";
-                      const montant=lireNombreCalcul(garantie,"prime_xaf")??lireNombreCalcul(garantie,"montant_xaf");
-                      const note=typeof garantie.note==="string"?garantie.note:"";
-                      return <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 px-3 py-3 text-sm" key={`${String(garantie.code??libelle)}-${index}`}><div className="min-w-0"><strong className="block">{libelle}</strong><span className="text-xs text-muted-foreground">{type}{note?` · ${note}`:""}</span><CapitauxPersonnesGarantie valeur={garantie.capitaux_personnes}/></div><strong className="whitespace-nowrap text-right">{montant===null?"À saisir":money.format(montant)}</strong></div>;
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {beneficiairesBcare.length > 0 && (
-                <div className="space-y-3 rounded-lg border border-blue-100 bg-white p-3">
-                  <div>
-                    <strong className="text-sm">Décomposition tarifaire B‑CARE</strong>
-                    <p className="mt-1 text-xs text-muted-foreground">Composantes indiquées par l’assurance pour chaque bénéficiaire.</p>
-                  </div>
-                  {beneficiairesBcare.map((beneficiaire,index) => {
-                    const code=typeof beneficiaire.beneficiaire==="string"?beneficiaire.beneficiaire:"beneficiaire";
-                    const age=lireNombreCalcul(beneficiaire,"age");
-                    const primeFinale=lireNombreCalcul(beneficiaire,"prime_ttc_xaf");
-                    return <div className="overflow-hidden rounded-lg border" key={`${code}-${index}`}><div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 px-3 py-3"><div><strong className="block text-sm">{libellesBeneficiaires[code]??libelleCode(code)}</strong>{age!==null&&<span className="text-xs text-muted-foreground">{age} ans</span>}</div>{primeFinale!==null&&<div className="text-right"><span className="block text-xs text-muted-foreground">Prime finale</span><strong>{money.format(primeFinale)}</strong></div>}</div><div className="grid gap-px bg-border sm:grid-cols-2">{composantesBcare.flatMap(([cle,libelle])=>{const montant=lireNombreCalcul(beneficiaire,cle);return montant===null?[]:[<div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 bg-white px-3 py-2 text-sm" key={cle}><span className="text-muted-foreground">{libelle}</span><strong className="whitespace-nowrap">{money.format(montant)}</strong></div>];})}</div></div>;
-                  })}
-                </div>
-              )}
-            </div>
+            <DetailCalculOffre offre={offre} className="space-y-3 border-t border-blue-100 p-3"/>
           </details>
         )}
 
@@ -935,8 +952,6 @@ function DialoguePaiementManuel({demandeReference,offre,suivi:suiviRecu=null,onF
 }
 
 function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, modePreparation, produit, sousType, conducteur, donnees = {}, peutCreer, version, onActualiserDemande, saisieAgence = false, choixAgence }: { reference:string; client:ResumeDemandeClient["client"]; gestionnaire:string; statutDemande:StatutDemande; modePreparation:"saisie_directe"|"delegation_courtier"; produit:string; sousType:"voiture"|"moto_deux_trois_roues"|null; conducteur:Record<string,unknown>; donnees?:Record<string,unknown>; peutCreer:boolean; version:number; onActualiserDemande:()=>Promise<void>; saisieAgence?:boolean;choixAgence?:(offre:OffreAssuranceBackoffice)=>Promise<void> }) {
-  const [choixEnCours,setChoixEnCours]=useState(false);
-  const [confirmationAgence,setConfirmationAgence]=useState(false);
   const [offres,setOffres]=useState<OffreAssuranceBackoffice[]>([]);
   const [compagnies,setCompagnies]=useState<CompagniePartenaireResume[]>([]);
   const [chargement,setChargement]=useState(true);
@@ -1201,7 +1216,14 @@ function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, mo
   const nombreAssistees=offres.filter((offre)=>offre.origine==="assistee").length;
   const nombreManuelles=offres.length-nombreAutomatiques-nombreAssistees;
 
-  return <><Card className="request-page-panel"><CardContent className="p-0"><div className="section-title-row"><div><p className="eyebrow">Offres calculées et manuelles</p><h2>{choixAgence?"Choisir l’offre avec le client":"Propositions au client"}</h2>{!chargement&&offres.length>0&&<p className="mt-1 text-sm text-muted-foreground">{nombreAutomatiques} automatique(s) · {nombreAssistees} assistée(s) · {nombreManuelles} manuelle(s)</p>}</div><div className="flex flex-wrap gap-2">{!choixAgence&&selectionEnvoi.length>0&&<Button size="sm" disabled={transmission} onClick={()=>void transmettre()}>{transmission?<LoaderCircle className="animate-spin"/>:<ChevronRight/>}Envoyer {selectionEnvoi.length} offre{selectionEnvoi.length>1?"s":""} au client</Button>}{peutCreer&&demandeAutomobileVoiture&&!demandeDelegueeAutomobile&&<Button size="sm" variant="outline" disabled={generation} onClick={()=>void generer()}>{generation?<LoaderCircle className="animate-spin"/>:<RefreshCcw/>}Générer avec Royal Onyx</Button>}{peutCreer&&demandeAutomobile&&<Button size="sm" onClick={()=>void ouvrirOffreAssistee()}><Sparkles/>Préparer avec un tarifaire</Button>}{peutCreer&&!demandeAutomobile&&<Button size="sm" variant="outline" onClick={()=>setOuvert(true)}><Plus/>Ajouter manuellement</Button>}</div></div>{!choixAgence&&offreChoisie&&<div className="m-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+  return <>{choixAgence?<ComparateurOffresAgence offres={offres} donnees={donnees} chargement={chargement} peutCreer={peutCreer}
+    actions={[
+      ...(demandeAutomobileVoiture&&!demandeDelegueeAutomobile?[{cle:"generer",libelle:"Générer avec Royal Onyx",icone:<RefreshCcw/>,onClick:()=>void generer(),chargement:generation}]:[]),
+      ...(demandeAutomobile?[{cle:"tarifaire",libelle:"Préparer avec un tarifaire",icone:<Sparkles/>,onClick:()=>void ouvrirOffreAssistee()}]:[]),
+      ...(!demandeAutomobile?[{cle:"manuelle",libelle:"Ajouter manuellement",icone:<Plus/>,onClick:()=>setOuvert(true)}]:[]),
+    ]}
+    renduDetail={offre=>offreADetailCalcul(offre)?<DetailCalculOffre offre={offre} className="space-y-3"/>:null}
+    onCompleter={ouvrirTarification} onRetenir={choixAgence}/>:<Card className="request-page-panel"><CardContent className="p-0"><div className="section-title-row"><div><p className="eyebrow">Offres calculées et manuelles</p><h2>{choixAgence?"Choisir l’offre avec le client":"Propositions au client"}</h2>{!chargement&&offres.length>0&&<p className="mt-1 text-sm text-muted-foreground">{nombreAutomatiques} automatique(s) · {nombreAssistees} assistée(s) · {nombreManuelles} manuelle(s)</p>}</div><div className="flex flex-wrap gap-2">{!choixAgence&&selectionEnvoi.length>0&&<Button size="sm" disabled={transmission} onClick={()=>void transmettre()}>{transmission?<LoaderCircle className="animate-spin"/>:<ChevronRight/>}Envoyer {selectionEnvoi.length} offre{selectionEnvoi.length>1?"s":""} au client</Button>}{peutCreer&&demandeAutomobileVoiture&&!demandeDelegueeAutomobile&&<Button size="sm" variant="outline" disabled={generation} onClick={()=>void generer()}>{generation?<LoaderCircle className="animate-spin"/>:<RefreshCcw/>}Générer avec Royal Onyx</Button>}{peutCreer&&demandeAutomobile&&<Button size="sm" onClick={()=>void ouvrirOffreAssistee()}><Sparkles/>Préparer avec un tarifaire</Button>}{peutCreer&&!demandeAutomobile&&<Button size="sm" variant="outline" onClick={()=>setOuvert(true)}><Plus/>Ajouter manuellement</Button>}</div></div>{!choixAgence&&offreChoisie&&<div className="m-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Choix actuel du client</p><strong className="mt-1 block text-base">{offreChoisie.reference}</strong><span className="text-sm text-emerald-900">{money.format(offreChoisie.prime_xaf)} · {offreChoisie.assureur}</span></div>
         <div className="flex flex-wrap items-center gap-2">
@@ -1213,7 +1235,7 @@ function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, mo
       {paiementsConfirmes.length>0&&<div className="mt-3 space-y-3 border-t border-emerald-200 pt-3 text-xs text-emerald-950">{paiementsConfirmes.map((paiement)=><div key={paiement.id} className="space-y-1"><p><strong>{paiement.reference}</strong> · {money.format(paiement.montant_xaf)} · {libellesModesPaiement[paiement.mode_paiement]??paiement.operateur??"Paiement"} · {displayDate(paiement.date_paiement??paiement.confirme_le??paiement.cree_le)}</p><PeriodeReglement paiement={paiement}/>{paiement.reference_transaction&&<p>Référence du règlement : {paiement.reference_transaction}</p>}{paiement.enregistre_par_nom&&<p>Enregistré par {paiement.enregistre_par_nom}</p>}</div>)}</div>}
       {erreurEcheancier&&peutCreer&&<div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-destructive" role="alert"><span>{erreurEcheancier}</span><Button size="sm" variant="outline" disabled={chargementEcheancier} onClick={()=>void rechargerEcheancier()}>Réessayer le suivi annuel</Button></div>}
       {erreurPaiements&&peutCreer&&<div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-destructive" role="alert"><span>{erreurPaiements}</span><Button size="sm" variant="outline" disabled={chargementPaiements} onClick={()=>void rechargerPaiements()}>Réessayer</Button></div>}
-    </div>}{!choixAgence&&saisieAgence&&peutCreer&&!chargement&&!chargementPaiements&&!erreurPaiements&&!paiementConfirme&&!["contrat_en_preparation","police_disponible","finalisee"].includes(statutDemande)&&<ChoixOffreAgence reference={reference} offres={offres} onSelected={async()=>{await charger();await onActualiserDemande();}}/>}{chargement?<div className="dashboard-skeleton" aria-label="Chargement des offres"><div className="skeleton skeleton--panel"/></div>:offres.length?<div className="space-y-4 p-4">{choixAgence&&<label className="flex items-start gap-2 rounded-lg bg-blue-50 p-3 text-sm"><input type="checkbox" checked={confirmationAgence} onChange={e=>setConfirmationAgence(e.target.checked)} disabled={choixEnCours}/><span>Le client a vérifié les garanties et confirme l’offre que je vais retenir.</span></label>}{offres.map((offre)=><div key={offre.id}><CarteOffreDemande offre={offre} enAgence={Boolean(choixAgence)} peutTransmettre={peutCreer&&!choixAgence} selectionneePourEnvoi={selectionEnvoi.includes(offre.id)} onSelectionEnvoi={modifierSelectionEnvoi} onCompleter={ouvrirTarification}/>{choixAgence&&<Button className="mt-3" disabled={!peutCreer||!confirmationAgence||choixEnCours||offre.detail_calcul.calcul_complet===false||offre.prime_xaf<=0} onClick={async()=>{if(choixEnCours)return;setChoixEnCours(true);try{await choixAgence(offre)}catch(cause){toast.error(cause instanceof Error?cause.message:"Le choix n’a pas pu être enregistré.")}finally{setChoixEnCours(false)}}}>{choixEnCours?<LoaderCircle className="animate-spin"/>:<Check/>}Retenir cette offre {offre.reference}</Button>}</div>)}</div>:<div className="request-claim"><div><strong>Aucune offre disponible.</strong><span>{demandeAutomobileVoiture?"Générez une proposition automatique ou préparez une offre à partir du tarifaire de la compagnie.":"Ajoutez une proposition adaptée à la demande du client."}</span></div></div>}
+    </div>}{!choixAgence&&saisieAgence&&peutCreer&&!chargement&&!chargementPaiements&&!erreurPaiements&&!paiementConfirme&&!["contrat_en_preparation","police_disponible","finalisee"].includes(statutDemande)&&<ChoixOffreAgence reference={reference} offres={offres} onSelected={async()=>{await charger();await onActualiserDemande();}}/>}{chargement?<div className="dashboard-skeleton" aria-label="Chargement des offres"><div className="skeleton skeleton--panel"/></div>:offres.length?<div className="space-y-4 p-4">{offres.map((offre)=><div key={offre.id}><CarteOffreDemande offre={offre} enAgence={Boolean(choixAgence)} peutTransmettre={peutCreer&&!choixAgence} selectionneePourEnvoi={selectionEnvoi.includes(offre.id)} onSelectionEnvoi={modifierSelectionEnvoi} onCompleter={ouvrirTarification}/></div>)}</div>:<div className="request-claim"><div><strong>Aucune offre disponible.</strong><span>{demandeAutomobileVoiture?"Générez une proposition automatique ou préparez une offre à partir du tarifaire de la compagnie.":"Ajoutez une proposition adaptée à la demande du client."}</span></div></div>}
     {offrePaiement&&<DialoguePaiementManuel key={offrePaiement.id} demandeReference={reference} offre={offrePaiement} suivi={suiviAnnuel} onFermer={()=>setOffrePaiement(null)} onConfirme={confirmerPaiement}/>}
     <Dialog open={offreAssisteeOuverte} onOpenChange={setOffreAssisteeOuverte}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
@@ -1256,7 +1278,7 @@ function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, mo
     </Dialog>
     <Dialog open={ouvert&&!demandeAutomobile} onOpenChange={setOuvert}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Ajouter une offre réelle</DialogTitle><DialogDescription>Renseignez chaque garantie et sa prime. Le serveur calcule automatiquement la taxe de 19,25 % et le total TTC.</DialogDescription></DialogHeader><div className="grid gap-4 sm:grid-cols-2"><label><Label>Assureur</Label><Select value={formulaire.compagnieId} onValueChange={(valeur)=>modifier("compagnieId",valeur)}><SelectTrigger className="w-full"><SelectValue placeholder="Choisir un assureur"/></SelectTrigger><SelectContent>{compagnies.map((compagnie)=><SelectItem key={compagnie.id} value={compagnie.id}>{compagnie.nom}</SelectItem>)}</SelectContent></Select></label><label><Label>Durée (mois)</Label><Input type="number" min="1" max="120" value={formulaire.duree} onChange={(event)=>modifier("duree",event.target.value)}/></label><label><Label>Date d’effet</Label><Input type="date" min={dateCouranteCameroun()} value={formulaire.dateEffet} onChange={(event)=>modifier("dateEffet",event.target.value)}/></label><label><Label>Date d’échéance</Label><Input type="date" readOnly value={dateEcheanceAssurance(formulaire.dateEffet,Number(formulaire.duree))}/><small className="text-xs text-muted-foreground">Calculée automatiquement, dernier jour couvert inclus.</small></label><label className="flex items-center gap-3 self-end rounded-lg border p-3"><input type="checkbox" checked={formulaire.recommandee} onChange={(event)=>modifier("recommandee",event.target.checked)}/><span>Recommander cette offre au client</span></label><label className="sm:col-span-2"><Label>Garanties — libellé | prime | capital | franchise</Label><Textarea rows={5} value={formulaire.garanties} onChange={(event)=>modifier("garanties",event.target.value)} placeholder={"Responsabilité civile | 85000 | Illimité | Néant\nDéfense et recours | 2000 | 5 000 000 FCFA | Néant"}/><small className="mt-1 block text-xs text-muted-foreground">Une garantie par ligne. Le montant après le premier « | » compose la prime nette.</small></label><label><Label>Accessoires (FCFA)</Label><Input type="number" min="0" value={formulaire.accessoires} onChange={(event)=>modifier("accessoires",event.target.value)}/></label><label><Label>Fichier ASAC (FCFA)</Label><Input type="number" min="0" value={formulaire.asac} onChange={(event)=>modifier("asac",event.target.value)}/></label><label><Label>Carte CEMAC (FCFA)</Label><Input type="number" min="0" value={formulaire.cemac} onChange={(event)=>modifier("cemac",event.target.value)}/></label><label><Label>DTA (FCFA)</Label><Input type="number" min="0" value={formulaire.dta} onChange={(event)=>modifier("dta",event.target.value)}/></label><label><Label>Autres frais (FCFA)</Label><Input type="number" min="0" value={formulaire.autres} onChange={(event)=>modifier("autres",event.target.value)}/></label><div className="rounded-lg border bg-slate-50 p-3"><span className="block text-xs text-muted-foreground">Total TTC calculé</span><strong className="text-lg">{money.format(primeManuelleCalculee)}</strong></div><label><Label>Options</Label><Textarea rows={3} value={formulaire.options} onChange={(event)=>modifier("options",event.target.value)}/></label><label><Label>Exclusions principales</Label><Textarea rows={3} value={formulaire.exclusions} onChange={(event)=>modifier("exclusions",event.target.value)}/></label><label className="sm:col-span-2"><Label>Documents requis</Label><Textarea rows={2} value={formulaire.documents} onChange={(event)=>modifier("documents",event.target.value)} placeholder="Une pièce par ligne"/></label><label className="sm:col-span-2"><Label>Conseil au client</Label><Textarea rows={3} value={formulaire.conseil} onChange={(event)=>modifier("conseil",event.target.value)}/></label></div><DialogFooter><Button variant="outline" onClick={()=>setOuvert(false)}>Annuler</Button><Button disabled={!valide||enregistrement} onClick={()=>void creer()}>{enregistrement&&<LoaderCircle className="animate-spin"/>}Publier l’offre</Button></DialogFooter></DialogContent></Dialog>
     <Dialog open={Boolean(offreACompleter)} onOpenChange={(ouvertCalcul)=>{if(!ouvertCalcul)setOffreACompleter(null);}}><DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-4xl"><DialogHeader><DialogTitle>Compléter la tarification {offreACompleter?.reference}</DialogTitle><DialogDescription>Contrôlez les montants proposés par le barème Royal Onyx et complétez les lignes manquantes. Le total TTC est recalculé côté serveur.</DialogDescription></DialogHeader><div className="space-y-3">{lignesTarification.map((ligne,index)=><div className="grid gap-3 rounded-xl border p-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(120px,.7fr)_minmax(0,1fr)_minmax(0,1fr)]" key={`${ligne.code??ligne.libelle}-${index}`}><label><Label>Garantie</Label><Input value={ligne.libelle} onChange={(event)=>setLignesTarification((courantes)=>courantes.map((item,position)=>position===index?{...item,libelle:event.target.value}:item))}/></label><label><Label>Prime (FCFA)</Label><Input type="number" min="0" value={ligne.prime_xaf} onChange={(event)=>setLignesTarification((courantes)=>courantes.map((item,position)=>position===index?{...item,prime_xaf:Number(event.target.value||0)}:item))}/></label><label><Label>Capital</Label><Input value={ligne.capital_montant??""} onChange={(event)=>setLignesTarification((courantes)=>courantes.map((item,position)=>position===index?{...item,capital_montant:event.target.value||null}:item))}/></label><label><Label>Franchise</Label><Input value={ligne.franchise??""} onChange={(event)=>setLignesTarification((courantes)=>courantes.map((item,position)=>position===index?{...item,franchise:event.target.value||null}:item))}/></label></div>)}</div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{([['accessoires','Accessoires'],['asac','Fichier ASAC'],['cemac','Carte CEMAC'],['dta','DTA'],['autres','Autres frais']] as const).map(([cle,libelle])=><label key={cle}><Label>{libelle}</Label><Input type="number" min="0" value={fraisTarification[cle]} onChange={(event)=>setFraisTarification((courants)=>({...courants,[cle]:event.target.value}))}/></label>)}</div><div className="rounded-xl border bg-slate-50 p-4 text-sm"><strong>Règle appliquée :</strong> prime nette = somme des garanties; base taxable = prime nette + accessoires + fichier ASAC; taxe = 19,25 % de cette base; total TTC = base + taxe + carte CEMAC + DTA + autres frais.</div><DialogFooter><Button variant="outline" onClick={()=>setOffreACompleter(null)}>Annuler</Button><Button disabled={finalisation||lignesTarification.length===0||lignesTarification.some((ligne)=>!ligne.libelle.trim()||ligne.prime_xaf<0)} onClick={()=>void finaliserTarification()}>{finalisation&&<LoaderCircle className="animate-spin"/>}Enregistrer le calcul</Button></DialogFooter></DialogContent></Dialog>
-  </CardContent></Card>{!choixAgence&&<PrevenirClientWhatsApp reference={reference} client={client} gestionnaire={gestionnaire} peutPrevenir={peutCreer} propositionsDisponibles={offres.some((offre)=>offre.transmise)} policeDisponible={statutDemande==="police_disponible"||statutDemande==="finalisee"}/>}</>;
+  </CardContent></Card>}{!choixAgence&&<PrevenirClientWhatsApp reference={reference} client={client} gestionnaire={gestionnaire} peutPrevenir={peutCreer} propositionsDisponibles={offres.some((offre)=>offre.transmise)} policeDisponible={statutDemande==="police_disponible"||statutDemande==="finalisee"}/>}</>;
 }
 
 function DiscussionDemandePanel({ reference, peutRepondre }: { reference:string; peutRepondre:boolean }) {
