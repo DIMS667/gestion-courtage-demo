@@ -9,7 +9,7 @@ import {FORMULES_IPT, formuleIpt} from "../services/formules-ipt";
 import {garantiesMoto} from "../services/garanties-moto";
 import {Bloc, EnteteEtape, type ProprietesEtape} from "./champs";
 import {estMoto, estMotorise, type MembreSante} from "./etat";
-import {licenceTransportConcernee} from "./requete";
+import {ajustementRcConcerne, licenceTransportConcernee, TAUX_MAXIMAL_AJUSTEMENT_RC} from "./requete";
 import type {CouvertureExistante} from "./couverture-existante";
 
 type ChampRisque = {cle: string; label: string; type?: string; requis?: boolean};
@@ -155,6 +155,24 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
           </label>;
         })}
       </fieldset>
+      {ajustementRcConcerne(etat) && <div className="agency-native-grid saisie-espace">
+        <label className="agency-field" htmlFor="saisie-ajustement-rc"><span>Bonus / malus sur la RC</span>
+          <select id="saisie-ajustement-rc" className="agency-select" disabled={lectureSeule} value={etat.ajustementRc.sens}
+            onChange={e => maj({ajustementRc: {sens: e.target.value as "" | "bonus" | "malus", taux: e.target.value ? etat.ajustementRc.taux : ""}})}>
+            <option value="">Aucun</option>
+            <option value="bonus">Bonus — réduction</option>
+            <option value="malus">Malus — majoration</option>
+          </select>
+          <small>S’applique uniquement à la prime RC, avant taxes et frais.</small>
+        </label>
+        {etat.ajustementRc.sens && <label className="agency-field" htmlFor="saisie-ajustement-rc-taux">
+          <span>Taux du {etat.ajustementRc.sens} (%) <span aria-hidden="true">*</span></span>
+          <Input id="saisie-ajustement-rc-taux" type="number" inputMode="decimal" required readOnly={lectureSeule}
+            min={0.01} max={TAUX_MAXIMAL_AJUSTEMENT_RC[etat.ajustementRc.sens]} step={0.01}
+            value={etat.ajustementRc.taux} onChange={e => maj({ajustementRc: {...etat.ajustementRc, taux: e.target.value}})}/>
+          <small>{etat.ajustementRc.sens === "bonus" ? "Ex. 10 : la RC baisse de 10 %." : "Ex. 25 : la RC augmente de 25 %."} Maximum {TAUX_MAXIMAL_AJUSTEMENT_RC[etat.ajustementRc.sens]} %.</small>
+        </label>}
+      </div>}
       {!estMoto(etat) && etat.garanties.includes("ipt") && <div className="agency-native-grid saisie-espace">
         <label className="agency-field" htmlFor="saisie-formule-ipt"><span>Formule de l’IPT <span aria-hidden="true">*</span></span>
           <select id="saisie-formule-ipt" className="agency-select" required disabled={lectureSeule} value={etat.formuleIpt} onChange={e => maj({formuleIpt: e.target.value})}>

@@ -48,6 +48,8 @@ export type EtatSaisieAgence = {
   garanties: string[];
   /** Formule de l’IPT, obligatoire dès que l’IPT est demandée. */
   formuleIpt: string;
+  /** Renouvellement : bonus ou malus appliqué uniquement à la prime RC. */
+  ajustementRc: {sens: "" | "bonus" | "malus"; taux: string};
   risque: Record<string, string>;
   membres: MembreSante[];
   notes: string;
@@ -100,6 +102,7 @@ export function etatVide(): EtatSaisieAgence {
     vignette: "",
     garanties: [],
     formuleIpt: "",
+    ajustementRc: {sens: "", taux: ""},
     risque: {},
     membres: [],
     notes: "",
@@ -217,6 +220,11 @@ function lectureRenouvellement(valeur: unknown): RenouvellementAgence | null {
   };
 }
 
+function lectureAjustementRc(couverture: Record<string, unknown>): EtatSaisieAgence["ajustementRc"] {
+  const a = objetAgence(couverture.ajustement_rc);
+  return a.sens === "bonus" || a.sens === "malus" ? {sens: a.sens, taux: String(a.taux_pourcent ?? "")} : {sens: "", taux: ""};
+}
+
 const lectureFormuleIpt = (couverture: Record<string, unknown>) =>
   Array.isArray(couverture.garanties) && couverture.garanties.includes("ipt") && typeof couverture.formule_ipt === "string"
     ? couverture.formule_ipt : "";
@@ -243,6 +251,7 @@ export function etatDepuisDossier(dossier: DetailDemandeClient): EtatSaisieAgenc
     vignette: lectureVignette(data),
     garanties: lectureGaranties(couverture, moto),
     formuleIpt: lectureFormuleIpt(couverture),
+    ajustementRc: lectureAjustementRc(couverture),
     risque: lectureTextes(data.informations_risque),
     membres: lectureMembres(data),
     notes: String(data.notes_gestionnaire ?? ""),

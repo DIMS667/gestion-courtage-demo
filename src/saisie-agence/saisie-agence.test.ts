@@ -239,3 +239,18 @@ describe("renouvellement", () => {
     expect((construireRequete(voiture(), contexte) as {contrat_a_renouveler_id: string | null}).contrat_a_renouveler_id).toBeNull();
   });
 });
+
+describe("bonus / malus sur la RC", () => {
+  const renouvellement = {contrat_id: "c-1", contrat_reference: "CTR-1", numero_police: "POL-1", assureur: "Royal Onyx", date_expiration: "2026-12-31"};
+  const corps = (etat: EtatSaisieAgence) => requete(etat).donnees.couverture as unknown as {ajustement_rc: unknown};
+  it("n'est envoyé qu'au renouvellement", () => {
+    const ajustementRc = {sens: "bonus" as const, taux: "10"};
+    expect(corps(voiture({ajustementRc})).ajustement_rc).toBeNull();
+    expect(corps(voiture({ajustementRc, renouvellement})).ajustement_rc).toEqual({sens: "bonus", taux_pourcent: 10});
+  });
+  it("contrôle le taux", () => {
+    const etat = voiture({renouvellement, ajustementRc: {sens: "malus", taux: "150"}});
+    expect(controlerEtape(etat, "couverture").some(e => e.includes("au plus 100 %"))).toBe(true);
+    expect(controlerEtape(voiture({renouvellement, ajustementRc: {sens: "bonus", taux: "10"}}), "couverture")).toEqual([]);
+  });
+});

@@ -73,10 +73,16 @@ function donneesProduit(etat: EtatSaisieAgence): Record<string, unknown> {
       date_effet_souhaitee: etat.dateEffet,
       garanties: moto ? normaliserGarantiesMoto(etat.garanties) : etat.garanties,
       formule_ipt: !moto && etat.garanties.includes("ipt") ? etat.formuleIpt || null : null,
+      ajustement_rc: ajustementRcConcerne(etat) && etat.ajustementRc.sens ? {sens: etat.ajustementRc.sens, taux_pourcent: Number(etat.ajustementRc.taux.replace(",", "."))} : null,
     },
     possede_dta: etat.vignette === "oui",
   };
 }
+
+/** Le bonus ou le malus sur la RC n'existe qu'au renouvellement d'une voiture (tarif RC calculé automatiquement). */
+export const ajustementRcConcerne = (etat: EtatSaisieAgence) => !!etat.renouvellement && etat.produit === "automobile";
+
+export const TAUX_MAXIMAL_AJUSTEMENT_RC = {bonus: 50, malus: 100} as const;
 
 /** Corps envoyé à POST/PATCH /backoffice/agence/souscriptions — inchangé côté serveur. */
 export function construireRequete(etat: EtatSaisieAgence, contexte: ContexteRequete): Record<string, unknown> {
@@ -131,6 +137,13 @@ export function controlerEtape(etat: EtatSaisieAgence, etape: EtapeSaisie): stri
     if (!etat.apporteur) erreurs.push("Indiquez l’origine de l’affaire.");
     if (etat.apporteur === "apporte" && etat.nomApporteur.trim().length < 2) erreurs.push("Renseignez le nom de l’apporteur.");
     if (estMotorise(etat) && etat.vignette === "") erreurs.push("Indiquez si le souscripteur a déjà sa vignette.");
+    if (ajustementRcConcerne(etat) && etat.ajustementRc.sens) {
+      const taux = Number(etat.ajustementRc.taux.replace(",", "."));
+      const maximum = TAUX_MAXIMAL_AJUSTEMENT_RC[etat.ajustementRc.sens];
+      if (!etat.ajustementRc.taux || !Number.isFinite(taux) || taux <= 0 || taux > maximum) {
+        erreurs.push(`Indiquez le taux du ${etat.ajustementRc.sens} sur la RC : plus de 0 % et au plus ${maximum} %.`);
+      }
+    }
     if (!estMoto(etat) && etat.garanties.includes("ipt") && !etat.formuleIpt) erreurs.push("Choisissez la formule de l’IPT demandée par le client.");
   }
   return erreurs;

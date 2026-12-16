@@ -92,6 +92,7 @@ export function EtapeRecapitulatif({etat, parametres, lectureSeule, apporteurs, 
         <Ligne libelle="Date d’effet" valeur={dateFr(etat.dateEffet)}/>
         {motorise && <Ligne libelle="Durée" valeur={etat.duree ? `${etat.duree} mois, jusqu’au ${dateFr(dateEcheanceAssurance(etat.dateEffet, Number(etat.duree)))}` : ""}/>}
         {motorise && <Ligne libelle="Garanties" valeur={etat.garanties.map(g => garanties[g] ?? g).join(" · ")}/>}
+        {etat.renouvellement && etat.ajustementRc.sens && <Ligne libelle="Bonus / malus sur la RC" valeur={`${etat.ajustementRc.sens === "bonus" ? "Bonus" : "Malus"} de ${etat.ajustementRc.taux} %`}/>}
         {motorise && etat.produit !== "moto" && etat.garanties.includes("ipt") && <Ligne libelle="Formule de l’IPT" valeur={formuleIpt(etat.formuleIpt)?.libelle ?? "À choisir"}/>}
         {motorise && <Ligne libelle="Vignette (DTA)" valeur={etat.vignette === "oui" ? "Déjà acquittée" : dta !== undefined ? `${dta.toLocaleString("fr-FR")} FCFA à ajouter` : etat.vignette === "non" ? "À ajouter" : ""}/>}
         <Ligne libelle="Origine" valeur={apporteur}/>
