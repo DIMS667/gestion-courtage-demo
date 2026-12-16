@@ -277,6 +277,7 @@ function ApercuDossier({ consultation }: { consultation: Consultation }) {
             ["Assureur", contrat.assureur],
             ["Période de couverture", `${date(contrat.date_effet)} au ${date(contrat.date_expiration)}`],
             ["Prime TTC", <strong key="prime">{montant(contrat.prime_xaf)}</strong>],
+            ["Avis d’échéance", texteAvisEcheance(contrat.avis_echeance)],
           ]} />
         </div>
       ) : <p className="agency-detail-note">La police reste à préparer.</p>}
@@ -385,4 +386,14 @@ function ReferencesContrat({ contrat, reference }: { contrat: ContratAssuranceBa
       </section>}
     </>
   );
+}
+
+/** Suivi de l'avis d'échéance envoyé au souscripteur 45 jours avant la fin du contrat. */
+function texteAvisEcheance(avis: ContratAssuranceBackoffice["avis_echeance"]): string {
+  if (!avis) return "Envoi automatique par e-mail 45 jours avant l’échéance";
+  const jour = (valeur: string) => new Date(valeur).toLocaleDateString("fr-FR");
+  if (avis.statut === "accepte" && avis.accepte_le) return `Envoyé le ${jour(avis.accepte_le)} à ${avis.destinataire ?? "—"}`;
+  if (avis.statut === "sans_adresse") return "Non envoyé : aucune adresse e-mail du souscripteur";
+  if (avis.statut === "echec") return `Échec de l’envoi à ${avis.destinataire ?? "—"} : prévenez le client`;
+  return `Envoi en cours à ${avis.destinataire ?? "—"}`;
 }

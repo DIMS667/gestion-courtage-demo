@@ -516,6 +516,8 @@ export type ContratAssuranceBackoffice = {
   police_nom_fichier: string | null;
   police_televersee_le: string | null;
   cree_le: string;
+  /** Avis d'échéance envoyé par e-mail au souscripteur, 45 jours avant l'échéance. */
+  avis_echeance?: {statut: string; destinataire: string | null; date_echeance: string; accepte_le: string | null; cree_le: string} | null;
 };
 
 export type LigneGarantiePolice = {
