@@ -31,7 +31,6 @@ type Props = {
   repriseEnCours: string | null;
   onConsulter: (reference: string) => void;
   onReprendre: (ligne: LigneAgence, reference: string) => void;
-  onPreparerPolice: (contrat: ContratAssuranceBackoffice) => void;
   onNouveauContrat: (ligne: LigneAgence) => void;
 };
 
@@ -61,8 +60,8 @@ function etatDossier({ dossier, contrat }: LigneAgence) {
 }
 
 function ActionsLigne({
-  ligne, utilisateurId, repriseEnCours, onConsulter, onReprendre, onPreparerPolice, onNouveauContrat,
-}: Pick<Props, "utilisateurId" | "repriseEnCours" | "onConsulter" | "onReprendre" | "onPreparerPolice" | "onNouveauContrat"> & {
+  ligne, utilisateurId, repriseEnCours, onConsulter, onReprendre, onNouveauContrat,
+}: Pick<Props, "utilisateurId" | "repriseEnCours" | "onConsulter" | "onReprendre" | "onNouveauContrat"> & {
   ligne: LigneAgence;
 }) {
   const choixMenu = useRef(false);
@@ -83,10 +82,10 @@ function ActionsLigne({
   const consulter = () => onConsulter(dossier.reference);
   const estResponsable = dossier.responsable?.id === utilisateurId;
   const reprendre = estResponsable && !contrat && !["police_disponible", "finalisee"].includes(dossier.statut);
-  const preparer = estResponsable && contrat?.statut === "en_preparation" ? contrat : null;
-  const action = preparer ? "Préparer" : reprendre ? "Reprendre" : "Consulter";
-  const libelle = preparer ? "Préparer la police" : reprendre ? "Reprendre la souscription" : "Consulter le dossier";
-  const attente = reprendre && repriseEnCours === dossier.reference;
+  const preparer = estResponsable && contrat?.statut === "en_preparation";
+  const action = preparer ? "Établir la police" : reprendre ? "Reprendre" : "Consulter";
+  const libelle = preparer ? "Établir la police" : reprendre ? "Reprendre la souscription" : "Consulter le dossier";
+  const attente = (reprendre || preparer) && repriseEnCours === dossier.reference;
   const choisir = (callback: () => void) => {
     choixMenu.current = true;
     callback();
@@ -99,11 +98,11 @@ function ActionsLigne({
         size="sm"
         variant="ghost"
         className="agency-list-action"
-        disabled={reprendre && repriseEnCours !== null}
+        disabled={(reprendre || preparer) && repriseEnCours !== null}
         aria-busy={attente}
         aria-label={`${libelle} ${dossier.reference}`}
         onClick={
-          preparer ? () => onPreparerPolice(preparer) : reprendre ? () => onReprendre(ligne, dossier.reference) : consulter
+          preparer || reprendre ? () => onReprendre(ligne, dossier.reference) : consulter
         }
       >
         {action}
@@ -223,7 +222,6 @@ export function TableSouscriptionsAgence(props: Props) {
                         repriseEnCours={props.repriseEnCours}
                         onConsulter={props.onConsulter}
                         onReprendre={props.onReprendre}
-                        onPreparerPolice={props.onPreparerPolice}
                         onNouveauContrat={props.onNouveauContrat}
                       />
                     </TableCell>

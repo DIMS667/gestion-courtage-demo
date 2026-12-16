@@ -17,7 +17,7 @@ const PRECEDENTES:Record<Etape,Etape>={informations:"informations",offre:"inform
 
 const initiales=(nom:string)=>nom.split(/\s+/).filter(Boolean).slice(0,2).map(mot=>mot[0]).join("").toUpperCase()||"FU";
 
-export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clientInitial,referenceSource,dossierInitial,renderOffres}:{onFermer:()=>void;onActualiser:()=>void;onPreparerPolice:(contrat:ContratAssuranceBackoffice)=>void;clientInitial?:ClientAgence;referenceSource?:string;dossierInitial?:DetailDemandeClient;renderOffres:RenduOffresAgence}) {
+export function SouscriptionAgence({onFermer,onActualiser,clientInitial,referenceSource,dossierInitial,renderOffres}:{onFermer:()=>void;onActualiser:()=>void;clientInitial?:ClientAgence;referenceSource?:string;dossierInitial?:DetailDemandeClient;renderOffres:RenduOffresAgence}) {
  const [phase,setPhase]=useState<Etape>(dossierInitial?"offre":"informations");
  const precedente=PRECEDENTES[phase];
  const [dossier,setDossier]=useState<DetailDemandeClient|null>(dossierInitial??null);
@@ -92,7 +92,6 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
    }finally{setOperation(false)}
  };
  const confirmer=(reglement:PaiementBackoffice)=>{setPaiement(reglement);setNavigationManuelle(true);setPhase("police");onActualiser();if(dossier)void emettrePolice(dossier.reference)};
- const preparationManuelle=async()=>{if(!dossier||operation)return;setOperation(true);setErreur("");try{const resultat=contrat??await apiBackoffice.preparerContrat(dossier.reference);setContrat(resultat);onActualiser();onPreparerPolice(resultat)}catch(cause){setErreur(cause instanceof Error?cause.message:"La préparation de la police a échoué.")}finally{setOperation(false)}};
  return <Dialog open onOpenChange={ouvert=>{if(!ouvert)fermer()}}><DialogContent className="agency-wizard-dialog" showCloseButton={false} onInteractOutside={event=>event.preventDefault()} onEscapeKeyDown={event=>{if(occupe.current)event.preventDefault()}}>
    <DialogHeader className="agency-wizard-header">
      <div className="agency-wizard-identite">
@@ -112,7 +111,7 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
      <div hidden={phase!=="informations"}><SaisieAgence actif={phase==="informations"} clientInitial={clientInitial} referenceSource={referenceSource} dossierInitial={dossierInitial} revisionCourante={dossier?.modifie_le} lectureSeule={verrouille||!!offre&&!reglementPret} onModifie={signalerModification} onOccupation={setOperation} onEnregistre={enregistrerInformations}/></div>
      {dossier&&<div hidden={phase!=="offre"}>{verrouille&&<p className="agency-info-note">L’offre est verrouillée. Vous pouvez consulter les propositions.</p>}<fieldset key={dossier.modifie_le} disabled={verrouille||operation} className="agency-form-sections">{renderOffres(dossier,retenir)}</fieldset>{offre&&<Button type="button" className="mt-5" disabled={operation} onClick={()=>aller("paiement")}>Continuer vers le règlement</Button>}</div>}
      {offre&&dossier&&<div hidden={phase!=="paiement"}>{!reglementPret?<p role="status">Vérification du règlement…</p>:verrouille?<ReglementVerrouille dossier={dossier} offre={offre} paiement={paiement} onContinuer={()=>aller("police")}/>:<ReglementAgence key={offre.id} dossier={dossier} offre={offre} suivi={suivi} onConfirme={confirmer} onPlusTard={()=>{toast.success("Souscription enregistrée. Le règlement pourra être ajouté depuis le tableau.");onActualiser();onFermer()}} onOccupation={setOperation} onChangerOffre={()=>aller("offre")}/>}</div>}
-     {phase==="police"&&dossier&&<PoliceAgence dossier={dossier} offre={offre} paiement={paiement} contrat={contrat} emission={emission} erreurEmission={erreurEmission} onReessayer={()=>void emettrePolice(dossier.reference)} onPreparationManuelle={()=>void preparationManuelle()} onTerminer={()=>{onActualiser();onFermer()}}/>}
+     {phase==="police"&&dossier&&<PoliceAgence dossier={dossier} offre={offre} paiement={paiement} contrat={contrat} emission={emission} erreurEmission={erreurEmission} onReessayer={()=>void emettrePolice(dossier.reference)} onTerminer={()=>{onActualiser();onFermer()}}/>}
    </div>
  </DialogContent></Dialog>;
 }

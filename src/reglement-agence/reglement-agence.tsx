@@ -249,7 +249,7 @@ function ApercuPolice({contrat}: {contrat: ContratAssuranceBackoffice}) {
 }
 
 /** Dernière étape : la police est émise automatiquement après le paiement. */
-export function PoliceAgence({dossier, offre, paiement, contrat, emission, erreurEmission, onReessayer, onPreparationManuelle, onTerminer}: {
+export function PoliceAgence({dossier, offre, paiement, contrat, emission, erreurEmission, onReessayer, onTerminer}: {
   dossier: DetailDemandeClient;
   offre: OffreAssuranceBackoffice | null;
   paiement: PaiementBackoffice | null;
@@ -257,7 +257,6 @@ export function PoliceAgence({dossier, offre, paiement, contrat, emission, erreu
   emission: boolean;
   erreurEmission: string;
   onReessayer: () => void;
-  onPreparationManuelle: () => void;
   onTerminer: () => void;
 }) {
   const active = contrat?.statut === "actif" && contrat.police_disponible;
@@ -287,7 +286,6 @@ export function PoliceAgence({dossier, offre, paiement, contrat, emission, erreu
         </div>
         {!emission && !enAttenteDuSolde && <div className="police-document-actions">
           <Button type="button" onClick={onReessayer}><RotateCcw/>{erreurEmission ? "Réessayer" : "Établir la police"}</Button>
-          {erreurEmission && <button type="button" className="reglement-lien" onClick={onPreparationManuelle}>Préparer la police manuellement</button>}
         </div>}
       </section>}
 

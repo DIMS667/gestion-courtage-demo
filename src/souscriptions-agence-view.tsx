@@ -3,7 +3,7 @@ import {Plus} from "lucide-react";
 import {toast} from "sonner";
 import {Button} from "@/components/ui/button";
 import {ConsultationAgence} from "./consultation-agence";
-import {apiBackoffice,type ResumeDemandeClient,type DetailDemandeClient,type ContratAssuranceBackoffice,type UtilisateurBackoffice} from "./services/api-backoffice";
+import {apiBackoffice,type ResumeDemandeClient,type DetailDemandeClient,type UtilisateurBackoffice} from "./services/api-backoffice";
 import {appelerAgence,type ClientAgence} from "./services/agence";
 import {SouscriptionAgence,type RenduOffresAgence} from "./souscription-agence";
 import {TableSouscriptionsAgence,type LigneAgence} from "./table-souscriptions-agence";
@@ -11,7 +11,7 @@ import {TableSouscriptionsAgence,type LigneAgence} from "./table-souscriptions-a
 type Creation={client?:ClientAgence;source?:string;dossier?:DetailDemandeClient};
 function clientDossier(c:ResumeDemandeClient["client"]):ClientAgence{return {...c,adresse:"",ville:"",nui:"",numero_cni:"",informations:{},acces_portail:false,cree_le:""}}
 
-export function SouscriptionsAgenceView({version,utilisateur,referenceInitiale,onConsulter,onFermerConsultation,onPreparerPolice,renderOffres}:{version:number;utilisateur:UtilisateurBackoffice;referenceInitiale:string|null;onConsulter:(reference:string)=>void;onFermerConsultation:()=>void;onPreparerPolice:(contrat:ContratAssuranceBackoffice)=>void;renderOffres:RenduOffresAgence}) {
+export function SouscriptionsAgenceView({version,utilisateur,referenceInitiale,onConsulter,onFermerConsultation,renderOffres}:{version:number;utilisateur:UtilisateurBackoffice;referenceInitiale:string|null;onConsulter:(reference:string)=>void;onFermerConsultation:()=>void;renderOffres:RenduOffresAgence}) {
   const [recherche,setRecherche]=useState("");
   const [versionLocale,setVersionLocale]=useState(0);
   const [creation,setCreation]=useState<Creation|null>(null);
@@ -85,10 +85,9 @@ export function SouscriptionsAgenceView({version,utilisateur,referenceInitiale,o
       repriseEnCours={repriseEnCours}
       onConsulter={reference => {annulerReprise();onConsulter(reference);}}
       onReprendre={(ligne, reference) => void reprendre(ligne, reference)}
-      onPreparerPolice={contrat => {annulerReprise();onPreparerPolice(contrat);}}
       onNouveauContrat={ligne => ouvrirCreation({client:ligne.client,source:ligne.dossier?.reference})}
     />
-    {referenceInitiale&&!creation&&<ConsultationAgence key={referenceInitiale} reference={referenceInitiale} utilisateur={utilisateur} client={dossier=>lignes.find(ligne=>ligne.client.id===dossier.client.id)?.client??clientDossier(dossier.client)} onFermer={onFermerConsultation} onAutre={client=>ouvrirCreation({client,source:referenceInitiale})} onContinuer={(client,dossier)=>ouvrirCreation({client,dossier})} onPreparerPolice={onPreparerPolice}/>}
-    {creation&&<SouscriptionAgence key={creation.dossier?.reference??creation.client?.id??"nouveau"} clientInitial={creation.client} referenceSource={creation.source} dossierInitial={creation.dossier} onFermer={()=>setCreation(null)} onActualiser={actualiser} onPreparerPolice={contrat=>{setCreation(null);onPreparerPolice(contrat)}} renderOffres={renderOffres}/>}
+    {referenceInitiale&&!creation&&<ConsultationAgence key={referenceInitiale} reference={referenceInitiale} utilisateur={utilisateur} client={dossier=>lignes.find(ligne=>ligne.client.id===dossier.client.id)?.client??clientDossier(dossier.client)} onFermer={onFermerConsultation} onAutre={client=>ouvrirCreation({client,source:referenceInitiale})} onContinuer={(client,dossier)=>ouvrirCreation({client,dossier})}/>}
+    {creation&&<SouscriptionAgence key={creation.dossier?.reference??creation.client?.id??"nouveau"} clientInitial={creation.client} referenceSource={creation.source} dossierInitial={creation.dossier} onFermer={()=>setCreation(null)} onActualiser={actualiser} renderOffres={renderOffres}/>}
   </>;
 }

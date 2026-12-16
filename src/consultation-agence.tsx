@@ -67,11 +67,10 @@ type ConsultationAgenceProps = {
   onFermer: () => void;
   onAutre: (client: ClientAgence) => void;
   onContinuer: (client: ClientAgence, dossier: DetailDemandeClient) => void;
-  onPreparerPolice: (contrat: ContratAssuranceBackoffice) => void;
 };
 
 export function ConsultationAgence({
-  reference, utilisateur, client, onFermer, onAutre, onContinuer, onPreparerPolice,
+  reference, utilisateur, client, onFermer, onAutre, onContinuer,
 }: ConsultationAgenceProps) {
   const [consultation, setConsultation] = useState<Consultation | null>(null);
   const [erreur, setErreur] = useState("");
@@ -228,8 +227,8 @@ export function ConsultationAgence({
                   {ouverturePolice ? "Ouverture du PDF…" : "Consulter le PDF officiel"}
                 </Button>
               )}
-              {peutPreparer && <Button type="button" onClick={() => onPreparerPolice(contrat)}>
-                Préparer la police <ArrowRight />
+              {peutPreparer && <Button type="button" onClick={() => onContinuer(client(dossier), dossier)}>
+                Établir la police <ArrowRight />
               </Button>}
               {peutContinuer && <Button type="button" onClick={() => onContinuer(client(dossier), dossier)}>
                 Reprendre la souscription <ArrowRight />
