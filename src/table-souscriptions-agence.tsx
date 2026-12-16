@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Ellipsis, Eye, FilePlus2, LoaderCircle, RefreshCw, Search } from "lucide-react";
+import { ArrowRight, Ellipsis, Eye, LoaderCircle, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -69,6 +69,8 @@ function ActionsLigne({
   const action = preparer ? "Établir la police" : reprendre ? "Reprendre" : principaleRenouveler ? "Renouveler" : "Consulter";
   const libelle = preparer ? "Établir la police" : reprendre ? "Reprendre la souscription" : principaleRenouveler ? "Renouveler le contrat" : "Consulter le dossier";
   const attente = (reprendre || preparer) && repriseEnCours === dossier.reference;
+  // « Nouveau contrat » n'existe plus : une affaire nouvelle part de « Nouvelle souscription ».
+  const avecMenu = reprendre || preparer || principaleRenouveler || renouvelable;
   const choisir = (callback: () => void) => {
     choixMenu.current = true;
     callback();
@@ -91,7 +93,7 @@ function ActionsLigne({
         {action}
         {attente ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
       </Button>
-      <DropdownMenu modal={false}>
+      {avecMenu && <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="ghost" size="icon-sm" className="agency-list-action-menu"
             aria-label={`Autres actions pour ${dossier.reference}`}>
@@ -110,9 +112,8 @@ function ActionsLigne({
           {renouvelable && !principaleRenouveler && (
             <DropdownMenuItem onSelect={() => choisir(renouveler)}><RefreshCw aria-hidden="true" />Renouveler le contrat</DropdownMenuItem>
           )}
-          <DropdownMenuItem onSelect={() => choisir(nouveau)}><FilePlus2 aria-hidden="true" />Nouveau contrat</DropdownMenuItem>
         </DropdownMenuContent>
-      </DropdownMenu>
+      </DropdownMenu>}
     </div>
   );
 }

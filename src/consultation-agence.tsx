@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { referencePolice } from "./souscriptions-agence/etat-ligne";
-import { ArrowRight, ExternalLink, FilePlus2, FileText, LoaderCircle, X } from "lucide-react";
+import { ArrowRight, ExternalLink, FileText, LoaderCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -66,12 +66,11 @@ type ConsultationAgenceProps = {
   utilisateur: UtilisateurBackoffice;
   client: (dossier: DetailDemandeClient) => ClientAgence;
   onFermer: () => void;
-  onAutre: (client: ClientAgence) => void;
   onContinuer: (client: ClientAgence, dossier: DetailDemandeClient) => void;
 };
 
 export function ConsultationAgence({
-  reference, utilisateur, client, onFermer, onAutre, onContinuer,
+  reference, utilisateur, client, onFermer, onContinuer,
 }: ConsultationAgenceProps) {
   const [consultation, setConsultation] = useState<Consultation | null>(null);
   const [erreur, setErreur] = useState("");
@@ -209,9 +208,7 @@ export function ConsultationAgence({
 
         {dossier && (
           <footer className="agency-detail-footer">
-            <Button type="button" variant="ghost" onClick={() => onAutre(client(dossier))}>
-              <FilePlus2 /> Nouveau contrat
-            </Button>
+            <span aria-hidden="true" />
             <div className="agency-detail-footer-actions">
               {lienPolice ? (
                 <Button asChild variant={peutPreparer ? "outline" : "default"}>

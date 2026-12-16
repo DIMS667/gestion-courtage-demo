@@ -1,3 +1,4 @@
+import {AlertTriangle} from "lucide-react";
 import {Input} from "@/components/ui/input";
 import {ChoixOuiNon} from "../components/choix-oui-non";
 import type {VehiculeAgence} from "../services/agence";
@@ -7,8 +8,9 @@ import {ChampsMarqueModele} from "./champs-marque-modele";
 import {Bloc, ChampsPersonne, EnteteEtape, QuestionChoix, type ProprietesEtape} from "./champs";
 import {changerAssure, estMoto, nomComplet, type ChoixAssure} from "./etat";
 import {licenceTransportConcernee} from "./requete";
+import type {VehiculeDejaAssure} from "./vehicule-deja-assure";
 
-export function EtapeVehicule({etat, maj, parametres, lectureSeule, onAssureChange}: ProprietesEtape & {onAssureChange: (avant: ChoixAssure, apres: ChoixAssure) => void}) {
+export function EtapeVehicule({etat, maj, parametres, lectureSeule, onAssureChange, dejaAssure}: ProprietesEtape & {onAssureChange: (avant: ChoixAssure, apres: ChoixAssure) => void; dejaAssure?: VehiculeDejaAssure | null}) {
   const moto = estMoto(etat);
   const v = etat.vehicule;
   const modifier = (cle: keyof VehiculeAgence, valeur: string | boolean) => maj(e => ({...e, vehicule: {...e.vehicule, [cle]: valeur}}));
@@ -67,6 +69,13 @@ export function EtapeVehicule({etat, maj, parametres, lectureSeule, onAssureChan
         {champ("immatriculation", "Immatriculation")}
         {champ("date_premiere_mise_circulation", "Première mise en circulation", "date")}
         {champ("numero_chassis", "Numéro de châssis (17 caractères)")}
+        {dejaAssure?.deja_assure && <div className="saisie-deja-assure saisie-pleine-largeur" role="alert">
+          <AlertTriangle size={18} aria-hidden="true"/>
+          <div>
+            <strong>{dejaAssure.meme_client ? "Ce véhicule est déjà assuré chez nous : il faut le renouveler" : "Ce véhicule est déjà assuré chez nous"}</strong>
+            <p>{dejaAssure.message}</p>
+          </div>
+        </div>}
         <label className="agency-field" htmlFor="saisie-vehicule-energie"><span>Énergie <span aria-hidden="true">*</span></span>
           <select id="saisie-vehicule-energie" className="agency-select" required value={v.energie} onChange={e => modifier("energie", e.target.value)}>
             <option value="">Sélectionner</option>

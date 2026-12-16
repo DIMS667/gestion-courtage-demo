@@ -36,6 +36,8 @@ export type EtatSaisieAgence = {
   produit: string;
   /** Référence d'un ancien dossier dont les informations ont été reprises. */
   source: string;
+  /** Fiche du client déjà enregistré, choisie à l’étape Souscripteur : le dossier lui est rattaché. */
+  clientExistant: {id: string; nom: string} | null;
   client: PersonneAgence;
   assure: ChoixAssure;
   autreAssure: PersonneAgence;
@@ -91,6 +93,7 @@ export function etatVide(): EtatSaisieAgence {
     assurance: "",
     produit: "",
     source: "",
+    clientExistant: null,
     client: personneAgenceVide(),
     assure: "souscripteur",
     autreAssure: personneAgenceVide(),
@@ -265,7 +268,16 @@ export function etatDepuisDossier(dossier: DetailDemandeClient): EtatSaisieAgenc
 
 /** Nouvelle souscription pour une fiche client agence déjà connue. */
 export function etatDepuisClient(fiche: ClientAgence): EtatSaisieAgence {
-  return {...etatVide(), client: personneDepuisFiche(fiche)};
+  return choisirClientExistant(etatVide(), fiche);
+}
+
+/** Affaire nouvelle : seules les informations personnelles du client sont reprises, jamais son véhicule. */
+export function choisirClientExistant(etat: EtatSaisieAgence, fiche: ClientAgence): EtatSaisieAgence {
+  return {...etat, client: personneDepuisFiche(fiche), clientExistant: {id: fiche.id, nom: fiche.nom_complet}};
+}
+
+export function retirerClientExistant(etat: EtatSaisieAgence): EtatSaisieAgence {
+  return {...etat, client: personneAgenceVide(), clientExistant: null};
 }
 
 /** Reprend un ancien dossier du même client sans écraser ce qui est déjà saisi pour lui. */

@@ -14,7 +14,8 @@ export type CouvertureExistante = {
 
 /** Paramètres de la recherche, ou null tant que le véhicule ou la période ne sont pas connus. */
 export function parametresRecherche(etat: EtatSaisieAgence, referenceDossier?: string): string | null {
-  if (!estMotorise(etat) || !etat.dateEffet || !etat.duree) return null;
+  // Affaire nouvelle : le contrôle « véhicule déjà chez nous » (vehicule-deja-assure.ts) est plus strict.
+  if (!etat.renouvellement || !estMotorise(etat) || !etat.dateEffet || !etat.duree) return null;
   const immatriculation = etat.vehicule.immatriculation.trim();
   const chassis = etat.vehicule.numero_chassis.trim();
   if (!immatriculation && !chassis) return null;

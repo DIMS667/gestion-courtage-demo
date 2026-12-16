@@ -13,11 +13,11 @@ import type {MiseAJour} from "./champs";
 import {
   TITRES_ETAPES,
   appliquerRenouvellement,
-  appliquerReprise,
   choisirProduit,
   estMoto,
   estMotorise,
   etapesSaisie,
+  choisirClientExistant,
   etatDepuisClient,
   etatDepuisDossier,
   etatVide,
@@ -35,6 +35,7 @@ import {EtapeConducteur} from "./etape-conducteur";
 import {EtapeAssure} from "./etape-assure";
 import {EtapeCouverture} from "./etape-couverture";
 import {useCouvertureExistante} from "./couverture-existante";
+import {useVehiculeDejaAssure} from "./vehicule-deja-assure";
 import {EtapeRecapitulatif} from "./etape-recapitulatif";
 import "./saisie-agence.css";
 
@@ -104,7 +105,6 @@ export function SaisieAgence({actif, clientInitial, referenceSource, renouvellem
   const [validees, setValidees] = useState<Set<EtapeSaisie>>(() => new Set(dossierInitial ? etapesSaisie(etatDepuisDossier(dossierInitial)) : []));
   const [parametres, setParametres] = useState<ParametresAgence | null>(null);
   const [apporteurs, setApporteurs] = useState<Apporteur[]>([]);
-  const [contexte, setContexte] = useState<ContexteAgence | null>(null);
   const [contextePret, setContextePret] = useState(!clientInitial || !!dossierInitial);
   const [erreurChargement, setErreurChargement] = useState("");
   const [version, setVersion] = useState(0);
@@ -150,18 +150,16 @@ export function SaisieAgence({actif, clientInitial, referenceSource, renouvellem
     let vivant = true;
     appelerAgence<ContexteAgence>(`/clients/${clientInitial.id}`).then(c => {
       if (!vivant) return;
-      setContexte(c);
-      const reference = referenceSource ?? (c.dossiers.length === 1 ? c.dossiers[0].reference : "");
-      const ancien = c.dossiers.find(d => d.reference === reference);
+      // Seul un renouvellement reprend l'ancien dossier ; une affaire nouvelle ne reprend que la fiche du client.
+      const ancien = renouvellement ? c.dossiers.find(d => d.reference === referenceSource) : undefined;
       if (renouvellement && !ancien) {
         setErreurChargement("Le dossier du contrat à renouveler est introuvable pour ce client.");
         return;
       }
       // Rien n'est encore saisi : la saisie et le brouillon n'apparaissent qu'une fois ce contexte prêt.
       setEtat(courant => {
-        const avecFiche = {...courant, client: etatDepuisClient(c.client).client};
-        if (renouvellement && ancien) return appliquerRenouvellement(avecFiche, ancien, renouvellement, dateCouranteCameroun());
-        return ancien ? appliquerReprise(avecFiche, ancien) : avecFiche;
+        const avecFiche = choisirClientExistant(courant, c.client);
+        return renouvellement && ancien ? appliquerRenouvellement(avecFiche, ancien, renouvellement, dateCouranteCameroun()) : avecFiche;
       });
       // Renouvellement : l'assurance et le type de véhicule sont connus, on commence au souscripteur.
       if (renouvellement) {
@@ -193,6 +191,7 @@ export function SaisieAgence({actif, clientInitial, referenceSource, renouvellem
   useEffect(() => { onOccupation(envoi); }, [envoi, onOccupation]);
 
   const couvertureExistante = useCouvertureExistante(etat, enregistrement?.reference);
+  const vehiculeDejaAssure = useVehiculeDejaAssure(etat, enregistrement?.client.id ?? etat.clientExistant?.id, enregistrement?.reference);
 
   const montrerErreurs = (liste: string[]) => {
     setErreurs(liste);
@@ -205,6 +204,7 @@ export function SaisieAgence({actif, clientInitial, referenceSource, renouvellem
     if (formulaire.current && !formulaire.current.reportValidity()) return false;
     const liste = controlerEtape(etat, etapeCourante);
     if (etapeCourante === "couverture" && couvertureExistante?.deja_assure && couvertureExistante.message) liste.push(couvertureExistante.message);
+    if (etapeCourante === "vehicule" && vehiculeDejaAssure?.deja_assure && vehiculeDejaAssure.message) liste.push(vehiculeDejaAssure.message);
     montrerErreurs(liste);
     return liste.length === 0;
   };
@@ -244,14 +244,6 @@ export function SaisieAgence({actif, clientInitial, referenceSource, renouvellem
     setEtape(depuisAssurance && assurance === "automobile" ? "typeVehicule" : "client");
   };
 
-  const reprendre = (reference: string) => {
-    if (etat.renouvellement) return;
-    const ancien = contexte?.dossiers.find(d => d.reference === reference);
-    if (ancien) maj(courant => appliquerReprise(courant, ancien));
-    else maj(courant => ({...choisirProduit(courant, "", ""), source: ""}));
-    setValidees(new Set());
-  };
-
   const changementAssure = (avant: ChoixAssure, apres: ChoixAssure) => {
     // Le conducteur « assuré » disparaît si l'assuré redevient le souscripteur : l'écran Conducteur est à revoir.
     if (avant === "autre" && apres === "souscripteur" && etat.conducteur === "assure") {
@@ -277,7 +269,7 @@ export function SaisieAgence({actif, clientInitial, referenceSource, renouvellem
     try {
       const corps = construireRequete(etat, {
         identifiantSaisie,
-        clientAgenceId: enregistrement?.client.id ?? clientInitial?.id ?? null,
+        clientAgenceId: enregistrement?.client.id ?? etat.clientExistant?.id ?? null,
         modifieLeAttendu: enregistrement ? revisionCourante ?? enregistrement.modifie_le : undefined,
       });
       const chemin = enregistrement ? `/souscriptions/${encodeURIComponent(enregistrement.reference)}` : "/souscriptions";
@@ -375,12 +367,12 @@ export function SaisieAgence({actif, clientInitial, referenceSource, renouvellem
 
       <fieldset className="agency-form-sections" disabled={envoi}>
         {etapeCourante === "assurance" && <EtapeAssurance etat={etat} produits={pret ? parametres.produits : null}
-          lectureSeule={lectureSeule || !!etat.renouvellement} anciensDossiers={etat.renouvellement ? [] : contexte?.dossiers ?? []} onReprendre={reprendre} onChoisir={choisir}/>}
+          lectureSeule={lectureSeule || !!etat.renouvellement} onChoisir={choisir}/>}
         {proprietes && etapeCourante === "typeVehicule" && <EtapeTypeVehicule etat={etat} categories={proprietes.parametres.categories} lectureSeule={lectureSeule} onChoisir={choisir}/>}
         {etapeCourante !== "assurance" && !proprietes && <div className="grid gap-4" aria-label="Chargement"><Skeleton className="h-10 w-64"/><Skeleton className="h-48 w-full"/><Skeleton className="h-48 w-full"/></div>}
         {proprietes && <fieldset className="agency-form-sections" disabled={lectureSeule}>
-          {etapeCourante === "client" && <EtapeClient {...proprietes}/>}
-          {etapeCourante === "vehicule" && <EtapeVehicule {...proprietes} onAssureChange={changementAssure}/>}
+          {etapeCourante === "client" && <EtapeClient {...proprietes} recherchable={!enregistrement && !etat.renouvellement}/>}
+          {etapeCourante === "vehicule" && <EtapeVehicule {...proprietes} onAssureChange={changementAssure} dejaAssure={vehiculeDejaAssure}/>}
           {etapeCourante === "conducteur" && <EtapeConducteur {...proprietes}/>}
           {etapeCourante === "assure" && <EtapeAssure {...proprietes}/>}
           {etapeCourante === "couverture" && <EtapeCouverture {...proprietes} apporteurs={apporteurs} couvertureExistante={couvertureExistante}/>}

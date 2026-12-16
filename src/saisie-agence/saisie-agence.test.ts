@@ -15,6 +15,8 @@ import {
 } from "./etat";
 import {construireRequete, controlerEtape, premiereEtapeIncorrecte} from "./requete";
 import {parametresRecherche} from "./couverture-existante";
+import {parametresVehicule} from "./vehicule-deja-assure";
+import {choisirClientExistant, retirerClientExistant} from "./etat";
 
 const personne = (nom: string, extra: Partial<PersonneAgence> = {}): PersonneAgence => ({
   ...personneAgenceVide(),
@@ -207,9 +209,11 @@ describe("formule de l'IPT", () => {
 });
 
 describe("véhicule déjà assuré", () => {
-  it("ne cherche qu'une fois le véhicule et la période connus", () => {
-    expect(parametresRecherche(voiture())).toBeNull();
-    const etat = voiture({vehicule: {...voiture().vehicule, immatriculation: "LT 123 AB"}});
+  const renouvellement = {contrat_id: "c-1", contrat_reference: "CTR-1", numero_police: "POL-1", assureur: "Compagnie", date_expiration: "2098-12-31"};
+  it("renouvellement : ne cherche le chevauchement qu'une fois le véhicule et la période connus", () => {
+    expect(parametresRecherche(voiture({renouvellement}))).toBeNull();
+    expect(parametresRecherche(voiture({vehicule: {...voiture().vehicule, immatriculation: "LT 123 AB"}}))).toBeNull();
+    const etat = voiture({renouvellement, vehicule: {...voiture().vehicule, immatriculation: "LT 123 AB"}});
     const parametres = new URLSearchParams(parametresRecherche(etat, "SAG-1") ?? "");
     expect(parametres.get("immatriculation")).toBe("LT 123 AB");
     expect(parametres.get("date_effet")).toBe("2099-01-01");
@@ -252,5 +256,24 @@ describe("bonus / malus sur la RC", () => {
     const etat = voiture({renouvellement, ajustementRc: {sens: "malus", taux: "150"}});
     expect(controlerEtape(etat, "couverture").some(e => e.includes("au plus 100 %"))).toBe(true);
     expect(controlerEtape(voiture({renouvellement, ajustementRc: {sens: "bonus", taux: "10"}}), "couverture")).toEqual([]);
+  });
+});
+
+describe("affaire nouvelle", () => {
+  const fiche = {id: "cl-1", nom_complet: "MBALLA Paul", numero_telephone: "+237690000000", adresse_email: "paul@example.com", adresse: "Bastos", ville: "Yaoundé", nui: "M0123", numero_cni: "123", informations: {}, acces_portail: false as const, cree_le: "2026-01-01"};
+  it("reprend seulement les informations personnelles du client choisi", () => {
+    const avant = voiture({vehicule: {...voiture().vehicule, immatriculation: "LT 123 AB"}});
+    const apres = choisirClientExistant(avant, fiche);
+    expect(apres.clientExistant).toEqual({id: "cl-1", nom: "MBALLA Paul"});
+    expect(apres.client.nui).toBe("M0123");
+    expect(apres.vehicule).toEqual(avant.vehicule);
+    expect(retirerClientExistant(apres).clientExistant).toBeNull();
+  });
+  it("contrôle le véhicule déjà chez nous, sauf au renouvellement", () => {
+    const etat = voiture({vehicule: {...voiture().vehicule, immatriculation: "LT 123 AB"}});
+    const parametres = new URLSearchParams(parametresVehicule(etat, "cl-1") ?? "");
+    expect(parametres.get("immatriculation")).toBe("LT 123 AB");
+    expect(parametres.get("client_agence_id")).toBe("cl-1");
+    expect(parametresVehicule({...etat, renouvellement: {contrat_id: "c", contrat_reference: "C", numero_police: null, assureur: "A", date_expiration: "2098-01-01"}})).toBeNull();
   });
 });

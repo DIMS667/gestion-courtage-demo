@@ -92,7 +92,7 @@ export function SouscriptionsAgenceView({version,utilisateur,referenceInitiale,o
         ouvrirCreation({client:ligne.client,source:dossier.reference,renouvellement:{contrat_id:contrat.id,contrat_reference:contrat.reference,numero_police:contrat.numero_police,assureur:contrat.assureur,date_expiration:contrat.date_expiration}});
       }}
     />
-    {referenceInitiale&&!creation&&<ConsultationAgence key={referenceInitiale} reference={referenceInitiale} utilisateur={utilisateur} client={dossier=>lignes.find(ligne=>ligne.client.id===dossier.client.id)?.client??clientDossier(dossier.client)} onFermer={onFermerConsultation} onAutre={client=>ouvrirCreation({client,source:referenceInitiale})} onContinuer={(client,dossier)=>ouvrirCreation({client,dossier})}/>}
+    {referenceInitiale&&!creation&&<ConsultationAgence key={referenceInitiale} reference={referenceInitiale} utilisateur={utilisateur} client={dossier=>lignes.find(ligne=>ligne.client.id===dossier.client.id)?.client??clientDossier(dossier.client)} onFermer={onFermerConsultation} onContinuer={(client,dossier)=>ouvrirCreation({client,dossier})}/>}
     {creation&&<SouscriptionAgence key={creation.dossier?.reference??(creation.renouvellement?`renouvellement:${creation.renouvellement.contrat_id}`:creation.client?.id)??"nouveau"} clientInitial={creation.client} referenceSource={creation.source} renouvellement={creation.renouvellement} dossierInitial={creation.dossier} onFermer={()=>setCreation(null)} onActualiser={actualiser} renderOffres={renderOffres}/>}
   </>;
 }

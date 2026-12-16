@@ -1,7 +1,6 @@
 import {ArrowRight} from "lucide-react";
 import {Skeleton} from "@/components/ui/skeleton";
 import {IllustrationAssuranceAgence} from "../icones-assurance-agence";
-import {objetAgence, type SourceAgence} from "../services/agence";
 import {CATEGORIES_MOTO_AGENCE, categoriesVoitureAgence} from "../services/categories-agence";
 import {EnteteEtape} from "./champs";
 import type {EtatSaisieAgence} from "./etat";
@@ -16,27 +15,16 @@ const DESCRIPTIONS: Record<string, string> = {
   caution: "Engagements et marchés",
 };
 
-export function EtapeAssurance({etat, produits, lectureSeule, anciensDossiers, onReprendre, onChoisir}: {
+export function EtapeAssurance({etat, produits, lectureSeule, onChoisir}: {
   etat: EtatSaisieAgence;
   produits: Record<string, string> | null;
   lectureSeule: boolean;
-  anciensDossiers: SourceAgence[];
-  onReprendre: (reference: string) => void;
   onChoisir: (assurance: string, produit: string) => void;
 }) {
   const verrouille = (valeur: string, actuelle: string) => lectureSeule && valeur !== actuelle;
   return <section className="agency-intake-choice">
     <EnteteEtape titre="Quelle assurance le client souhaite-t-il ?" description="Choisissez l’assurance demandée par le client."/>
 
-    {anciensDossiers.length > 0 && <label className="agency-field saisie-reprise" htmlFor="saisie-reprise">
-      <span>Reprendre les informations d’un contrat précédent</span>
-      <select id="saisie-reprise" className="agency-select" disabled={lectureSeule} value={etat.source} onChange={e => onReprendre(e.target.value)}>
-        <option value="">Nouveau véhicule ou nouvelle assurance</option>
-        {anciensDossiers.map(d => <option value={d.reference} key={d.reference}>
-          {d.reference} · {d.libelle_produit}{objetAgence(d.donnees.vehicule).immatriculation ? ` · ${String(objetAgence(d.donnees.vehicule).immatriculation)}` : ""}
-        </option>)}
-      </select>
-    </label>}
 
     <div className="agency-insurance-grid" role="group" aria-label="Assurance à souscrire">
       {produits
