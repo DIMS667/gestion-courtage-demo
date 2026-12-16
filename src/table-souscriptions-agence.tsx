@@ -12,6 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ContratAssuranceBackoffice, ResumeDemandeClient } from "./services/api-backoffice";
 import type { ClientAgence } from "./services/agence";
+import { dateCouranteCameroun } from "./services/dates";
+import { dateCourte, etatLigne } from "./souscriptions-agence/etat-ligne";
 import "./table-souscriptions-agence.css";
 
 export type LigneAgence = {
@@ -33,31 +35,6 @@ type Props = {
   onReprendre: (ligne: LigneAgence, reference: string) => void;
   onNouveauContrat: (ligne: LigneAgence) => void;
 };
-
-const etapesSouscription: Record<ResumeDemandeClient["statut"], string> = {
-  nouvelle: "Souscription en cours",
-  en_analyse: "Souscription en cours",
-  propositions_disponibles: "Offre à choisir",
-  offre_selectionnee: "Règlement à saisir",
-  documents_requis: "Pièces à compléter",
-  paiement_en_attente: "Règlement en attente",
-  contrat_en_preparation: "À préparer",
-  police_disponible: "Émise",
-  finalisee: "Souscription clôturée",
-};
-
-function etatDossier({ dossier, contrat }: LigneAgence) {
-  if (contrat?.statut === "actif") return { libelle: "Émise", couleur: "vert" };
-  if (contrat?.statut === "expire") return { libelle: "Police expirée", couleur: "gris" };
-  if (contrat?.statut === "en_preparation") return { libelle: "À préparer", couleur: "bleu" };
-  if (dossier) {
-    return {
-      libelle: etapesSouscription[dossier.statut],
-      couleur: dossier.statut === "police_disponible" ? "vert" : dossier.statut === "finalisee" ? "gris" : "bleu",
-    };
-  }
-  return { libelle: "Fiche client", couleur: "gris" };
-}
 
 function ActionsLigne({
   ligne, utilisateurId, repriseEnCours, onConsulter, onReprendre, onNouveauContrat,
@@ -146,6 +123,8 @@ function LignesChargementAgence() {
       <TableCell className="agency-list-produit"><Skeleton className={`${barre} w-32`} /></TableCell>
       <TableCell className="agency-list-responsable"><Skeleton className={`${barre} w-28`} /></TableCell>
       <TableCell className="agency-list-date"><Skeleton className={`${barre} w-20`} /></TableCell>
+      <TableCell className="agency-list-echeance"><Skeleton className={`${barre} w-20`} /></TableCell>
+      <TableCell className="agency-list-statut"><Skeleton className={`${barre} w-24`} /></TableCell>
       <TableCell className="agency-list-action-cell"><Skeleton className="ml-auto h-8 w-24 bg-slate-200 motion-reduce:animate-none" /></TableCell>
     </TableRow>
   ));
@@ -153,6 +132,7 @@ function LignesChargementAgence() {
 
 export function TableSouscriptionsAgence(props: Props) {
   const { lignes, chargement, erreur, recherche, onRecherche, onReessayer } = props;
+  const aujourdhui = dateCouranteCameroun();
 
   return (
     <section className="agency-list" aria-label="Dossiers de souscription">
@@ -184,22 +164,26 @@ export function TableSouscriptionsAgence(props: Props) {
                 <TableHead role="columnheader" scope="col" className="agency-list-produit">Produit</TableHead>
                 <TableHead role="columnheader" scope="col" className="agency-list-responsable">Gestionnaire</TableHead>
                 <TableHead role="columnheader" scope="col" className="agency-list-date">Créée le</TableHead>
+                <TableHead role="columnheader" scope="col" className="agency-list-echeance">Échéance</TableHead>
+                <TableHead role="columnheader" scope="col" className="agency-list-statut">Statut</TableHead>
                 <TableHead role="columnheader" scope="col" className="agency-list-action-cell">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody role="rowgroup">
               {chargement ? <LignesChargementAgence /> : lignes.map(ligne => {
                 const { client, dossier, contrat } = ligne;
-                const etat = etatDossier(ligne);
+                const etat = etatLigne(ligne, aujourdhui);
+                const echeance = contrat?.date_expiration;
+                const badge = <span className="agency-list-status" data-couleur={etat.couleur}>{etat.libelle}</span>;
                 const reference = contrat?.numero_police || contrat?.reference || dossier?.reference;
                 const produit = dossier?.libelle_produit || contrat?.libelle_produit;
                 const creeLe = dossier?.cree_le || client.cree_le;
-                const dateCreation = creeLe ? new Date(`${creeLe.slice(0, 10)}T12:00:00`).toLocaleDateString("fr-FR") : "";
+                const dateCreation = dateCourte(creeLe);
                 return (
                   <TableRow key={dossier?.id ?? client.id} role="row">
                     <TableCell role="cell" className="agency-list-reference">
                       {reference && <span className="agency-list-reference-text">{reference}</span>}
-                      <span className="agency-list-status" data-couleur={etat.couleur}>{etat.libelle}</span>
+                      <span className="agency-list-statut-mobile">{badge}</span>
                     </TableCell>
                     <TableCell role="cell" className="agency-list-client">
                       <strong>{client.nom_complet}</strong>
@@ -207,6 +191,7 @@ export function TableSouscriptionsAgence(props: Props) {
                       {produit && <span className="agency-list-produit-mobile">{produit}</span>}
                       {dossier?.responsable && <span className="agency-list-responsable-mobile">Gestionnaire · {dossier.responsable.nom_complet}</span>}
                       {dateCreation && <span className="agency-list-date-mobile">Créée le {dateCreation}</span>}
+                      {echeance && <span className="agency-list-echeance-mobile">Échéance le {dateCourte(echeance)}</span>}
                     </TableCell>
                     <TableCell role="cell" className="agency-list-produit">{produit || "—"}</TableCell>
                     <TableCell role="cell" className="agency-list-responsable">{dossier?.responsable?.nom_complet ?? "—"}</TableCell>
@@ -214,6 +199,13 @@ export function TableSouscriptionsAgence(props: Props) {
                       {creeLe
                         ? <time dateTime={creeLe.slice(0, 10)}>{dateCreation}</time>
                         : "—"}
+                    </TableCell>
+                    <TableCell role="cell" className="agency-list-echeance">
+                      {echeance ? <time dateTime={echeance}>{dateCourte(echeance)}</time> : "—"}
+                    </TableCell>
+                    <TableCell role="cell" className="agency-list-statut">
+                      {badge}
+                      {etat.detail && <small className="agency-list-statut-detail">{etat.detail}</small>}
                     </TableCell>
                     <TableCell role="cell" className="agency-list-action-cell">
                       <ActionsLigne
