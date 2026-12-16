@@ -1,10 +1,10 @@
 // Écran « Offre » de la souscription en agence : comparer les propositions avec le client
 // présent, en retenir une, puis passer au règlement.
-import {useMemo, useState, type ReactNode} from "react";
+import {useEffect, useMemo, useState, type ReactNode} from "react";
 import {Check, ChevronDown, LoaderCircle, Minus, Plus, TriangleAlert} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
-import type {OffreAssuranceBackoffice} from "../services/api-backoffice";
+import {apiBackoffice, type OffreAssuranceBackoffice} from "../services/api-backoffice";
 import {dateEcheanceAssurance} from "../services/durees-assurance";
 import "./comparateur-offres-agence.css";
 
@@ -28,6 +28,20 @@ export function trierOffres(offres: OffreAssuranceBackoffice[]): OffreAssuranceB
 /** Toutes les garanties proposées par au moins une offre, dans leur ordre d'apparition. */
 export function garantiesComparees(offres: OffreAssuranceBackoffice[]): string[] {
   return [...new Set(offres.flatMap(o => o.garanties))];
+}
+
+type LogoCompagnie = {nom: string; sigle: string; logo_url: string | null};
+
+/** Logo de la compagnie, ou ses initiales tant qu'aucun logo n'est enregistré. */
+function LogoAssureur({nom, compagnie}: {nom: string; compagnie?: LogoCompagnie}) {
+  const [echec, setEchec] = useState(false);
+  if (compagnie?.logo_url && !echec) {
+    // URL signée du stockage privé R2, fournie par l’API (application Vite, pas Next).
+    // eslint-disable-next-line @next/next/no-img-element
+    return <span className="offre-agence-logo"><img src={compagnie.logo_url} alt="" onError={() => setEchec(true)}/></span>;
+  }
+  const initiales = (compagnie?.sigle || nom.split(/\s+/).filter(m => m.length > 2).slice(0, 2).map(m => m[0]).join("") || nom.slice(0, 2)).slice(0, 3).toUpperCase();
+  return <span className="offre-agence-logo offre-agence-logo--initiales" aria-hidden="true">{initiales}</span>;
 }
 
 function decrireObjet(donnees: Record<string, unknown>): string {
@@ -54,6 +68,15 @@ export function ComparateurOffresAgence({offres, donnees, chargement, peutCreer,
   const [confirme, setConfirme] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
+  const [logos, setLogos] = useState<Record<string, LogoCompagnie>>({});
+  useEffect(() => {
+    let vivant = true;
+    // Les logos sont un plus : sans eux, les initiales de la compagnie s'affichent.
+    apiBackoffice.listerPartenaires()
+      .then(compagnies => { if (vivant) setLogos(Object.fromEntries(compagnies.map(c => [c.id, c]))); })
+      .catch(() => undefined);
+    return () => { vivant = false; };
+  }, []);
   const retenue = triees.find(o => o.id === choix && offreComplete(o));
   const dejaRetenue = offres.find(o => o.selectionnee);
 
@@ -125,12 +148,12 @@ export function ComparateurOffresAgence({offres, donnees, chargement, peutCreer,
               <label className="offre-agence-ligne">
                 <input type="radio" className="sr-only" name="offre-agence" value={offre.id} checked={choisie} disabled={!complete || envoi} onChange={() => choisir(offre)}/>
                 <span className="offre-agence-radio" aria-hidden="true">{choisie && <Check size={13}/>}</span>
+                <LogoAssureur nom={offre.assureur} compagnie={offre.compagnie_id ? logos[offre.compagnie_id] : undefined}/>
                 <span className="offre-agence-compagnie">
                   <strong>{offre.assureur}</strong>
                   <span className="offre-agence-etiquettes">
                     {offre.selectionnee && <span className="etiquette etiquette--retenue">Retenue</span>}
                     {moinsChere?.id === offre.id && <span className="etiquette etiquette--prix">Moins chère</span>}
-                    {offre.recommandee && <span className="etiquette etiquette--conseil">Recommandée</span>}
                     {!complete && <span className="etiquette etiquette--alerte">Calcul à compléter</span>}
                   </span>
                 </span>
