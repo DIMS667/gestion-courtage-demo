@@ -5,6 +5,8 @@ export const personneAgenceVide=():PersonneAgence=>({prenom:"",nom:"",date_naiss
 export type ClientAgence={id:string;nom_complet:string;numero_telephone:string;adresse_email:string;adresse:string;ville:string;nui:string;numero_cni:string;informations:Partial<PersonneAgence>;acces_portail:false;cree_le:string};
 export type ParametresAgence={produits:Record<string,string>;categories:Record<string,string>;carrosseries?:{voiture:string[];moto:string[]};places:Record<string,number[]>;garanties:Record<string,string>;garanties_moto?:Record<string,string>;durees:Record<string,number[]>};
 export type SourceAgence={reference:string;produit:string;libelle_produit:string;donnees:Record<string,unknown>};
+/** Contrat émis que l’on renouvelle : même véhicule, même compagnie, période suivante. */
+export type RenouvellementAgence={contrat_id:string;contrat_reference:string;numero_police:string|null;assureur:string;date_expiration:string};
 export type ContexteAgence={client:ClientAgence;dossiers:SourceAgence[]};
 export function personneDepuisFiche(client:ClientAgence):PersonneAgence{
  const mots=client.nom_complet.trim().split(/\s+/);

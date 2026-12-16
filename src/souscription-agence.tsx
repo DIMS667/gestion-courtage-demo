@@ -6,7 +6,7 @@ import {Button} from "@/components/ui/button";
 import {SaisieAgence} from "./saisie-agence/saisie-agence";
 import {PoliceAgence,ReglementAgence,ReglementVerrouille} from "./reglement-agence/reglement-agence";
 import {apiBackoffice,appelerSaisie,type DetailDemandeClient,type OffreAssuranceBackoffice,type PaiementBackoffice,type ContratAssuranceBackoffice,type SuiviFractionnement} from "./services/api-backoffice";
-import type {ClientAgence} from "./services/agence";
+import type {ClientAgence, RenouvellementAgence} from "./services/agence";
 import "./souscription-agence.css";
 
 export type RenduOffresAgence=(dossier:DetailDemandeClient,onChoix:(offre:OffreAssuranceBackoffice)=>Promise<void>)=>ReactNode;
@@ -17,7 +17,7 @@ const PRECEDENTES:Record<Etape,Etape>={informations:"informations",offre:"inform
 
 const initiales=(nom:string)=>nom.split(/\s+/).filter(Boolean).slice(0,2).map(mot=>mot[0]).join("").toUpperCase()||"FU";
 
-export function SouscriptionAgence({onFermer,onActualiser,clientInitial,referenceSource,dossierInitial,renderOffres}:{onFermer:()=>void;onActualiser:()=>void;clientInitial?:ClientAgence;referenceSource?:string;dossierInitial?:DetailDemandeClient;renderOffres:RenduOffresAgence}) {
+export function SouscriptionAgence({onFermer,onActualiser,clientInitial,referenceSource,renouvellement,dossierInitial,renderOffres}:{onFermer:()=>void;onActualiser:()=>void;clientInitial?:ClientAgence;referenceSource?:string;renouvellement?:RenouvellementAgence;dossierInitial?:DetailDemandeClient;renderOffres:RenduOffresAgence}) {
  const [phase,setPhase]=useState<Etape>(dossierInitial?"offre":"informations");
  const precedente=PRECEDENTES[phase];
  const [dossier,setDossier]=useState<DetailDemandeClient|null>(dossierInitial??null);
@@ -64,6 +64,8 @@ export function SouscriptionAgence({onFermer,onActualiser,clientInitial,referenc
    }).catch(cause=>{if(actif)setErreur(cause instanceof Error?cause.message:"Vérification des règlements impossible.")});return()=>{actif=false};
  },[dossier,offre,version,navigationManuelle,emettrePolice]);
  const nomClient=dossier?.client.nom_complet??clientInitial?.nom_complet??"";
+ const renouvellementDossier=(dossier??dossierInitial)?.saisie_backoffice?.renouvellement as {assureur?:unknown}|undefined;
+ const assureurRenouvellement=renouvellement?.assureur??(typeof renouvellementDossier?.assureur==="string"?renouvellementDossier.assureur:"");
  const fermer=()=>{
    if(occupe.current)return;
    if(phase!=="police"&&!window.confirm("Fermer cette souscription ? Les éléments enregistrés seront conservés, les saisies non enregistrées seront perdues."))return;
@@ -97,7 +99,7 @@ export function SouscriptionAgence({onFermer,onActualiser,clientInitial,referenc
      <div className="agency-wizard-identite">
        <span className="agency-wizard-avatar" aria-hidden="true">{initiales(nomClient)}</span>
        <div className="min-w-0">
-         <p className="agency-wizard-eyebrow">{dossierInitial?"Reprise d’une souscription":clientInitial?"Nouveau contrat · client connu":"Souscription en agence"}</p>
+         <p className="agency-wizard-eyebrow">{assureurRenouvellement?"Renouvellement · même véhicule, même compagnie":dossierInitial?"Reprise d’une souscription":clientInitial?"Nouveau contrat · client connu":"Souscription en agence"}</p>
          <DialogTitle>{nomClient||"Nouvelle souscription"}{dossier&&<span className="agency-wizard-produit"> · {dossier.libelle_produit}</span>}</DialogTitle>
          <DialogDescription className="sr-only">Saisie de la souscription du client présent en agence, de ses informations jusqu’à la police.</DialogDescription>
        </div>
@@ -108,8 +110,8 @@ export function SouscriptionAgence({onFermer,onActualiser,clientInitial,referenc
    <div className="agency-wizard-body" ref={corps} aria-busy={operation}>
      {erreur&&<div role="alert" className="agency-form-error"><p>{erreur}</p><Button variant="outline" disabled={operation} onClick={()=>{setErreur("");setVersion(v=>v+1)}}>Réessayer</Button></div>}
      {phase==="offre"&&<Button className="mb-5" type="button" variant="outline" disabled={operation} onClick={()=>aller(precedente)}><ArrowLeft/>Précédent : {TITRES[precedente].toLocaleLowerCase("fr")}</Button>}
-     <div hidden={phase!=="informations"}><SaisieAgence actif={phase==="informations"} clientInitial={clientInitial} referenceSource={referenceSource} dossierInitial={dossierInitial} revisionCourante={dossier?.modifie_le} lectureSeule={verrouille||!!offre&&!reglementPret} onModifie={signalerModification} onOccupation={setOperation} onEnregistre={enregistrerInformations}/></div>
-     {dossier&&<div hidden={phase!=="offre"}>{verrouille&&<p className="agency-info-note">L’offre est verrouillée. Vous pouvez consulter les propositions.</p>}<fieldset key={dossier.modifie_le} disabled={verrouille||operation} className="agency-form-sections">{renderOffres(dossier,retenir)}</fieldset>{offre&&<Button type="button" className="mt-5" disabled={operation} onClick={()=>aller("paiement")}>Continuer vers le règlement</Button>}</div>}
+     <div hidden={phase!=="informations"}><SaisieAgence actif={phase==="informations"} clientInitial={clientInitial} referenceSource={referenceSource} renouvellement={renouvellement} dossierInitial={dossierInitial} revisionCourante={dossier?.modifie_le} lectureSeule={verrouille||!!offre&&!reglementPret} onModifie={signalerModification} onOccupation={setOperation} onEnregistre={enregistrerInformations}/></div>
+     {dossier&&<div hidden={phase!=="offre"}>{verrouille&&<p className="agency-info-note">L’offre est verrouillée. Vous pouvez consulter les propositions.</p>}{assureurRenouvellement&&<p className="agency-info-note mb-5">Renouvellement : seules les offres de <strong>{assureurRenouvellement}</strong>, la compagnie du contrat renouvelé, sont proposées.</p>}<fieldset key={dossier.modifie_le} disabled={verrouille||operation} className="agency-form-sections">{renderOffres(dossier,retenir)}</fieldset>{offre&&<Button type="button" className="mt-5" disabled={operation} onClick={()=>aller("paiement")}>Continuer vers le règlement</Button>}</div>}
      {offre&&dossier&&<div hidden={phase!=="paiement"}>{!reglementPret?<p role="status">Vérification du règlement…</p>:verrouille?<ReglementVerrouille dossier={dossier} offre={offre} paiement={paiement} onContinuer={()=>aller("police")}/>:<ReglementAgence key={offre.id} dossier={dossier} offre={offre} suivi={suivi} onConfirme={confirmer} onPlusTard={()=>{toast.success("Souscription enregistrée. Le règlement pourra être ajouté depuis le tableau.");onActualiser();onFermer()}} onOccupation={setOperation} onChangerOffre={()=>aller("offre")}/>}</div>}
      {phase==="police"&&dossier&&<PoliceAgence dossier={dossier} offre={offre} paiement={paiement} contrat={contrat} emission={emission} erreurEmission={erreurEmission} onReessayer={()=>void emettrePolice(dossier.reference)} onTerminer={()=>{onActualiser();onFermer()}}/>}
    </div>

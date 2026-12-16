@@ -2,7 +2,9 @@ import {describe, expect, it} from "vitest";
 import {personneAgenceVide, type PersonneAgence} from "../services/agence";
 import type {DetailDemandeClient} from "../services/api-backoffice";
 import {
+  appliquerRenouvellement,
   appliquerReprise,
+  dateEffetRenouvellement,
   changerAssure,
   choisirProduit,
   etapesSaisie,
@@ -213,5 +215,27 @@ describe("véhicule déjà assuré", () => {
     expect(parametres.get("date_effet")).toBe("2099-01-01");
     expect(parametres.get("duree_mois")).toBe("12");
     expect(parametres.get("demande_reference")).toBe("SAG-1");
+  });
+});
+
+describe("renouvellement", () => {
+  const renouvellement = {contrat_id: "c-1", contrat_reference: "CTR-1", numero_police: "POL-1", assureur: "Royal Onyx", date_expiration: "2026-12-31"};
+  it("fait commencer le nouveau contrat le lendemain de l'échéance", () => {
+    expect(dateEffetRenouvellement("2026-12-31", "2026-12-16")).toBe("2027-01-01");
+    expect(dateEffetRenouvellement("2026-02-28", "2026-01-10")).toBe("2026-03-01");
+  });
+  it("commence aujourd'hui si l'ancien contrat est déjà terminé", () => {
+    expect(dateEffetRenouvellement("2026-06-30", "2026-12-16")).toBe("2026-12-16");
+  });
+  it("reprend le dossier et envoie le contrat renouvelé", () => {
+    const ancien = {reference: "SAG-1", produit: "automobile", libelle_produit: "Assurance automobile", donnees: {
+      sous_type_automobile: "voiture", vehicule: {immatriculation: "LT 123 AB", marque: "Toyota"}, couverture: {duree_mois: 12, garanties: ["responsabilite_civile"]},
+    }};
+    const etat = appliquerRenouvellement(voiture(), ancien, renouvellement, "2026-12-16");
+    expect(etat.dateEffet).toBe("2027-01-01");
+    expect(etat.vehicule.immatriculation).toBe("LT 123 AB");
+    expect(etat.source).toBe("SAG-1");
+    expect((construireRequete(etat, contexte) as {contrat_a_renouveler_id: string | null}).contrat_a_renouveler_id).toBe("c-1");
+    expect((construireRequete(voiture(), contexte) as {contrat_a_renouveler_id: string | null}).contrat_a_renouveler_id).toBeNull();
   });
 });

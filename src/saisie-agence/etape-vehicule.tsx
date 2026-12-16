@@ -27,9 +27,11 @@ export function EtapeVehicule({etat, maj, parametres, lectureSeule, onAssureChan
     const pattern = cle === "numero_chassis" ? "[A-Z0-9]{17}"
       : cle === "immatriculation" ? (moto ? "[A-Z]{4} [0-9]{3} [A-Z]{2}" : "[A-Z]{2} [0-9]{3} [A-Z]{2}") : undefined;
     const majuscules = cle === "numero_chassis" || cle === "immatriculation";
+    // Un renouvellement porte sur le même véhicule : ses identifiants ne changent pas.
+    const fige = !!etat.renouvellement && majuscules;
     return <label className="agency-field" htmlFor={id} key={cle}>
       <span>{libelle}{requis && <span aria-hidden="true"> *</span>}</span>
-      <Input id={id} type={type} required={requis} readOnly={lectureSeule}
+      <Input id={id} type={type} required={requis} readOnly={lectureSeule || fige}
         min={type === "number" ? (cle === "charge_utile_kg" ? 0 : 1) : undefined} max={max}
         step={type === "number" ? 1 : undefined} maxLength={cle === "numero_chassis" ? 17 : 100}
         pattern={pattern} title={cle === "immatriculation" ? (moto ? "Format : CEMT 551 EA" : "Format : LT 123 AB") : cle === "numero_chassis" ? "17 lettres ou chiffres" : undefined}

@@ -72,3 +72,9 @@
 .saisie-deja-assure svg { flex: none; margin-top: 2px; color: #b42318; }
 .saisie-deja-assure strong { display: block; color: #b42318; font-size: 14px; }
 .saisie-deja-assure p { margin: 4px 0 10px; font-size: 14px; line-height: 1.5; }
+
+/* Renouvellement : rappel du contrat renouvelé en tête de la saisie. */
+.saisie-renouvellement { display: flex; gap: 12px; margin-bottom: 18px; padding: 14px 16px; border: 1px solid #c9dcef; border-radius: 10px; background: #eef5fc; color: #1d4f80; }
+.saisie-renouvellement svg { flex: none; margin-top: 2px; color: #155fa0; }
+.saisie-renouvellement p { margin: 0; font-size: 14px; line-height: 1.5; }
+.saisie-renouvellement strong { display: block; color: #10294b; }

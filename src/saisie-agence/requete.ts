@@ -89,6 +89,7 @@ export function construireRequete(etat: EtatSaisieAgence, contexte: ContexteRequ
     identifiant_saisie: contexte.identifiantSaisie,
     client_agence_id: contexte.clientAgenceId,
     reference_reprise: etat.source || null,
+    contrat_a_renouveler_id: etat.renouvellement?.contrat_id ?? null,
     produit: etat.produit,
     client: personneVersApi(etat.client, {souscripteur: true, chauffeur: motorise && role === "souscripteur"}, moto),
     assure: autreAssure

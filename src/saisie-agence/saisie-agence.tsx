@@ -1,16 +1,18 @@
 // Saisie d'une souscription en agence : un écran par document remis par le client,
 // un résumé toujours visible, un récapitulatif avant l'enregistrement.
 import {useCallback, useEffect, useRef, useState, type FormEvent} from "react";
-import {ArrowLeft, ArrowRight, Check, History, LoaderCircle} from "lucide-react";
+import {ArrowLeft, ArrowRight, Check, History, LoaderCircle, RefreshCw} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Skeleton} from "@/components/ui/skeleton";
-import {appelerAgence, type ClientAgence, type ContexteAgence, type ParametresAgence} from "../services/agence";
+import {appelerAgence, type ClientAgence, type ContexteAgence, type ParametresAgence, type RenouvellementAgence} from "../services/agence";
+import {dateCouranteCameroun} from "../services/dates";
 import {appelerSaisie, ErreurApi, type DetailDemandeClient} from "../services/api-backoffice";
 import {messageValidationAgence} from "../services/erreurs-validation-api";
 import {dateEcheanceAssurance} from "../services/durees-assurance";
 import type {MiseAJour} from "./champs";
 import {
   TITRES_ETAPES,
+  appliquerRenouvellement,
   appliquerReprise,
   choisirProduit,
   estMoto,
@@ -82,11 +84,13 @@ function resume(etape: EtapeSaisie, etat: EtatSaisieAgence, parametres: Parametr
   }
 }
 
-export function SaisieAgence({actif, clientInitial, referenceSource, dossierInitial, revisionCourante, lectureSeule = false, onEnregistre, onOccupation, onModifie}: {
+export function SaisieAgence({actif, clientInitial, referenceSource, renouvellement, dossierInitial, revisionCourante, lectureSeule = false, onEnregistre, onOccupation, onModifie}: {
   /** La saisie est visible (les autres phases de la souscription la masquent sans la démonter). */
   actif: boolean;
   clientInitial?: ClientAgence;
   referenceSource?: string;
+  /** Contrat émis à renouveler : la saisie reprend son dossier (référence dans referenceSource). */
+  renouvellement?: RenouvellementAgence;
   dossierInitial?: DetailDemandeClient;
   revisionCourante?: string;
   lectureSeule?: boolean;
@@ -149,15 +153,25 @@ export function SaisieAgence({actif, clientInitial, referenceSource, dossierInit
       setContexte(c);
       const reference = referenceSource ?? (c.dossiers.length === 1 ? c.dossiers[0].reference : "");
       const ancien = c.dossiers.find(d => d.reference === reference);
+      if (renouvellement && !ancien) {
+        setErreurChargement("Le dossier du contrat à renouveler est introuvable pour ce client.");
+        return;
+      }
       // Rien n'est encore saisi : la saisie et le brouillon n'apparaissent qu'une fois ce contexte prêt.
       setEtat(courant => {
         const avecFiche = {...courant, client: etatDepuisClient(c.client).client};
+        if (renouvellement && ancien) return appliquerRenouvellement(avecFiche, ancien, renouvellement, dateCouranteCameroun());
         return ancien ? appliquerReprise(avecFiche, ancien) : avecFiche;
       });
+      // Renouvellement : l'assurance et le type de véhicule sont connus, on commence au souscripteur.
+      if (renouvellement) {
+        setValidees(new Set(["assurance", "typeVehicule"]));
+        setEtape("client");
+      }
       setContextePret(true);
     }).catch(cause => { if (vivant) setErreurChargement(cause instanceof Error ? cause.message : String(cause)); });
     return () => { vivant = false; };
-  }, [clientInitial, referenceSource, dossierInitial, version]);
+  }, [clientInitial, referenceSource, renouvellement, dossierInitial, version]);
 
   // Brouillon gardé dans l'onglet tant que la souscription n'est pas enregistrée.
   useEffect(() => {
@@ -217,7 +231,7 @@ export function SaisieAgence({actif, clientInitial, referenceSource, dossierInit
   const choisir = (assurance: string, produit: string) => {
     if (envoi) return;
     const change = assurance !== etat.assurance || produit !== etat.produit;
-    if (lectureSeule && change) return;
+    if ((lectureSeule || etat.renouvellement) && change) return;
     if (change) {
       maj(courant => choisirProduit(courant, assurance, produit));
       setValidees(new Set());
@@ -231,6 +245,7 @@ export function SaisieAgence({actif, clientInitial, referenceSource, dossierInit
   };
 
   const reprendre = (reference: string) => {
+    if (etat.renouvellement) return;
     const ancien = contexte?.dossiers.find(d => d.reference === reference);
     if (ancien) maj(courant => appliquerReprise(courant, ancien));
     else maj(courant => ({...choisirProduit(courant, "", ""), source: ""}));
@@ -329,6 +344,14 @@ export function SaisieAgence({actif, clientInitial, referenceSource, dossierInit
     </nav>
 
     <div className="saisie-contenu">
+      {etat.renouvellement && <div className="saisie-renouvellement" role="note">
+        <RefreshCw size={18} aria-hidden="true"/>
+        <p>
+          <strong>Renouvellement du contrat {etat.renouvellement.numero_police || etat.renouvellement.contrat_reference}</strong>
+          Même véhicule, chez {etat.renouvellement.assureur}. L’ancien contrat couvre jusqu’au {new Date(`${etat.renouvellement.date_expiration}T12:00:00`).toLocaleDateString("fr-FR")} : vérifiez les informations reprises, notamment le permis du conducteur.
+        </p>
+      </div>}
+
       {lectureSeule && <p className="agency-info-note saisie-note-haut">Un paiement ou un contrat est enregistré : ces informations sont consultables et verrouillées.</p>}
 
       {brouillon && pret && !lectureSeule && <div className="saisie-brouillon" role="status">
@@ -352,7 +375,7 @@ export function SaisieAgence({actif, clientInitial, referenceSource, dossierInit
 
       <fieldset className="agency-form-sections" disabled={envoi}>
         {etapeCourante === "assurance" && <EtapeAssurance etat={etat} produits={pret ? parametres.produits : null}
-          lectureSeule={lectureSeule} anciensDossiers={contexte?.dossiers ?? []} onReprendre={reprendre} onChoisir={choisir}/>}
+          lectureSeule={lectureSeule || !!etat.renouvellement} anciensDossiers={etat.renouvellement ? [] : contexte?.dossiers ?? []} onReprendre={reprendre} onChoisir={choisir}/>}
         {proprietes && etapeCourante === "typeVehicule" && <EtapeTypeVehicule etat={etat} categories={proprietes.parametres.categories} lectureSeule={lectureSeule} onChoisir={choisir}/>}
         {etapeCourante !== "assurance" && !proprietes && <div className="grid gap-4" aria-label="Chargement"><Skeleton className="h-10 w-64"/><Skeleton className="h-48 w-full"/><Skeleton className="h-48 w-full"/></div>}
         {proprietes && <fieldset className="agency-form-sections" disabled={lectureSeule}>

@@ -9,6 +9,7 @@ import {
   vehiculeAgenceVide,
   type ClientAgence,
   type PersonneAgence,
+  type RenouvellementAgence,
   type RoleConducteurAgence,
   type SourceAgence,
   type VehiculeAgence,
@@ -53,6 +54,8 @@ export type EtatSaisieAgence = {
   /** "direct", "apporte" ou l'identifiant d'un apporteur enregistré. */
   apporteur: string;
   nomApporteur: string;
+  /** Renseigné quand la saisie renouvelle un contrat déjà émis. */
+  renouvellement: RenouvellementAgence | null;
 };
 
 export type EtapeSaisie = "assurance" | "typeVehicule" | "client" | "vehicule" | "conducteur" | "assure" | "couverture" | "recapitulatif";
@@ -102,6 +105,7 @@ export function etatVide(): EtatSaisieAgence {
     notes: "",
     apporteur: "",
     nomApporteur: "",
+    renouvellement: null,
   };
 }
 
@@ -201,6 +205,18 @@ function lectureGaranties(couverture: Record<string, unknown>, moto: boolean): s
   return moto ? normaliserGarantiesMoto(choix) : [...new Set(["responsabilite_civile", "defense_et_recours", ...choix])];
 }
 
+function lectureRenouvellement(valeur: unknown): RenouvellementAgence | null {
+  const r = objetAgence(valeur);
+  if (typeof r.contrat_id !== "string" || typeof r.date_expiration !== "string") return null;
+  return {
+    contrat_id: r.contrat_id,
+    contrat_reference: String(r.contrat_reference ?? ""),
+    numero_police: typeof r.numero_police === "string" ? r.numero_police : null,
+    assureur: String(r.assureur ?? ""),
+    date_expiration: r.date_expiration,
+  };
+}
+
 const lectureFormuleIpt = (couverture: Record<string, unknown>) =>
   Array.isArray(couverture.garanties) && couverture.garanties.includes("ipt") && typeof couverture.formule_ipt === "string"
     ? couverture.formule_ipt : "";
@@ -234,6 +250,7 @@ export function etatDepuisDossier(dossier: DetailDemandeClient): EtatSaisieAgenc
       ? "direct"
       : String(saisie.apporteur_id ?? (saisie.apporteur_libelle ? "apporte" : "")),
     nomApporteur: String(saisie.apporteur_libelle ?? ""),
+    renouvellement: lectureRenouvellement(saisie.renouvellement),
   };
 }
 
@@ -289,6 +306,22 @@ export function appliquerReprise(etat: EtatSaisieAgence, ancien: SourceAgence): 
     garanties: lectureGaranties(couverture, moto),
     formuleIpt: lectureFormuleIpt(couverture),
     risque: lectureTextes(data.informations_risque),
+  };
+}
+
+/** Lendemain de l’échéance, ou aujourd’hui si l’ancien contrat est déjà terminé. */
+export function dateEffetRenouvellement(dateExpiration: string, aujourdhui: string): string {
+  const [annee, mois, jour] = dateExpiration.split("-").map(Number);
+  const lendemain = new Date(Date.UTC(annee, mois - 1, jour + 1)).toISOString().slice(0, 10);
+  return lendemain > aujourdhui ? lendemain : aujourdhui;
+}
+
+/** Renouvellement : tout est repris de l’ancien contrat, la date d’effet suit son échéance. */
+export function appliquerRenouvellement(etat: EtatSaisieAgence, ancien: SourceAgence, renouvellement: RenouvellementAgence, aujourdhui: string): EtatSaisieAgence {
+  return {
+    ...appliquerReprise(etat, ancien),
+    renouvellement,
+    dateEffet: dateEffetRenouvellement(renouvellement.date_expiration, aujourdhui),
   };
 }
 

@@ -4,11 +4,11 @@ import {toast} from "sonner";
 import {Button} from "@/components/ui/button";
 import {ConsultationAgence} from "./consultation-agence";
 import {apiBackoffice,type ResumeDemandeClient,type DetailDemandeClient,type UtilisateurBackoffice} from "./services/api-backoffice";
-import {appelerAgence,type ClientAgence} from "./services/agence";
+import {appelerAgence,type ClientAgence,type RenouvellementAgence} from "./services/agence";
 import {SouscriptionAgence,type RenduOffresAgence} from "./souscription-agence";
 import {TableSouscriptionsAgence,type LigneAgence} from "./table-souscriptions-agence";
 
-type Creation={client?:ClientAgence;source?:string;dossier?:DetailDemandeClient};
+type Creation={client?:ClientAgence;source?:string;dossier?:DetailDemandeClient;renouvellement?:RenouvellementAgence};
 function clientDossier(c:ResumeDemandeClient["client"]):ClientAgence{return {...c,adresse:"",ville:"",nui:"",numero_cni:"",informations:{},acces_portail:false,cree_le:""}}
 
 export function SouscriptionsAgenceView({version,utilisateur,referenceInitiale,onConsulter,onFermerConsultation,renderOffres}:{version:number;utilisateur:UtilisateurBackoffice;referenceInitiale:string|null;onConsulter:(reference:string)=>void;onFermerConsultation:()=>void;renderOffres:RenduOffresAgence}) {
@@ -86,8 +86,13 @@ export function SouscriptionsAgenceView({version,utilisateur,referenceInitiale,o
       onConsulter={reference => {annulerReprise();onConsulter(reference);}}
       onReprendre={(ligne, reference) => void reprendre(ligne, reference)}
       onNouveauContrat={ligne => ouvrirCreation({client:ligne.client,source:ligne.dossier?.reference})}
+      onRenouveler={ligne => {
+        const {contrat,dossier} = ligne;
+        if (!contrat || !dossier) return;
+        ouvrirCreation({client:ligne.client,source:dossier.reference,renouvellement:{contrat_id:contrat.id,contrat_reference:contrat.reference,numero_police:contrat.numero_police,assureur:contrat.assureur,date_expiration:contrat.date_expiration}});
+      }}
     />
     {referenceInitiale&&!creation&&<ConsultationAgence key={referenceInitiale} reference={referenceInitiale} utilisateur={utilisateur} client={dossier=>lignes.find(ligne=>ligne.client.id===dossier.client.id)?.client??clientDossier(dossier.client)} onFermer={onFermerConsultation} onAutre={client=>ouvrirCreation({client,source:referenceInitiale})} onContinuer={(client,dossier)=>ouvrirCreation({client,dossier})}/>}
-    {creation&&<SouscriptionAgence key={creation.dossier?.reference??creation.client?.id??"nouveau"} clientInitial={creation.client} referenceSource={creation.source} dossierInitial={creation.dossier} onFermer={()=>setCreation(null)} onActualiser={actualiser} renderOffres={renderOffres}/>}
+    {creation&&<SouscriptionAgence key={creation.dossier?.reference??(creation.renouvellement?`renouvellement:${creation.renouvellement.contrat_id}`:creation.client?.id)??"nouveau"} clientInitial={creation.client} referenceSource={creation.source} renouvellement={creation.renouvellement} dossierInitial={creation.dossier} onFermer={()=>setCreation(null)} onActualiser={actualiser} renderOffres={renderOffres}/>}
   </>;
 }

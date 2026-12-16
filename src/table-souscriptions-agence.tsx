@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Ellipsis, Eye, FilePlus2, LoaderCircle, Search } from "lucide-react";
+import { ArrowRight, Ellipsis, Eye, FilePlus2, LoaderCircle, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -34,12 +34,15 @@ type Props = {
   onConsulter: (reference: string) => void;
   onReprendre: (ligne: LigneAgence, reference: string) => void;
   onNouveauContrat: (ligne: LigneAgence) => void;
+  onRenouveler: (ligne: LigneAgence) => void;
 };
 
 function ActionsLigne({
-  ligne, utilisateurId, repriseEnCours, onConsulter, onReprendre, onNouveauContrat,
-}: Pick<Props, "utilisateurId" | "repriseEnCours" | "onConsulter" | "onReprendre" | "onNouveauContrat"> & {
+  ligne, utilisateurId, repriseEnCours, onConsulter, onReprendre, onNouveauContrat, onRenouveler, aRenouveler,
+}: Pick<Props, "utilisateurId" | "repriseEnCours" | "onConsulter" | "onReprendre" | "onNouveauContrat" | "onRenouveler"> & {
   ligne: LigneAgence;
+  /** Le contrat arrive à échéance ou est terminé : « Renouveler » devient l'action principale. */
+  aRenouveler: boolean;
 }) {
   const choixMenu = useRef(false);
   const { client, dossier, contrat } = ligne;
@@ -57,11 +60,14 @@ function ActionsLigne({
   }
 
   const consulter = () => onConsulter(dossier.reference);
+  const renouvelable = contrat?.produit === "automobile" && (contrat.statut === "actif" || contrat.statut === "expire");
+  const renouveler = () => onRenouveler(ligne);
   const estResponsable = dossier.responsable?.id === utilisateurId;
   const reprendre = estResponsable && !contrat && !["police_disponible", "finalisee"].includes(dossier.statut);
   const preparer = estResponsable && contrat?.statut === "en_preparation";
-  const action = preparer ? "Établir la police" : reprendre ? "Reprendre" : "Consulter";
-  const libelle = preparer ? "Établir la police" : reprendre ? "Reprendre la souscription" : "Consulter le dossier";
+  const principaleRenouveler = renouvelable && aRenouveler && !preparer && !reprendre;
+  const action = preparer ? "Établir la police" : reprendre ? "Reprendre" : principaleRenouveler ? "Renouveler" : "Consulter";
+  const libelle = preparer ? "Établir la police" : reprendre ? "Reprendre la souscription" : principaleRenouveler ? "Renouveler le contrat" : "Consulter le dossier";
   const attente = (reprendre || preparer) && repriseEnCours === dossier.reference;
   const choisir = (callback: () => void) => {
     choixMenu.current = true;
@@ -79,7 +85,7 @@ function ActionsLigne({
         aria-busy={attente}
         aria-label={`${libelle} ${dossier.reference}`}
         onClick={
-          preparer || reprendre ? () => onReprendre(ligne, dossier.reference) : consulter
+          preparer || reprendre ? () => onReprendre(ligne, dossier.reference) : principaleRenouveler ? renouveler : consulter
         }
       >
         {action}
@@ -98,8 +104,11 @@ function ActionsLigne({
             event.preventDefault();
           }
         }}>
-          {(reprendre || preparer) && (
+          {(reprendre || preparer || principaleRenouveler) && (
             <DropdownMenuItem onSelect={() => choisir(consulter)}><Eye aria-hidden="true" />Consulter le dossier</DropdownMenuItem>
+          )}
+          {renouvelable && !principaleRenouveler && (
+            <DropdownMenuItem onSelect={() => choisir(renouveler)}><RefreshCw aria-hidden="true" />Renouveler le contrat</DropdownMenuItem>
           )}
           <DropdownMenuItem onSelect={() => choisir(nouveau)}><FilePlus2 aria-hidden="true" />Nouveau contrat</DropdownMenuItem>
         </DropdownMenuContent>
@@ -215,6 +224,8 @@ export function TableSouscriptionsAgence(props: Props) {
                         onConsulter={props.onConsulter}
                         onReprendre={props.onReprendre}
                         onNouveauContrat={props.onNouveauContrat}
+                        onRenouveler={props.onRenouveler}
+                        aRenouveler={etat.libelle === "Expire bientôt" || etat.libelle === "Terminé"}
                       />
                     </TableCell>
                   </TableRow>
