@@ -5,7 +5,7 @@ import {Dialog,DialogContent,DialogDescription,DialogHeader,DialogTitle} from "@
 import {Button} from "@/components/ui/button";
 import {SaisieAgence} from "./saisie-agence/saisie-agence";
 import {PoliceAgence,ReglementAgence,ReglementVerrouille} from "./reglement-agence/reglement-agence";
-import {apiBackoffice,appelerSaisie,televerserDocumentSaisie,type DetailDemandeClient,type OffreAssuranceBackoffice,type PaiementBackoffice,type ContratAssuranceBackoffice,type SuiviFractionnement} from "./services/api-backoffice";
+import {apiBackoffice,appelerSaisie,type DetailDemandeClient,type OffreAssuranceBackoffice,type PaiementBackoffice,type ContratAssuranceBackoffice,type SuiviFractionnement} from "./services/api-backoffice";
 import type {ClientAgence} from "./services/agence";
 import "./souscription-agence.css";
 
@@ -26,8 +26,10 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
  const [suivi,setSuivi]=useState<SuiviFractionnement|null>(null);
  const [paiement,setPaiement]=useState<PaiementBackoffice|null>(null);
  const [contrat,setContrat]=useState<ContratAssuranceBackoffice|null>(null);
- const [justificatif,setJustificatif]=useState<File|null>(null);
- const [justificatifDepose,setJustificatifDepose]=useState(false);
+ const [emission,setEmission]=useState(false);
+ const [erreurEmission,setErreurEmission]=useState("");
+ const emissionDemandee=useRef<string|null>(null);
+ const actualiser=useRef(onActualiser);
  const [operation,setOperation]=useState(false);
  const [erreur,setErreur]=useState("");
  const [version,setVersion]=useState(0);
@@ -37,7 +39,14 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
  const signalerModification=useCallback((valeur:boolean)=>setBrouillonModifie(valeur),[]);
  const occupe=useRef(false);
  const corps=useRef<HTMLDivElement>(null);
- useEffect(()=>{occupe.current=operation},[operation]);
+ useEffect(()=>{occupe.current=operation||emission},[operation,emission]);
+ useEffect(()=>{actualiser.current=onActualiser});
+ const emettrePolice=useCallback(async(referenceDossier:string)=>{
+   emissionDemandee.current=referenceDossier;setEmission(true);setErreurEmission("");
+   try{setContrat(await apiBackoffice.emettrePoliceAgence(referenceDossier));actualiser.current()}
+   catch(cause){setErreurEmission(cause instanceof Error?cause.message:"La police n’a pas pu être établie.")}
+   finally{setEmission(false)}
+ },[]);
  useEffect(()=>{corps.current?.scrollTo({top:0})},[phase]);
  useEffect(()=>{
    if(!reference)return;let actif=true;
@@ -51,12 +60,12 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
      if(!actif)return;if(echeancier&&echeancier.offre_id!==offre.id)throw new Error("L’offre retenue a changé. Rouvrez la souscription.");setSuivi(echeancier);
      const confirme=paiements.find(p=>p.demande_reference===dossier.reference&&p.offre_id===offre.id&&p.statut==="reussi");
      const existant=contrats.find(c=>c.demande_reference===dossier.reference);setContrat(existant??null);setPaiement(confirme??null);if((confirme||existant)&&!navigationManuelle)setPhase("police");setReglementPret(true);
+     if(confirme&&existant?.statut!=="actif"&&emissionDemandee.current!==dossier.reference)void emettrePolice(dossier.reference);
    }).catch(cause=>{if(actif)setErreur(cause instanceof Error?cause.message:"Vérification des règlements impossible.")});return()=>{actif=false};
- },[dossier,offre,version,navigationManuelle]);
+ },[dossier,offre,version,navigationManuelle,emettrePolice]);
  const nomClient=dossier?.client.nom_complet??clientInitial?.nom_complet??"";
  const fermer=()=>{
    if(occupe.current)return;
-   if(paiement&&justificatif&&!justificatifDepose){setErreur("Joignez le justificatif avec « Terminer » avant de fermer.");return}
    if(phase!=="police"&&!window.confirm("Fermer cette souscription ? Les éléments enregistrés seront conservés, les saisies non enregistrées seront perdues."))return;
    onActualiser();onFermer();
  };
@@ -67,7 +76,7 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
    if(brouillonModifie)return false;
    return etape==="offre"?!!dossier:etape==="paiement"?!!offre:verrouille;
  };
- const estComplete=(etape:Etape)=>etape==="informations"?!!dossier&&!brouillonModifie:etape==="offre"?!!offre&&!brouillonModifie:etape==="paiement"?verrouille:contrat?.police_disponible;
+ const estComplete=(etape:Etape)=>etape==="informations"?!!dossier&&!brouillonModifie:etape==="offre"?!!offre&&!brouillonModifie:etape==="paiement"?verrouille:contrat?.statut==="actif";
  const aller=(etape:Etape)=>{if(!peutAller(etape))return;setNavigationManuelle(true);setErreur("");setPhase(etape)};
  const enregistrerInformations=(detail:DetailDemandeClient,modifie:boolean)=>{
    if(modifie){setOffre(null);setPaiement(null);setContrat(null);setReglementPret(false);setDossier(detail);setReference(detail.reference);setVersion(v=>v+1);onActualiser()}
@@ -82,9 +91,8 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
      setDossier(await apiBackoffice.obtenirDemande(dossier.reference));
    }finally{setOperation(false)}
  };
- const deposerJustificatif=async()=>{if(!dossier||!justificatif||justificatifDepose)return;await televerserDocumentSaisie(dossier.reference,"reglement_justificatif",justificatif);setJustificatifDepose(true)};
- const confirmer=async(reglement:PaiementBackoffice)=>{setPaiement(reglement);setPhase("police");onActualiser();if(justificatif){setOperation(true);try{await deposerJustificatif()}catch(cause){setErreur(`Le paiement est enregistré. Le justificatif n’a pas pu être joint : ${String(cause)}`)}finally{setOperation(false)}}};
- const preparerPolice=async()=>{if(!dossier||operation)return;setOperation(true);setErreur("");try{await deposerJustificatif();const resultat=contrat??await apiBackoffice.preparerContrat(dossier.reference);setContrat(resultat);onActualiser();onPreparerPolice(resultat)}catch(cause){setErreur(cause instanceof Error?cause.message:"La préparation de la police a échoué.")}finally{setOperation(false)}};
+ const confirmer=(reglement:PaiementBackoffice)=>{setPaiement(reglement);setNavigationManuelle(true);setPhase("police");onActualiser();if(dossier)void emettrePolice(dossier.reference)};
+ const preparationManuelle=async()=>{if(!dossier||operation)return;setOperation(true);setErreur("");try{const resultat=contrat??await apiBackoffice.preparerContrat(dossier.reference);setContrat(resultat);onActualiser();onPreparerPolice(resultat)}catch(cause){setErreur(cause instanceof Error?cause.message:"La préparation de la police a échoué.")}finally{setOperation(false)}};
  return <Dialog open onOpenChange={ouvert=>{if(!ouvert)fermer()}}><DialogContent className="agency-wizard-dialog" showCloseButton={false} onInteractOutside={event=>event.preventDefault()} onEscapeKeyDown={event=>{if(occupe.current)event.preventDefault()}}>
    <DialogHeader className="agency-wizard-header">
      <div className="agency-wizard-identite">
@@ -103,8 +111,8 @@ export function SouscriptionAgence({onFermer,onActualiser,onPreparerPolice,clien
      {phase==="offre"&&<Button className="mb-5" type="button" variant="outline" disabled={operation} onClick={()=>aller(precedente)}><ArrowLeft/>Précédent : {TITRES[precedente].toLocaleLowerCase("fr")}</Button>}
      <div hidden={phase!=="informations"}><SaisieAgence actif={phase==="informations"} clientInitial={clientInitial} referenceSource={referenceSource} dossierInitial={dossierInitial} revisionCourante={dossier?.modifie_le} lectureSeule={verrouille||!!offre&&!reglementPret} onModifie={signalerModification} onOccupation={setOperation} onEnregistre={enregistrerInformations}/></div>
      {dossier&&<div hidden={phase!=="offre"}>{verrouille&&<p className="agency-info-note">L’offre est verrouillée. Vous pouvez consulter les propositions.</p>}<fieldset key={dossier.modifie_le} disabled={verrouille||operation} className="agency-form-sections">{renderOffres(dossier,retenir)}</fieldset>{offre&&<Button type="button" className="mt-5" disabled={operation} onClick={()=>aller("paiement")}>Continuer vers le règlement</Button>}</div>}
-     {offre&&dossier&&<div hidden={phase!=="paiement"}>{!reglementPret?<p role="status">Vérification du règlement…</p>:verrouille?<ReglementVerrouille dossier={dossier} offre={offre} paiement={paiement} onContinuer={()=>aller("police")}/>:<ReglementAgence key={offre.id} dossier={dossier} offre={offre} suivi={suivi} justificatif={justificatif} onJustificatif={fichier=>{setJustificatif(fichier);setJustificatifDepose(false)}} onConfirme={confirmer} onPlusTard={()=>{toast.success("Souscription enregistrée. Le règlement pourra être ajouté depuis le tableau.");onActualiser();onFermer()}} onOccupation={setOperation} onChangerOffre={()=>aller("offre")}/>}</div>}
-     {phase==="police"&&dossier&&<PoliceAgence dossier={dossier} offre={offre} paiement={paiement} contrat={contrat} justificatif={justificatif} justificatifDepose={justificatifDepose} operation={operation} onJustificatif={fichier=>{setJustificatif(fichier);setErreur("")}} onTerminer={async()=>{setOperation(true);try{await deposerJustificatif();onActualiser();onFermer()}catch(cause){setErreur(String(cause))}finally{setOperation(false)}}} onPreparer={()=>void preparerPolice()}/>}
+     {offre&&dossier&&<div hidden={phase!=="paiement"}>{!reglementPret?<p role="status">Vérification du règlement…</p>:verrouille?<ReglementVerrouille dossier={dossier} offre={offre} paiement={paiement} onContinuer={()=>aller("police")}/>:<ReglementAgence key={offre.id} dossier={dossier} offre={offre} suivi={suivi} onConfirme={confirmer} onPlusTard={()=>{toast.success("Souscription enregistrée. Le règlement pourra être ajouté depuis le tableau.");onActualiser();onFermer()}} onOccupation={setOperation} onChangerOffre={()=>aller("offre")}/>}</div>}
+     {phase==="police"&&dossier&&<PoliceAgence dossier={dossier} offre={offre} paiement={paiement} contrat={contrat} emission={emission} erreurEmission={erreurEmission} onReessayer={()=>void emettrePolice(dossier.reference)} onPreparationManuelle={()=>void preparationManuelle()} onTerminer={()=>{onActualiser();onFermer()}}/>}
    </div>
  </DialogContent></Dialog>;
 }

@@ -1102,9 +1102,17 @@ export const apiBackoffice = {
     );
   },
 
-  obtenirLienPoliceContrat(contratId: string) {
+  obtenirLienPoliceContrat(contratId: string, telechargement = false) {
     return appeler<LienConsultationDocument>(
-      `/backoffice/souscriptions/contrats/${encodeURIComponent(contratId)}/police/consultation`,
+      `/backoffice/souscriptions/contrats/${encodeURIComponent(contratId)}/police/consultation${telechargement ? "?telechargement=true" : ""}`,
+    );
+  },
+
+  /** Souscription en agence : produit, conserve et active la police dès le paiement enregistré. */
+  emettrePoliceAgence(referenceDemande: string) {
+    return appeler<ContratAssuranceBackoffice>(
+      "/backoffice/souscriptions/contrats/agence/emission",
+      { method: "POST", body: JSON.stringify({ demande_reference: referenceDemande }) },
     );
   },
 

@@ -1,6 +1,6 @@
 // Écrans « Règlement » et « Police » de la souscription en agence (maquette validée le 16/12/2026).
-import {useRef, useState, type FormEvent, type ReactNode} from "react";
-import {ArrowRight, Check, FileText, LoaderCircle, Paperclip} from "lucide-react";
+import {useEffect, useRef, useState, type FormEvent, type ReactNode} from "react";
+import {ArrowRight, Check, Download, ExternalLink, FileText, LoaderCircle, RotateCcw} from "lucide-react";
 import {toast} from "sonner";
 import {Button} from "@/components/ui/button";
 import {apiBackoffice, type ContratAssuranceBackoffice, type DetailDemandeClient, type OffreAssuranceBackoffice, type PaiementBackoffice, type SuiviFractionnement} from "../services/api-backoffice";
@@ -58,24 +58,11 @@ export function RecapOffreAgence({dossier, offre, onChangerOffre}: {dossier: Det
   </aside>;
 }
 
-function ChoixJustificatif({fichier, disabled, onChange}: {fichier: File | null; disabled?: boolean; onChange: (fichier: File | null) => void}) {
-  return <div className="reglement-justificatif">
-    <label className="agency-field" htmlFor="reglement-justificatif">
-      <span>Justificatif de paiement <small>(facultatif : reçu, capture, bordereau)</small></span>
-      <input id="reglement-justificatif" type="file" accept="application/pdf,image/jpeg,image/png" disabled={disabled} onChange={e => onChange(e.target.files?.[0] ?? null)}/>
-    </label>
-    {fichier && <p className="reglement-fichier"><Paperclip size={15} aria-hidden="true"/>{fichier.name}
-      <button type="button" className="reglement-lien" disabled={disabled} onClick={() => onChange(null)}>Retirer</button></p>}
-  </div>;
-}
-
 /** Saisie du règlement reçu du client présent en agence. */
-export function ReglementAgence({dossier, offre, suivi: suiviRecu, justificatif, onJustificatif, onConfirme, onPlusTard, onOccupation, onChangerOffre}: {
+export function ReglementAgence({dossier, offre, suivi: suiviRecu, onConfirme, onPlusTard, onOccupation, onChangerOffre}: {
   dossier: DetailDemandeClient;
   offre: OffreAssuranceBackoffice;
   suivi: SuiviFractionnement | null;
-  justificatif: File | null;
-  onJustificatif: (fichier: File | null) => void;
   onConfirme: (paiement: PaiementBackoffice) => void | Promise<void>;
   onPlusTard: () => void;
   onOccupation: (occupe: boolean) => void;
@@ -127,7 +114,7 @@ export function ReglementAgence({dossier, offre, suivi: suiviRecu, justificatif,
       <div className="reglement-principal">
         <div className="agency-step-heading">
           <h2 tabIndex={-1}>Encaisser le règlement</h2>
-          <p>Enregistrez le paiement reçu du client. La police pourra être préparée juste après.</p>
+          <p>Enregistrez le paiement reçu du client. La police est établie automatiquement juste après.</p>
         </div>
 
         <div className="reglement-montant">
@@ -174,8 +161,6 @@ export function ReglementAgence({dossier, offre, suivi: suiviRecu, justificatif,
           </label>
         </div>
 
-        <ChoixJustificatif fichier={justificatif} disabled={envoi} onChange={onJustificatif}/>
-
         {tentative && probleme && formulaire.mode && <p role="status" className="reglement-erreur-champ">{probleme}</p>}
         {erreur && <p role="alert" className="agency-form-error">{erreur}</p>}
       </div>
@@ -217,48 +202,94 @@ function ResumePaiement({paiement}: {paiement: PaiementBackoffice}) {
   </dl>;
 }
 
-/** Dernière étape : le paiement est fait, on prépare la police. */
-export function PoliceAgence({dossier, offre, paiement, contrat, justificatif, justificatifDepose, operation, onJustificatif, onTerminer, onPreparer}: {
+/** Aperçu de la police émise : on la voit avant de la télécharger. */
+function ApercuPolice({contrat}: {contrat: ContratAssuranceBackoffice}) {
+  const [lien, setLien] = useState<{contratId: string; url: string} | null>(null);
+  const [erreur, setErreur] = useState("");
+  const [version, setVersion] = useState(0);
+  const [telechargement, setTelechargement] = useState(false);
+  useEffect(() => {
+    let actif = true;
+    apiBackoffice.obtenirLienPoliceContrat(contrat.id)
+      .then(resultat => { if (actif) setLien({contratId: contrat.id, url: resultat.url}); })
+      .catch(cause => { if (actif) setErreur(cause instanceof Error ? cause.message : "La police n’a pas pu être affichée."); });
+    return () => { actif = false; };
+  }, [contrat.id, version]);
+  const url = lien?.contratId === contrat.id ? lien.url : null;
+  const telecharger = async () => {
+    setTelechargement(true);
+    try {
+      const resultat = await apiBackoffice.obtenirLienPoliceContrat(contrat.id, true);
+      window.location.assign(resultat.url);
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Le téléchargement a échoué.");
+    } finally {
+      setTelechargement(false);
+    }
+  };
+  return <section className="police-apercu" aria-labelledby="police-apercu-titre">
+    <header className="police-apercu-entete">
+      <div>
+        <h3 id="police-apercu-titre">Police n° {contrat.numero_police ?? contrat.reference}</h3>
+        <p>Vérifiez la police ci-dessous avant de la télécharger et de la remettre au client.</p>
+      </div>
+      <div className="police-apercu-actions">
+        {url && <Button asChild variant="outline"><a href={url} target="_blank" rel="noreferrer"><ExternalLink/>Ouvrir pour imprimer</a></Button>}
+        <Button type="button" disabled={!url || telechargement} onClick={() => void telecharger()}>
+          {telechargement ? <LoaderCircle className="animate-spin"/> : <Download/>}Télécharger
+        </Button>
+      </div>
+    </header>
+    {url
+      ? <iframe className="police-apercu-document" src={url} title={`Police ${contrat.numero_police ?? contrat.reference}`}/>
+      : erreur
+        ? <div className="police-apercu-attente" role="alert"><p>{erreur}</p><Button type="button" variant="outline" onClick={() => { setErreur(""); setVersion(v => v + 1); }}><RotateCcw/>Réessayer</Button></div>
+        : <div className="police-apercu-attente" role="status"><LoaderCircle className="animate-spin"/><p>Chargement de la police…</p></div>}
+  </section>;
+}
+
+/** Dernière étape : la police est émise automatiquement après le paiement. */
+export function PoliceAgence({dossier, offre, paiement, contrat, emission, erreurEmission, onReessayer, onPreparationManuelle, onTerminer}: {
   dossier: DetailDemandeClient;
   offre: OffreAssuranceBackoffice | null;
   paiement: PaiementBackoffice | null;
   contrat: ContratAssuranceBackoffice | null;
-  justificatif: File | null;
-  justificatifDepose: boolean;
-  operation: boolean;
-  onJustificatif: (fichier: File | null) => void;
+  emission: boolean;
+  erreurEmission: string;
+  onReessayer: () => void;
+  onPreparationManuelle: () => void;
   onTerminer: () => void;
-  onPreparer: () => void;
 }) {
-  const prete = Boolean(contrat?.police_disponible);
-  const action = prete ? "Ouvrir la police" : contrat ? "Continuer la préparation de la police" : "Préparer la police";
+  const active = contrat?.statut === "actif" && contrat.police_disponible;
+  const enAttenteDuSolde = !emission && !erreurEmission && contrat?.statut === "en_preparation" && Boolean(contrat.informations_police?.paiement_fractionne);
   return <div className="reglement-agence">
     <div className="police-bandeau" role="status">
       <span className="police-bandeau-icone" aria-hidden="true"><Check size={22}/></span>
       <div>
-        <h2 tabIndex={-1}>{paiement ? "Paiement enregistré" : "Contrat en préparation"}</h2>
+        <h2 tabIndex={-1}>{active ? "Police émise" : paiement ? "Paiement enregistré" : "Contrat en préparation"}</h2>
         <p>{paiement
           ? `${fcfa(paiement.montant_xaf)} · ${LIBELLES_MODES[paiement.mode_paiement] ?? "règlement"}${paiement.reference_transaction ? ` · ${paiement.reference_transaction}` : ""}${dateCourte(paiement.date_paiement) ? ` · le ${dateCourte(paiement.date_paiement)}` : ""}`
           : "Le contrat de ce client est déjà lancé."}</p>
       </div>
     </div>
 
-    <section className="police-document">
-      <span className="police-document-icone" aria-hidden="true"><FileText size={26}/></span>
-      <div>
-        <h3>{prete ? `Police${contrat?.numero_police ? ` n° ${contrat.numero_police}` : ""} disponible` : "Prochaine étape : la police"}</h3>
-        <p>{prete
-          ? "Ouvrez-la pour la vérifier, l’imprimer et la remettre au client."
-          : `La police sera établie à partir de l’offre ${offre ? offre.assureur : "retenue"}. Vous pourrez la vérifier avant de la remettre au client.`}</p>
-      </div>
-      <Button type="button" disabled={operation} onClick={onPreparer}>{operation ? <LoaderCircle className="animate-spin"/> : <FileText/>}{action}</Button>
-    </section>
-
-    {justificatif && !justificatifDepose && <section className="reglement-bloc">
-      <h3>Justificatif à joindre</h3>
-      <p className="reglement-aide">Il sera joint au dossier quand vous terminerez ou préparerez la police.</p>
-      <ChoixJustificatif fichier={justificatif} disabled={operation} onChange={onJustificatif}/>
-    </section>}
+    {active && contrat
+      ? <ApercuPolice contrat={contrat}/>
+      : <section className="police-document" aria-busy={emission}>
+        <span className="police-document-icone" aria-hidden="true">{emission ? <LoaderCircle className="animate-spin" size={26}/> : <FileText size={26}/>}</span>
+        <div>
+          <h3>{emission ? "Établissement de la police…" : enAttenteDuSolde ? "Police en attente du solde" : erreurEmission ? "La police n’a pas pu être établie" : "Police à établir"}</h3>
+          <p>{emission
+            ? `La police est établie à partir des informations saisies et de l’offre ${offre ? offre.assureur : "retenue"}. Cela prend quelques secondes.`
+            : enAttenteDuSolde
+              ? "Le client règle en plusieurs fois : la police annuelle sera établie automatiquement quand l’année sera entièrement réglée."
+              : erreurEmission || "La police sera établie à partir des informations déjà saisies."}</p>
+        </div>
+        {!emission && !enAttenteDuSolde && <div className="police-document-actions">
+          <Button type="button" onClick={onReessayer}><RotateCcw/>{erreurEmission ? "Réessayer" : "Établir la police"}</Button>
+          {erreurEmission && <button type="button" className="reglement-lien" onClick={onPreparationManuelle}>Préparer la police manuellement</button>}
+        </div>}
+      </section>}
 
     <dl className="reglement-infos">
       <div><dt>Souscripteur</dt><dd>{dossier.client.nom_complet}</dd></div>
@@ -269,7 +300,7 @@ export function PoliceAgence({dossier, offre, paiement, contrat, justificatif, j
 
     <div className="reglement-barre">
       <span/>
-      <Button type="button" variant="outline" disabled={operation} onClick={onTerminer}>Terminer et fermer</Button>
+      <Button type="button" variant={active ? "default" : "outline"} disabled={emission} onClick={onTerminer}>Terminer et fermer</Button>
     </div>
   </div>;
 }

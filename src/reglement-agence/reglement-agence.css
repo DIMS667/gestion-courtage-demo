@@ -25,10 +25,6 @@
 .reglement-champs input[aria-invalid=true] { border-color: var(--fu-rouge, #b42318) !important; }
 .reglement-erreur-champ { margin: 8px 0 0; color: var(--fu-rouge, #b42318); font-size: 13px; }
 
-.reglement-justificatif { display: grid; gap: 8px; }
-.reglement-justificatif input[type=file] { font-size: 13px; }
-.reglement-justificatif small { color: var(--fu-texte-3, #5b6b80); font-weight: 400; }
-.reglement-fichier { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--fu-texte, #33415c); font-size: 13px; }
 .reglement-lien { color: var(--fu-bleu, #155fa0); font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .reglement-lien:disabled { opacity: .5; cursor: default; }
 
@@ -58,6 +54,15 @@
 .police-document h3 { margin: 0; font-size: 18px; font-weight: 600; }
 .police-document p { margin: 4px 0 0; color: var(--fu-texte-2, #4a5a70); font-size: 14px; line-height: 1.5; }
 .police-document-icone { display: grid; place-items: center; flex-shrink: 0; width: 56px; height: 68px; border-radius: 8px; background: #eaf2fb; color: var(--fu-bleu, #155fa0); }
+
+.police-document-actions { display: grid; justify-items: end; gap: 10px; }
+.police-apercu { display: grid; gap: 16px; }
+.police-apercu-entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.police-apercu-entete h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.police-apercu-entete p { margin: 4px 0 0; color: var(--fu-texte-2, #4a5a70); font-size: 14px; }
+.police-apercu-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.police-apercu-document { display: block; width: 100%; height: min(78vh, 980px); border: 1px solid var(--fu-bord, #e3e8ef); border-radius: 12px; background: var(--fu-fond, #f6f8fb); }
+.police-apercu-attente { display: grid; place-items: center; gap: 12px; min-height: 280px; border: 1px dashed var(--fu-bord-champ, #cfd8e3); border-radius: 12px; color: var(--fu-texte-2, #4a5a70); font-size: 14px; text-align: center; }
 
 /* Barre d'actions, toujours visible en bas */
 .reglement-barre { position: sticky; bottom: calc(-1 * var(--fu-pad-y, 24px)); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 calc(-1 * var(--fu-pad-x, 24px)) calc(-1 * var(--fu-pad-y, 24px)); padding: 16px var(--fu-pad-x, 24px) var(--fu-pad-y, 24px); border-top: 1px solid var(--fu-bord, #e3e8ef); background: white; }
