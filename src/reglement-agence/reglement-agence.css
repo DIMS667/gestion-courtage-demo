@@ -1,0 +1,68 @@
+/* Règlement et police en agence (maquette validée le 16/12/2026) */
+.reglement-agence { display: grid; gap: 24px; min-width: 0; color: var(--fu-marine, #10294b); }
+.reglement-colonnes { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px; }
+.reglement-principal { display: grid; flex: 999 1 520px; gap: 24px; min-width: 0; }
+
+.reglement-montant { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; padding: 20px 24px; border-radius: 14px; background: var(--fu-marine, #10294b); color: white; }
+.reglement-montant span { color: #c9d6e6; font-size: 14px; }
+.reglement-montant strong { font-size: 32px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+
+.reglement-bloc { display: grid; gap: 12px; min-width: 0; }
+.reglement-bloc > h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.reglement-aide { margin: -6px 0 0; color: var(--fu-texte-3, #5b6b80); font-size: 13px; line-height: 1.5; }
+
+.reglement-modes { min-width: 0; margin: 0; padding: 0; border: 0; }
+.reglement-modes > legend { margin-bottom: 12px; font-size: 16px; font-weight: 600; }
+.reglement-modes > legend > span { color: var(--fu-rouge, #b42318); }
+.reglement-modes-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.reglement-mode { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border: 1px solid var(--fu-bord-champ, #cfd8e3); border-radius: 10px; background: white; font-size: 14px; font-weight: 500; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.reglement-mode:hover { border-color: #9fb8d2; }
+.reglement-mode.est-choisi { border: 1.5px solid var(--fu-bleu, #155fa0); background: var(--fu-bleu-pale, #f3f8fd); font-weight: 600; }
+.reglement-mode:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+.reglement-mode-puce { display: grid; place-items: center; flex-shrink: 0; width: 18px; height: 18px; box-sizing: border-box; border: 1.5px solid #94a3b8; border-radius: 50%; }
+.est-choisi .reglement-mode-puce { border-color: var(--fu-bleu, #155fa0); background: var(--fu-bleu, #155fa0); box-shadow: inset 0 0 0 4px var(--fu-bleu, #155fa0), inset 0 0 0 9px white; }
+.reglement-champs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.reglement-champs input[aria-invalid=true] { border-color: var(--fu-rouge, #b42318) !important; }
+.reglement-erreur-champ { margin: 8px 0 0; color: var(--fu-rouge, #b42318); font-size: 13px; }
+
+.reglement-justificatif { display: grid; gap: 8px; }
+.reglement-justificatif input[type=file] { font-size: 13px; }
+.reglement-justificatif small { color: var(--fu-texte-3, #5b6b80); font-weight: 400; }
+.reglement-fichier { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--fu-texte, #33415c); font-size: 13px; }
+.reglement-lien { color: var(--fu-bleu, #155fa0); font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.reglement-lien:disabled { opacity: .5; cursor: default; }
+
+/* Rappel de l'offre retenue */
+.reglement-recap { flex: 1 1 300px; box-sizing: border-box; padding: 24px; border: 1px solid var(--fu-bord, #e3e8ef); border-radius: 14px; background: var(--fu-fond, #f6f8fb); }
+.reglement-surtitre { margin: 0; color: var(--fu-texte-3, #5b6b80); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.reglement-recap-compagnie { display: block; margin-top: 10px; font-size: 17px; font-weight: 600; }
+.reglement-recap dl { margin: 14px 0 0; }
+.reglement-ligne { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--fu-bord, #e3e8ef); font-size: 14px; }
+.reglement-ligne dt { flex-shrink: 0; color: var(--fu-texte-3, #5b6b80); }
+.reglement-ligne dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.reglement-recap .reglement-lien { margin-top: 14px; }
+
+/* Résumés chiffrés */
+.reglement-infos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0; }
+.reglement-infos > div { padding: 16px 18px; border: 1px solid var(--fu-bord, #e3e8ef); border-radius: 12px; }
+.reglement-infos dt { color: var(--fu-texte-3, #5b6b80); font-size: 12px; }
+.reglement-infos dd { margin: 4px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+
+/* Police */
+.police-bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 20px 24px; border-radius: 14px; background: #e9f6f0; }
+.police-bandeau-icone { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: var(--fu-vert, #11815d); color: white; }
+.police-bandeau h2 { margin: 0; color: #0b4f38; font-size: 22px; font-weight: 600; outline: none; }
+.police-bandeau p { margin: 4px 0 0; color: #1f5f46; font-size: 14px; }
+.police-document { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 24px; border: 1px solid var(--fu-bord, #e3e8ef); border-radius: 14px; }
+.police-document > div { flex: 1 1 280px; }
+.police-document h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.police-document p { margin: 4px 0 0; color: var(--fu-texte-2, #4a5a70); font-size: 14px; line-height: 1.5; }
+.police-document-icone { display: grid; place-items: center; flex-shrink: 0; width: 56px; height: 68px; border-radius: 8px; background: #eaf2fb; color: var(--fu-bleu, #155fa0); }
+
+/* Barre d'actions, toujours visible en bas */
+.reglement-barre { position: sticky; bottom: calc(-1 * var(--fu-pad-y, 24px)); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 calc(-1 * var(--fu-pad-x, 24px)) calc(-1 * var(--fu-pad-y, 24px)); padding: 16px var(--fu-pad-x, 24px) var(--fu-pad-y, 24px); border-top: 1px solid var(--fu-bord, #e3e8ef); background: white; }
+
+@media (max-width: 640px) {
+  .reglement-modes-grille, .reglement-champs { grid-template-columns: minmax(0, 1fr); }
+  .reglement-barre button { flex: 1; }
+}
