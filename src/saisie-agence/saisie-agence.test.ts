@@ -53,7 +53,7 @@ type CorpsEnvoye = {
   assure: PersonneEnvoyee | null;
   conducteur: PersonneEnvoyee | null;
   donnees: {
-    couverture: {garanties: string[]};
+    couverture: {garanties: string[]; formule_ipt: string | null};
     vehicule: {type_vehicule: string};
     healthRequest: {insuredPeople: {lastName: string}[]};
   };
@@ -188,5 +188,17 @@ describe("dossiers existants", () => {
     expect(etat.client.profession).toBe("Chauffeur");
     expect(etat.source).toBe("AUTO-0");
     expect(etat.conducteur).toBe("souscripteur");
+  });
+});
+
+describe("formule de l'IPT", () => {
+  const avecIpt = (formuleIpt: string) => voiture({garanties: ["responsabilite_civile", "defense_et_recours", "ipt"], formuleIpt});
+  it("exige la formule quand le client demande l'IPT", () => {
+    expect(controlerEtape(avecIpt(""), "couverture")).toContain("Choisissez la formule de l’IPT demandée par le client.");
+    expect(controlerEtape(avecIpt("standard"), "couverture")).toEqual([]);
+  });
+  it("envoie la formule choisie, et rien sans IPT", () => {
+    expect(requete(avecIpt("standard")).donnees.couverture.formule_ipt).toBe("standard");
+    expect(requete(voiture({formuleIpt: "standard"})).donnees.couverture.formule_ipt).toBeNull();
   });
 });

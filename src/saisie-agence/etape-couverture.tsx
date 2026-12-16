@@ -4,6 +4,7 @@ import {ChoixOuiNon} from "../components/choix-oui-non";
 import {montantDta} from "../services/automobile-dta";
 import {dateCouranteCameroun} from "../services/dates";
 import {dateEcheanceAssurance} from "../services/durees-assurance";
+import {FORMULES_IPT, formuleIpt} from "../services/formules-ipt";
 import {garantiesMoto} from "../services/garanties-moto";
 import {Bloc, EnteteEtape, type ProprietesEtape} from "./champs";
 import {estMoto, estMotorise, type MembreSante} from "./etat";
@@ -136,11 +137,20 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
           const obligatoire = obligatoires.includes(code);
           return <label key={code}>
             <input type="checkbox" checked={etat.garanties.includes(code)} disabled={obligatoire}
-              onChange={e => maj(etatCourant => ({...etatCourant, garanties: e.target.checked ? [...etatCourant.garanties, code] : etatCourant.garanties.filter(g => g !== code)}))}/>
+              onChange={e => maj(etatCourant => ({...etatCourant, garanties: e.target.checked ? [...etatCourant.garanties, code] : etatCourant.garanties.filter(g => g !== code), ...(code === "ipt" && !e.target.checked ? {formuleIpt: ""} : {})}))}/>
             <span>{libelle}{obligatoire && <small>Obligatoire</small>}</span>
           </label>;
         })}
       </fieldset>
+      {!estMoto(etat) && etat.garanties.includes("ipt") && <div className="agency-native-grid saisie-espace">
+        <label className="agency-field" htmlFor="saisie-formule-ipt"><span>Formule de l’IPT <span aria-hidden="true">*</span></span>
+          <select id="saisie-formule-ipt" className="agency-select" required disabled={lectureSeule} value={etat.formuleIpt} onChange={e => maj({formuleIpt: e.target.value})}>
+            <option value="">Sélectionner la formule</option>
+            {FORMULES_IPT.map(f => <option key={f.code} value={f.code}>{f.libelle}</option>)}
+          </select>
+          {formuleIpt(etat.formuleIpt) && <small>{formuleIpt(etat.formuleIpt)?.capitaux}</small>}
+        </label>
+      </div>}
     </Bloc>}
 
     <Bloc titre="Origine de l’affaire">

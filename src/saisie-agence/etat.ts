@@ -45,6 +45,8 @@ export type EtatSaisieAgence = {
   duree: string;
   vignette: "" | "oui" | "non";
   garanties: string[];
+  /** Formule de l’IPT, obligatoire dès que l’IPT est demandée. */
+  formuleIpt: string;
   risque: Record<string, string>;
   membres: MembreSante[];
   notes: string;
@@ -94,6 +96,7 @@ export function etatVide(): EtatSaisieAgence {
     duree: "",
     vignette: "",
     garanties: [],
+    formuleIpt: "",
     risque: {},
     membres: [],
     notes: "",
@@ -132,6 +135,7 @@ export function choisirProduit(etat: EtatSaisieAgence, assurance: string, produi
     dateEffet: "",
     duree: "",
     garanties: garantiesParDefaut(produit),
+    formuleIpt: "",
     risque: {},
     membres: [],
   };
@@ -197,6 +201,10 @@ function lectureGaranties(couverture: Record<string, unknown>, moto: boolean): s
   return moto ? normaliserGarantiesMoto(choix) : [...new Set(["responsabilite_civile", "defense_et_recours", ...choix])];
 }
 
+const lectureFormuleIpt = (couverture: Record<string, unknown>) =>
+  Array.isArray(couverture.garanties) && couverture.garanties.includes("ipt") && typeof couverture.formule_ipt === "string"
+    ? couverture.formule_ipt : "";
+
 /** Rouvre un dossier agence déjà enregistré, avec les réponses qui avaient été données. */
 export function etatDepuisDossier(dossier: DetailDemandeClient): EtatSaisieAgence {
   const data = dossier.donnees ?? {};
@@ -218,6 +226,7 @@ export function etatDepuisDossier(dossier: DetailDemandeClient): EtatSaisieAgenc
     duree: couverture.duree_mois ? String(couverture.duree_mois) : "",
     vignette: lectureVignette(data),
     garanties: lectureGaranties(couverture, moto),
+    formuleIpt: lectureFormuleIpt(couverture),
     risque: lectureTextes(data.informations_risque),
     membres: lectureMembres(data),
     notes: String(data.notes_gestionnaire ?? ""),
@@ -278,6 +287,7 @@ export function appliquerReprise(etat: EtatSaisieAgence, ancien: SourceAgence): 
     dateEffet: "",
     vignette: lectureVignette(data),
     garanties: lectureGaranties(couverture, moto),
+    formuleIpt: lectureFormuleIpt(couverture),
     risque: lectureTextes(data.informations_risque),
   };
 }

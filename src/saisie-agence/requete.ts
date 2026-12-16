@@ -72,6 +72,7 @@ function donneesProduit(etat: EtatSaisieAgence): Record<string, unknown> {
       duree_mois: Number(etat.duree),
       date_effet_souhaitee: etat.dateEffet,
       garanties: moto ? normaliserGarantiesMoto(etat.garanties) : etat.garanties,
+      formule_ipt: !moto && etat.garanties.includes("ipt") ? etat.formuleIpt || null : null,
     },
     possede_dta: etat.vignette === "oui",
   };
@@ -129,6 +130,7 @@ export function controlerEtape(etat: EtatSaisieAgence, etape: EtapeSaisie): stri
     if (!etat.apporteur) erreurs.push("Indiquez l’origine de l’affaire.");
     if (etat.apporteur === "apporte" && etat.nomApporteur.trim().length < 2) erreurs.push("Renseignez le nom de l’apporteur.");
     if (estMotorise(etat) && etat.vignette === "") erreurs.push("Indiquez si le souscripteur a déjà sa vignette.");
+    if (!estMoto(etat) && etat.garanties.includes("ipt") && !etat.formuleIpt) erreurs.push("Choisissez la formule de l’IPT demandée par le client.");
   }
   return erreurs;
 }

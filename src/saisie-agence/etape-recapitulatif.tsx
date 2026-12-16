@@ -6,6 +6,7 @@ import {CATEGORIES_MOTO_AGENCE, categoriesVoitureAgence} from "../services/categ
 import {dateEcheanceAssurance} from "../services/durees-assurance";
 import {EnteteEtape, type ProprietesEtape} from "./champs";
 import {estMoto, estMotorise, nomComplet, personneConductrice, type EtapeSaisie} from "./etat";
+import {formuleIpt} from "../services/formules-ipt";
 import {CHAMPS_RISQUE, dtaPrevue, garantiesDisponibles} from "./etape-couverture";
 
 const dateFr = (valeur: string) => /^\d{4}-\d{2}-\d{2}$/.test(valeur)
@@ -91,6 +92,7 @@ export function EtapeRecapitulatif({etat, parametres, lectureSeule, apporteurs, 
         <Ligne libelle="Date d’effet" valeur={dateFr(etat.dateEffet)}/>
         {motorise && <Ligne libelle="Durée" valeur={etat.duree ? `${etat.duree} mois, jusqu’au ${dateFr(dateEcheanceAssurance(etat.dateEffet, Number(etat.duree)))}` : ""}/>}
         {motorise && <Ligne libelle="Garanties" valeur={etat.garanties.map(g => garanties[g] ?? g).join(" · ")}/>}
+        {motorise && etat.produit !== "moto" && etat.garanties.includes("ipt") && <Ligne libelle="Formule de l’IPT" valeur={formuleIpt(etat.formuleIpt)?.libelle ?? "À choisir"}/>}
         {motorise && <Ligne libelle="Vignette (DTA)" valeur={etat.vignette === "oui" ? "Déjà acquittée" : dta !== undefined ? `${dta.toLocaleString("fr-FR")} FCFA à ajouter` : etat.vignette === "non" ? "À ajouter" : ""}/>}
         <Ligne libelle="Origine" valeur={apporteur}/>
         {etat.notes && <Ligne libelle="Observations" valeur={etat.notes}/>}
