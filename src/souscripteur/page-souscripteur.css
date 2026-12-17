@@ -74,3 +74,6 @@
 .souscripteur-renouveler { display: grid; justify-items: end; gap: .3rem; max-width: 22rem; }
 .souscripteur-renouveler small { color: #4a5a70; font-size: .78rem; line-height: 1.35; text-align: right; }
 @media (max-width: 760px) { .souscripteur-renouveler { justify-items: start; } .souscripteur-renouveler small { text-align: left; } }
+
+.souscripteur-avenant-code[data-type="modification"] { border-color: #11815d; color: #11815d; background: #fff; }
+.souscripteur-avenants li:first-child .souscripteur-avenant-code[data-type="modification"] { border-color: #11815d; background: #11815d; color: #fff; }

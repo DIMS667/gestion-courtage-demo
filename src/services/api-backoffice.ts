@@ -1095,6 +1095,26 @@ export const apiBackoffice = {
     );
   },
 
+  /** Avenant de changement d'immatriculation (même véhicule, nouvelle plaque, carte grise jointe). */
+  creerAvenantImmatriculation(contratId: string, formulaire: FormData) {
+    return appeler<{ id: string; numero: string }>(
+      `/backoffice/agence/contrats/${encodeURIComponent(contratId)}/avenants/immatriculation`,
+      { method: "POST", body: formulaire },
+    );
+  },
+
+  telechargerAvenant(contratId: string, avenantId: string) {
+    return appelerFichier(
+      `/backoffice/agence/contrats/${encodeURIComponent(contratId)}/avenants/${encodeURIComponent(avenantId)}/document`,
+    );
+  },
+
+  obtenirLienJustificatifAvenant(contratId: string, avenantId: string) {
+    return appeler<LienConsultationDocument>(
+      `/backoffice/agence/contrats/${encodeURIComponent(contratId)}/avenants/${encodeURIComponent(avenantId)}/justificatif`,
+    );
+  },
+
   televerserPoliceContrat(contratId: string, fichier: File) {
     const formulaire = new FormData();
     formulaire.append("fichier", fichier);

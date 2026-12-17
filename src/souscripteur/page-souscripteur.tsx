@@ -1,9 +1,13 @@
 // Page d'un souscripteur : ses polices (avec l'historique des avenants), ses dossiers en cours, ses règlements.
 import { useEffect, useState } from "react";
-import { ArrowLeft, Car, FileText, Pencil, Plus, RefreshCw, UserRound } from "lucide-react";
+import { ArrowLeft, Car, ChevronDown, FileText, Pencil, Plus, RefreshCw, UserRound } from "lucide-react";
+import { toast } from "sonner";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { appelerAgence, type ClientAgence, type RenouvellementAgence } from "../services/agence";
+import { apiBackoffice } from "../services/api-backoffice";
+import { AvenantImmatriculation } from "./avenant-immatriculation";
 import { ModifierSouscripteur } from "./modifier-souscripteur";
 import "./page-souscripteur.css";
 
@@ -19,6 +23,13 @@ export type PoliceSouscripteur = {
   motif_non_renouvelable: string | null;
   contrat_courant: RenouvellementAgence & { demande_reference: string | null };
   avenants: AvenantPolice[];
+  /** Avenants de modification (A1, A2…), sans effet sur la prime. */
+  modifications: ModificationPolice[];
+  motif_avenant_impossible: string | null;
+};
+export type ModificationPolice = {
+  id: string; contrat_id: string; numero: string; nature: string; libelle_nature: string; date_effet: string;
+  details: Record<string, string>; statut: string; justificatif: boolean;
 };
 type DossierEnCours = { reference: string; statut: string; libelle_produit: string; renouvellement: boolean; vehicule: Vehicule; cree_le: string; modifie_le: string };
 type Reglement = { reference: string; demande_reference: string | null; montant_xaf: number; statut: string; mode_paiement: string; date_paiement: string | null; cree_le: string };
@@ -103,7 +114,7 @@ export function PageSouscripteur({ clientId, version, onRetour, onFicheModifiee,
           <h2 id="titre-polices">Polices</h2>
           {synthese.polices.length === 0 ? <p className="souscripteur-vide">Aucune police émise pour ce souscripteur.</p>
             : synthese.polices.map(police => <CartePolice key={police.numero_police} police={police}
-              onRenouveler={() => onRenouveler(client, police)} onConsulter={onConsulter} />)}
+              onRenouveler={() => onRenouveler(client, police)} onConsulter={onConsulter} onAvenant={() => setEssai(n => n + 1)} />)}
         </section>
 
         {synthese.dossiers_en_cours.length > 0 && <section className="souscripteur-section" aria-labelledby="titre-dossiers">
@@ -139,8 +150,54 @@ export function PageSouscripteur({ clientId, version, onRetour, onFicheModifiee,
   </section>;
 }
 
-function CartePolice({ police, onRenouveler, onConsulter }: { police: PoliceSouscripteur; onRenouveler: () => void; onConsulter: (reference: string) => void }) {
+/** Ouvre un document dans un nouvel onglet ; l'onglet est ouvert avant l'attente pour ne pas être bloqué. */
+async function ouvrirDocument(obtenir: () => Promise<string>) {
+  const fenetre = window.open("", "_blank");
+  try {
+    const url = await obtenir();
+    if (fenetre) fenetre.location.href = url; else window.location.assign(url);
+  } catch (cause) {
+    fenetre?.close();
+    toast.error(cause instanceof Error ? cause.message : "Document indisponible.");
+  }
+}
+
+function LignePeriode({ periode, onConsulter }: { periode: AvenantPolice; onConsulter: (reference: string) => void }) {
+  const reference = periode.demande_reference;
+  return <li>
+    <span className="souscripteur-avenant-code">{periode.avenant ?? "AN"}</span>
+    <div>
+      <strong>{periode.nature}</strong>
+      <small>du {dateFr(periode.date_effet)} au {dateFr(periode.date_expiration)} · {montant(periode.prime_xaf)}{periode.statut === "en_preparation" ? " · police à établir" : ""}</small>
+    </div>
+    {reference && <Button variant="ghost" size="sm" onClick={() => onConsulter(reference)}>Voir</Button>}
+  </li>;
+}
+
+function LigneModification({ modification }: { modification: ModificationPolice }) {
+  const { details } = modification;
+  return <li>
+    <span className="souscripteur-avenant-code" data-type="modification">{modification.numero}</span>
+    <div>
+      <strong>{modification.libelle_nature}</strong>
+      <small>{details.ancienne_immatriculation} → {details.nouvelle_immatriculation} · effet le {dateFr(modification.date_effet)}{modification.statut === "a_signer" ? " · à faire signer" : ""}</small>
+    </div>
+    <Button variant="ghost" size="sm" onClick={() => void ouvrirDocument(async () =>
+      URL.createObjectURL(await apiBackoffice.telechargerAvenant(modification.contrat_id, modification.id)))}>Avenant PDF</Button>
+    {modification.justificatif && <Button variant="ghost" size="sm" onClick={() => void ouvrirDocument(async () =>
+      (await apiBackoffice.obtenirLienJustificatifAvenant(modification.contrat_id, modification.id)).url)}>Carte grise</Button>}
+  </li>;
+}
+
+function CartePolice({ police, onRenouveler, onConsulter, onAvenant }: { police: PoliceSouscripteur; onRenouveler: () => void; onConsulter: (reference: string) => void; onAvenant: () => void }) {
   const dossier = police.contrat_courant.demande_reference;
+  const [avenantOuvert, setAvenantOuvert] = useState(false);
+  // Historique : périodes (AN, R1…) et modifications (A1…), de la plus récente à la plus ancienne.
+  const historique = [
+    ...police.avenants.map(periode => ({ cle: `p-${periode.contrat_id}`, date: periode.date_effet, ordre: 0, periode, modification: undefined })),
+    ...police.modifications.map(modification => ({ cle: `m-${modification.id}`, date: modification.date_effet, ordre: 1, periode: undefined, modification })),
+  ].sort((a, b) => b.date.localeCompare(a.date) || b.ordre - a.ordre);
+  const raisonAvenant = police.motif_avenant_impossible;
   // Bouton visible pour toute police auto émise ; grisé avec la raison quand on ne peut pas renouveler.
   const renouvellement = police.produit === "automobile" && (police.statut === "actif" || police.statut === "expire");
   const raison = police.renouvelable ? null
@@ -163,19 +220,26 @@ function CartePolice({ police, onRenouveler, onConsulter }: { police: PoliceSous
     <div className="souscripteur-avenants">
       <h4>Historique des avenants</h4>
       <ol>
-        {police.avenants.map(avenant => <li key={avenant.contrat_id}>
-          <span className="souscripteur-avenant-code">{avenant.avenant ?? "AN"}</span>
-          <div>
-            <strong>{avenant.nature}</strong>
-            <small>du {dateFr(avenant.date_effet)} au {dateFr(avenant.date_expiration)} · {montant(avenant.prime_xaf)}{avenant.statut === "en_preparation" ? " · police à établir" : ""}</small>
-          </div>
-          {avenant.demande_reference && <Button variant="ghost" size="sm" onClick={() => onConsulter(avenant.demande_reference!)}>Voir</Button>}
-        </li>)}
+        {historique.map(ligne => ligne.modification
+          ? <LigneModification key={ligne.cle} modification={ligne.modification} />
+          : ligne.periode && <LignePeriode key={ligne.cle} periode={ligne.periode} onConsulter={onConsulter} />)}
       </ol>
     </div>
     <footer>
       <div className="souscripteur-police-actions">
         {dossier && <Button variant="outline" size="sm" onClick={() => onConsulter(dossier)}>Consulter la police</Button>}
+        {police.produit === "automobile" && <div className="souscripteur-renouveler">
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" disabled={!!raisonAvenant}
+                aria-describedby={raisonAvenant ? `raison-avenant-${police.numero_police}` : undefined}>Avenant<ChevronDown /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setAvenantOuvert(true)}>Changement d’immatriculation</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {raisonAvenant && <small id={`raison-avenant-${police.numero_police}`}>{raisonAvenant}</small>}
+        </div>}
         {renouvellement && <div className="souscripteur-renouveler">
           <Button size="sm" onClick={onRenouveler} disabled={!police.renouvelable}
             aria-describedby={raison ? `raison-${police.numero_police}` : undefined}><RefreshCw />Renouveler</Button>
@@ -183,6 +247,9 @@ function CartePolice({ police, onRenouveler, onConsulter }: { police: PoliceSous
         </div>}
       </div>
     </footer>
+    {avenantOuvert && <AvenantImmatriculation contratId={police.contrat_courant.contrat_id} numeroPolice={police.numero_police}
+      ancienne={police.vehicule?.immatriculation ?? ""} debutPeriode={police.date_effet}
+      onFermer={() => setAvenantOuvert(false)} onEnregistre={() => { setAvenantOuvert(false); onAvenant(); }} />}
   </article>;
 }
 
