@@ -35,6 +35,7 @@ type Props = {
   onReprendre: (ligne: LigneAgence, reference: string) => void;
   onNouveauContrat: (ligne: LigneAgence) => void;
   onRenouveler: (ligne: LigneAgence) => void;
+  onOuvrirSouscripteur: (ligne: LigneAgence) => void;
 };
 
 function ActionsLigne({
@@ -190,13 +191,18 @@ export function TableSouscriptionsAgence(props: Props) {
                 const creeLe = dossier?.cree_le || client.cree_le;
                 const dateCreation = dateCourte(creeLe);
                 return (
-                  <TableRow key={dossier?.id ?? client.id} role="row">
+                  <TableRow key={dossier?.id ?? client.id} role="row" className="agency-list-row-cliquable"
+                    onClick={event => {
+                      // Un clic sur un bouton, un menu ou un lien de la ligne garde son propre effet.
+                      if ((event.target as HTMLElement).closest("button, a, [role=menu], [role=menuitem]")) return;
+                      props.onOuvrirSouscripteur(ligne);
+                    }}>
                     <TableCell role="cell" className="agency-list-reference">
                       {reference && <span className="agency-list-reference-text">{reference}</span>}
                       <span className="agency-list-statut-mobile">{badge}</span>
                     </TableCell>
                     <TableCell role="cell" className="agency-list-client">
-                      <strong>{client.nom_complet}</strong>
+                      <button type="button" className="agency-list-client-lien" onClick={() => props.onOuvrirSouscripteur(ligne)} title="Ouvrir la page du souscripteur"><strong>{client.nom_complet}</strong></button>
                       <small>{[client.numero_telephone, client.nui ? `NIU : ${client.nui}` : client.adresse_email].filter(Boolean).join(" · ")}</small>
                       {produit && <span className="agency-list-produit-mobile">{produit}</span>}
                       {dossier?.responsable && <span className="agency-list-responsable-mobile">Gestionnaire · {dossier.responsable.nom_complet}</span>}

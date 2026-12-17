@@ -1,0 +1,63 @@
+.souscripteur-page { display: grid; gap: 1.25rem; max-width: 64rem; color: #10294b; }
+.souscripteur-retour { justify-self: start; color: #4a5a70; }
+.souscripteur-erreur { display: grid; justify-items: start; gap: .75rem; padding: 1rem; border: 1px solid #e3e8ef; border-radius: 12px; background: #fff; }
+.souscripteur-erreur p { margin: 0; color: #b42318; }
+.souscripteur-chargement { display: grid; gap: 1rem; }
+
+.souscripteur-entete { display: grid; grid-template-columns: 1fr auto; gap: 1.1rem 1rem; align-items: start; padding: 1.35rem 1.5rem; border: 1px solid #e3e8ef; border-radius: 14px; background: #fff; }
+.souscripteur-identite { display: flex; gap: .9rem; align-items: center; min-width: 0; }
+.souscripteur-avatar { display: grid; place-items: center; width: 3rem; height: 3rem; flex: 0 0 auto; border-radius: 12px; background: #f6f8fb; color: #155fa0; }
+.souscripteur-identite h1 { margin: .1rem 0 .15rem; font-size: 1.4rem; font-weight: 650; overflow-wrap: anywhere; }
+.souscripteur-identite .eyebrow { margin: 0; }
+.souscripteur-resume { margin: 0; color: #5b6b80; font-size: .875rem; }
+.souscripteur-infos { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8rem 1rem; margin: 0; padding-top: 1rem; border-top: 1px solid #e3e8ef; }
+.souscripteur-infos dt, .souscripteur-police-faits dt { margin: 0 0 .18rem; color: #5b6b80; font-size: .76rem; }
+.souscripteur-infos dd, .souscripteur-police-faits dd { margin: 0; font-size: .875rem; overflow-wrap: anywhere; }
+
+.souscripteur-section { display: grid; gap: .75rem; }
+.souscripteur-section > h2 { margin: 0; font-size: 1rem; font-weight: 650; }
+.souscripteur-vide { margin: 0; padding: 1rem; border: 1px dashed #cfd8e3; border-radius: 12px; color: #5b6b80; font-size: .875rem; background: #fff; }
+
+.souscripteur-police { display: grid; border: 1px solid #e3e8ef; border-radius: 14px; background: #fff; overflow: hidden; }
+.souscripteur-police > header { display: flex; align-items: center; gap: .8rem; padding: 1rem 1.25rem; border-bottom: 1px solid #e3e8ef; }
+.souscripteur-police-icone { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; flex: 0 0 auto; border-radius: 10px; background: #f6f8fb; color: #155fa0; }
+.souscripteur-police-titre { min-width: 0; flex: 1; }
+.souscripteur-police-titre h3 { margin: 0; font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; }
+.souscripteur-police-titre p { margin: .1rem 0 0; color: #5b6b80; font-size: .85rem; }
+.souscripteur-police-faits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem 1rem; margin: 0; padding: 1rem 1.25rem; }
+
+.souscripteur-avenants { padding: .9rem 1.25rem 1rem; background: #f6f8fb; border-top: 1px solid #e3e8ef; }
+.souscripteur-avenants h4 { margin: 0 0 .6rem; font-size: .8rem; font-weight: 650; color: #4a5a70; text-transform: uppercase; letter-spacing: .04em; }
+.souscripteur-avenants ol { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.souscripteur-avenants li { position: relative; display: flex; align-items: center; gap: .75rem; padding: .45rem 0; }
+.souscripteur-avenants li + li::before { content: ""; position: absolute; left: 1.05rem; top: -.45rem; height: .9rem; border-left: 2px solid #cfd8e3; }
+.souscripteur-avenants li > div { flex: 1; min-width: 0; }
+.souscripteur-avenants strong { display: block; font-size: .875rem; font-weight: 600; }
+.souscripteur-avenants small { display: block; color: #5b6b80; font-size: .8rem; }
+.souscripteur-avenant-code { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; flex: 0 0 auto; border: 1px solid #cfd8e3; border-radius: 999px; background: #fff; color: #155fa0; font-size: .75rem; font-weight: 700; }
+.souscripteur-avenants li:first-child .souscripteur-avenant-code { border-color: #155fa0; background: #155fa0; color: #fff; }
+
+.souscripteur-police > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: .8rem 1.25rem; border-top: 1px solid #e3e8ef; }
+.souscripteur-police-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
+.souscripteur-note { color: #4a5a70; font-size: .82rem; }
+
+.souscripteur-liste { margin: 0; padding: 0 1.25rem; list-style: none; border: 1px solid #e3e8ef; border-radius: 14px; background: #fff; }
+.souscripteur-liste li { display: flex; align-items: center; gap: .75rem; padding: .8rem 0; }
+.souscripteur-liste li + li { border-top: 1px solid #e3e8ef; }
+.souscripteur-liste li > div { flex: 1; min-width: 0; }
+.souscripteur-liste strong { display: block; font-size: .875rem; font-weight: 600; }
+.souscripteur-liste small { display: block; color: #5b6b80; font-size: .8rem; overflow-wrap: anywhere; }
+
+.souscripteur-badge { flex: 0 0 auto; padding: .2rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.souscripteur-badge[data-couleur="vert"] { background: #e7f6ef; color: #11815d; }
+.souscripteur-badge[data-couleur="orange"] { background: #fff4e5; color: #b54708; }
+.souscripteur-badge[data-couleur="rouge"] { background: #fdecea; color: #b42318; }
+.souscripteur-badge[data-couleur="bleu"] { background: #eaf2fb; color: #155fa0; }
+
+@media (max-width: 760px) {
+  .souscripteur-entete { grid-template-columns: 1fr; padding: 1rem; }
+  .souscripteur-infos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .souscripteur-police-faits { grid-template-columns: 1fr; }
+  .souscripteur-police > header { flex-wrap: wrap; }
+  .souscripteur-liste li { flex-wrap: wrap; }
+}

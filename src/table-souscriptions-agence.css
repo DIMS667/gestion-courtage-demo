@@ -300,3 +300,8 @@
     min-height: 2.5rem;
   }
 }
+
+.agency-list-row-cliquable { cursor: pointer; }
+.agency-list-row-cliquable:hover > td { background: #f6f8fb; }
+.agency-list-client-lien { display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.agency-list-client-lien:hover strong, .agency-list-client-lien:focus-visible strong { color: #155fa0; text-decoration: underline; text-underline-offset: 2px; }
