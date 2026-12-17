@@ -1,0 +1,5 @@
+.champ-date { position: relative; }
+.champ-date input { padding-right: 40px; }
+.champ-date-bouton { position: absolute; top: 50%; right: 6px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; color: #475467; transform: translateY(-50%); cursor: pointer; }
+.champ-date-bouton:hover, .champ-date-bouton:focus-visible { background: #f2f4f7; color: #10294b; }
+.champ-date-calendrier { width: auto; padding: 0; }

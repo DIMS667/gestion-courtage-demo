@@ -3,6 +3,7 @@ import type {ReactNode} from "react";
 import {Check, FileText} from "lucide-react";
 import {Input} from "@/components/ui/input";
 import {MetierSelect} from "../components/metier-select";
+import {ChampDate} from "../components/champ-date";
 import type {ParametresAgence, PersonneAgence} from "../services/agence";
 import type {EtatSaisieAgence} from "./etat";
 
@@ -148,6 +149,12 @@ export function ChampsPersonne({prefixe, personne, onChange, champs, obligatoire
             {(moto ? ["A"] : ["B", "C", "D", "E", "F", "G"]).map(c => <option key={c} value={c}>Catégorie {c}</option>)}
           </select>
           {moto && <small>Catégorie A pour une moto.</small>}
+        </label>;
+      }
+      if (TYPES[cle] === "date") {
+        return <label className="agency-field" htmlFor={id} key={cle}>{libelle}
+          <ChampDate id={id} required={requis} readOnly={lectureSeule} value={personne[cle]}
+            max={DATES_PASSEES.has(cle) ? aujourdHui : undefined} onChange={valeur => modifier(cle, valeur)}/>
         </label>;
       }
       return <label className="agency-field" htmlFor={id} key={cle}>{libelle}

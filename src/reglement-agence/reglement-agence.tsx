@@ -4,6 +4,7 @@ import {ArrowRight, BadgeCheck, Check, Download, ExternalLink, FileText, LoaderC
 import {toast} from "sonner";
 import {Button} from "@/components/ui/button";
 import {apiBackoffice, type ContratAssuranceBackoffice, type DetailDemandeClient, type OffreAssuranceBackoffice, type PaiementBackoffice, type SuiviFractionnement} from "../services/api-backoffice";
+import {ChampDate} from "../components/champ-date";
 import {dateEcheanceAssurance} from "../services/durees-assurance";
 import {
   LIBELLES_MODES,
@@ -156,8 +157,8 @@ export function ReglementAgence({dossier, offre, suivi: suiviRecu, onConfirme, o
               aria-invalid={tentative && !formulaire.reference.trim()} onChange={e => setFormulaire(f => ({...f, reference: e.target.value}))}/>
           </label>
           <label className="agency-field" htmlFor="reglement-date"><span>Date du paiement <span aria-hidden="true">*</span></span>
-            <input id="reglement-date" className="agency-select" type="date" required max={dateLocaleCourante()} disabled={envoi} value={formulaire.date}
-              onChange={e => setFormulaire(f => ({...f, date: e.target.value}))}/>
+            <ChampDate id="reglement-date" required max={dateLocaleCourante()} disabled={envoi} value={formulaire.date}
+              onChange={valeur => setFormulaire(f => ({...f, date: valeur}))}/>
           </label>
         </div>
 

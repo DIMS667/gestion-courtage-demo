@@ -1,4 +1,5 @@
 import {AlertTriangle} from "lucide-react";
+import {ChampDate} from "../components/champ-date";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {ChoixOuiNon} from "../components/choix-oui-non";
@@ -99,7 +100,7 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
         </label>
         <label className="agency-field">Nom<Input required value={m.lastName} onChange={e => modifierMembre(index, {lastName: e.target.value})}/></label>
         <label className="agency-field">Prénoms<Input required value={m.firstNames} onChange={e => modifierMembre(index, {firstNames: e.target.value})}/></label>
-        <label className="agency-field">Date de naissance<Input type="date" required value={m.birthDate} onChange={e => modifierMembre(index, {birthDate: e.target.value})}/></label>
+        <label className="agency-field">Date de naissance<ChampDate required max={dateCouranteCameroun()} value={m.birthDate} onChange={valeur => modifierMembre(index, {birthDate: valeur})}/></label>
         <Button type="button" variant="outline" onClick={() => maj(e => ({...e, membres: e.membres.filter(x => x.id !== m.id)}))}>Retirer</Button>
       </div>)}
       <Button type="button" variant="outline" className="saisie-espace" onClick={() => maj(e => ({...e, membres: [...e.membres, {id: crypto.randomUUID(), relationship: e.membres.some(x => x.relationship === "spouse") ? "child" : "spouse", firstNames: "", lastName: "", birthDate: ""}]}))}>
@@ -110,7 +111,7 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
     <Bloc titre="Période de couverture">
       <div className="agency-native-grid">
         <label className="agency-field" htmlFor="saisie-date-effet"><span>Date d’effet souhaitée <span aria-hidden="true">*</span></span>
-          <Input id="saisie-date-effet" type="date" min={dateCouranteCameroun()} required readOnly={lectureSeule} value={etat.dateEffet} onChange={e => maj({dateEffet: e.target.value})}/>
+          <ChampDate id="saisie-date-effet" min={dateCouranteCameroun()} required readOnly={lectureSeule} value={etat.dateEffet} onChange={valeur => maj({dateEffet: valeur})}/>
         </label>
         {motorise && <label className="agency-field" htmlFor="saisie-duree"><span>Durée de couverture <span aria-hidden="true">*</span></span>
           <select id="saisie-duree" className="agency-select" required value={etat.duree} onChange={e => maj({duree: e.target.value})}>
@@ -119,7 +120,7 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
           </select>
         </label>}
         {motorise && <label className="agency-field" htmlFor="saisie-echeance"><span>Date d’échéance</span>
-          <Input id="saisie-echeance" type="date" readOnly value={dateEcheanceAssurance(etat.dateEffet, Number(etat.duree))} aria-describedby="saisie-echeance-aide"/>
+          <ChampDate id="saisie-echeance" readOnly value={dateEcheanceAssurance(etat.dateEffet, Number(etat.duree))} onChange={() => undefined} aria-describedby="saisie-echeance-aide"/>
           <small id="saisie-echeance-aide">Calculée automatiquement, dernier jour couvert inclus.</small>
         </label>}
       </div>

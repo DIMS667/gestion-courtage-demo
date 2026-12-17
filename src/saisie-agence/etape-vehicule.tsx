@@ -6,6 +6,7 @@ import {CATEGORIES_MOTO_AGENCE, categoriesVoitureAgence} from "../services/categ
 import {calculerPoidsTotal} from "../services/vehicule-poids";
 import {formaterImmatriculation} from "../services/immatriculation";
 import {ChampsMarqueModele} from "./champs-marque-modele";
+import {ChampDate} from "../components/champ-date";
 import {Bloc, ChampsPersonne, EnteteEtape, QuestionChoix, type ProprietesEtape} from "./champs";
 import {changerAssure, estMoto, nomComplet, type ChoixAssure} from "./etat";
 import {licenceTransportConcernee} from "./requete";
@@ -32,6 +33,12 @@ export function EtapeVehicule({etat, maj, parametres, lectureSeule, onAssureChan
     const majuscules = cle === "numero_chassis" || cle === "immatriculation";
     // Un renouvellement porte sur le même véhicule : ses identifiants ne changent pas.
     const fige = !!etat.renouvellement && majuscules;
+    if (type === "date") {
+      return <label className="agency-field" htmlFor={id} key={cle}>
+        <span>{libelle}{requis && <span aria-hidden="true"> *</span>}</span>
+        <ChampDate id={id} required={requis} readOnly={lectureSeule} max={typeof max === "string" ? max : undefined} value={String(v[cle])} onChange={valeur => modifier(cle, valeur)}/>
+      </label>;
+    }
     return <label className="agency-field" htmlFor={id} key={cle}>
       <span>{libelle}{requis && <span aria-hidden="true"> *</span>}</span>
       <Input id={id} type={type} required={requis} readOnly={lectureSeule || fige}
