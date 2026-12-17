@@ -1,3 +1,4 @@
+import {motifRenouvellementImpossible} from "./services/renouvellement";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Ellipsis, Eye, LoaderCircle, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -61,7 +62,9 @@ function ActionsLigne({
   }
 
   const consulter = () => onConsulter(dossier.reference);
-  const renouvelable = contrat?.produit === "automobile" && (contrat.statut === "actif" || contrat.statut === "expire");
+  // Fenêtre de 7 jours autour de l'échéance et année de la police : voir services/renouvellement.ts.
+  const renouvelable = contrat?.produit === "automobile" && (contrat.statut === "actif" || contrat.statut === "expire")
+    && motifRenouvellementImpossible(contrat, dateCouranteCameroun()) === null;
   const renouveler = () => onRenouveler(ligne);
   const estResponsable = dossier.responsable?.id === utilisateurId;
   const reprendre = estResponsable && !contrat && !["police_disponible", "finalisee"].includes(dossier.statut);

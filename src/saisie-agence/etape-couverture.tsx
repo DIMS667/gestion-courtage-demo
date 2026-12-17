@@ -72,6 +72,7 @@ export function dtaPrevue(etat: ProprietesEtape["etat"]): number | undefined {
 
 export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs, couvertureExistante}: ProprietesEtape & {apporteurs: {id: string; code: string; nom: string}[]; couvertureExistante?: CouvertureExistante | null}) {
   const motorise = estMotorise(etat);
+  const renouvellement = !!etat.renouvellement;
   const champsRisque = CHAMPS_RISQUE[etat.produit] ?? [];
   const obligatoires = garantiesObligatoires(etat);
   const dta = dtaPrevue(etat);
@@ -111,13 +112,17 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
     <Bloc titre="Période de couverture">
       <div className="agency-native-grid">
         <label className="agency-field" htmlFor="saisie-date-effet"><span>Date d’effet souhaitée <span aria-hidden="true">*</span></span>
-          <ChampDate id="saisie-date-effet" min={dateCouranteCameroun()} required readOnly={lectureSeule} value={etat.dateEffet} onChange={valeur => maj({dateEffet: valeur})}/>
+          <ChampDate id="saisie-date-effet" min={dateCouranteCameroun()} required readOnly={lectureSeule || renouvellement} value={etat.dateEffet} onChange={valeur => maj({dateEffet: valeur})}
+            aria-describedby={renouvellement ? "saisie-renouvellement-aide" : undefined}/>
+          {renouvellement && <small id="saisie-renouvellement-aide">Renouvellement : lendemain de l’échéance, même durée que le contrat d’origine.</small>}
         </label>
         {motorise && <label className="agency-field" htmlFor="saisie-duree"><span>Durée de couverture <span aria-hidden="true">*</span></span>
-          <select id="saisie-duree" className="agency-select" required value={etat.duree} onChange={e => maj({duree: e.target.value})}>
-            <option value="">Sélectionner</option>
-            {dureesPossibles(etat, parametres).map(n => <option key={n} value={n}>{n} mois</option>)}
-          </select>
+          {renouvellement
+            ? <Input id="saisie-duree" readOnly value={etat.duree ? `${etat.duree} mois` : ""}/>
+            : <select id="saisie-duree" className="agency-select" required value={etat.duree} onChange={e => maj({duree: e.target.value})}>
+              <option value="">Sélectionner</option>
+              {dureesPossibles(etat, parametres).map(n => <option key={n} value={n}>{n} mois</option>)}
+            </select>}
         </label>}
         {motorise && <label className="agency-field" htmlFor="saisie-echeance"><span>Date d’échéance</span>
           <ChampDate id="saisie-echeance" readOnly value={dateEcheanceAssurance(etat.dateEffet, Number(etat.duree))} onChange={() => undefined} aria-describedby="saisie-echeance-aide"/>

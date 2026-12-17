@@ -1,5 +1,6 @@
 // État de la saisie en agence et lecture des dossiers existants.
 // Tout ce fichier est pur (aucun React) afin d'être testé simplement.
+import {debutRenouvellement} from "../services/renouvellement";
 import {normaliserGarantiesMoto} from "../services/garanties-moto";
 import {
   objetAgence,
@@ -229,6 +230,7 @@ function lectureRenouvellement(valeur: unknown): RenouvellementAgence | null {
     numero_police: typeof r.numero_police === "string" ? r.numero_police : null,
     assureur: String(r.assureur ?? ""),
     date_expiration: r.date_expiration,
+    ...(typeof r.duree_mois === "number" ? {duree_mois: r.duree_mois} : {}),
   };
 }
 
@@ -340,11 +342,7 @@ export function appliquerReprise(etat: EtatSaisieAgence, ancien: SourceAgence): 
 }
 
 /** Lendemain de l’échéance, ou aujourd’hui si l’ancien contrat est déjà terminé. */
-export function dateEffetRenouvellement(dateExpiration: string, aujourdhui: string): string {
-  const [annee, mois, jour] = dateExpiration.split("-").map(Number);
-  const lendemain = new Date(Date.UTC(annee, mois - 1, jour + 1)).toISOString().slice(0, 10);
-  return lendemain > aujourdhui ? lendemain : aujourdhui;
-}
+export const dateEffetRenouvellement = debutRenouvellement;
 
 /** Renouvellement : tout est repris de l’ancien contrat, la date d’effet suit son échéance. */
 export function appliquerRenouvellement(etat: EtatSaisieAgence, ancien: SourceAgence, renouvellement: RenouvellementAgence, aujourdhui: string): EtatSaisieAgence {
@@ -352,6 +350,8 @@ export function appliquerRenouvellement(etat: EtatSaisieAgence, ancien: SourceAg
     ...appliquerReprise(etat, ancien),
     renouvellement,
     dateEffet: dateEffetRenouvellement(renouvellement.date_expiration, aujourdhui),
+    // Un renouvellement garde la durée de la souscription d'origine.
+    ...(renouvellement.duree_mois ? {duree: String(renouvellement.duree_mois)} : {}),
   };
 }
 

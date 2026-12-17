@@ -98,7 +98,7 @@ export function SouscriptionsAgenceView({version,utilisateur,referenceInitiale,o
       onRenouveler={ligne => {
         const {contrat,dossier} = ligne;
         if (!contrat || !dossier) return;
-        ouvrirCreation({client:ligne.client,source:dossier.reference,renouvellement:{contrat_id:contrat.id,contrat_reference:contrat.reference,numero_police:contrat.numero_police,assureur:contrat.assureur,date_expiration:contrat.date_expiration}});
+        ouvrirCreation({client:ligne.client,source:dossier.reference,renouvellement:{contrat_id:contrat.id,contrat_reference:contrat.reference,numero_police:contrat.numero_police,assureur:contrat.assureur,date_expiration:contrat.date_expiration,duree_mois:contrat.duree_mois}});
       }}
       onOuvrirSouscripteur={ligne=>setSouscripteurId(ligne.client.id)}
     /></>}

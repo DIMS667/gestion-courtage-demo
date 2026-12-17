@@ -16,6 +16,7 @@ export type PoliceSouscripteur = {
   numero_police: string; assureur: string; produit: string; libelle_produit: string; vehicule: Vehicule; statut: string;
   date_effet: string; date_expiration: string; prime_xaf: number; jours_restants: number; renouvelable: boolean;
   renouvellement_en_cours: string | null;
+  motif_non_renouvelable: string | null;
   contrat_courant: RenouvellementAgence & { demande_reference: string | null };
   avenants: AvenantPolice[];
 };
@@ -168,7 +169,8 @@ function CartePolice({ police, onRenouveler, onConsulter }: { police: PoliceSous
       </ol>
     </div>
     <footer>
-      {police.renouvellement_en_cours && <span className="souscripteur-note">Renouvellement en cours : dossier {police.renouvellement_en_cours}</span>}
+      {police.renouvellement_en_cours ? <span className="souscripteur-note">Renouvellement en cours : dossier {police.renouvellement_en_cours}</span>
+        : police.motif_non_renouvelable && <span className="souscripteur-note">{police.motif_non_renouvelable}</span>}
       <div className="souscripteur-police-actions">
         {dossier && <Button variant="outline" size="sm" onClick={() => onConsulter(dossier)}>Consulter la police</Button>}
         {police.renouvelable && <Button size="sm" onClick={onRenouveler}><RefreshCw />Renouveler</Button>}
