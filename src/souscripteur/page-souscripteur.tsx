@@ -1,6 +1,6 @@
 // Page d'un souscripteur : ses polices (avec l'historique des avenants), ses dossiers en cours, ses règlements.
-import { useEffect, useState } from "react";
-import { ArrowLeft, Car, ChevronDown, FileText, Pencil, Plus, RefreshCw, UserRound } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Car, ChevronDown, FileText, LoaderCircle, Pencil, Plus, RefreshCw, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ export type PoliceSouscripteur = {
 };
 export type ModificationPolice = {
   id: string; contrat_id: string; numero: string; nature: string; libelle_nature: string; date_effet: string;
-  details: Record<string, string>; statut: string; justificatif: boolean;
+  details: Record<string, string>; statut: string; justificatif: boolean; signe: boolean; signe_le: string | null;
 };
 type DossierEnCours = { reference: string; statut: string; libelle_produit: string; renouvellement: boolean; vehicule: Vehicule; cree_le: string; modifie_le: string };
 type Reglement = { reference: string; demande_reference: string | null; montant_xaf: number; statut: string; mode_paiement: string; date_paiement: string | null; cree_le: string };
@@ -174,16 +174,42 @@ function LignePeriode({ periode, onConsulter }: { periode: AvenantPolice; onCons
   </li>;
 }
 
-function LigneModification({ modification }: { modification: ModificationPolice }) {
+function LigneModification({ modification, onActualiser }: { modification: ModificationPolice; onActualiser: () => void }) {
   const { details } = modification;
+  const choixFichier = useRef<HTMLInputElement>(null);
+  const [depot, setDepot] = useState(false);
+  const signe = modification.statut === "signe";
+  const deposer = async (fichier: File | undefined) => {
+    if (!fichier) return;
+    setDepot(true);
+    try {
+      await apiBackoffice.deposerAvenantSigne(modification.contrat_id, modification.id, fichier);
+      toast.success(`Avenant ${modification.numero} signé et enregistré.`);
+      onActualiser();
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Dépôt de l’avenant signé impossible.");
+    } finally {
+      setDepot(false);
+      if (choixFichier.current) choixFichier.current.value = "";
+    }
+  };
   return <li>
     <span className="souscripteur-avenant-code" data-type="modification">{modification.numero}</span>
     <div>
-      <strong>{modification.libelle_nature}</strong>
-      <small>{details.ancienne_immatriculation} → {details.nouvelle_immatriculation} · effet le {dateFr(modification.date_effet)}{modification.statut === "a_signer" ? " · à faire signer" : ""}</small>
+      <strong>{modification.libelle_nature} <span className="souscripteur-badge" data-couleur={signe ? "vert" : "orange"}>
+        {signe ? `Signé le ${dateFr(modification.signe_le)}` : "À faire signer"}</span></strong>
+      <small>{details.ancienne_immatriculation} → {details.nouvelle_immatriculation} · effet le {dateFr(modification.date_effet)}</small>
     </div>
-    <Button variant="ghost" size="sm" onClick={() => void ouvrirDocument(async () =>
-      URL.createObjectURL(await apiBackoffice.telechargerAvenant(modification.contrat_id, modification.id)))}>Avenant PDF</Button>
+    {signe
+      ? <Button variant="ghost" size="sm" onClick={() => void ouvrirDocument(async () =>
+        (await apiBackoffice.obtenirLienAvenantSigne(modification.contrat_id, modification.id)).url)}>Avenant signé</Button>
+      : <Button variant="ghost" size="sm" onClick={() => void ouvrirDocument(async () =>
+        URL.createObjectURL(await apiBackoffice.telechargerAvenant(modification.contrat_id, modification.id)))}>PDF à signer</Button>}
+    <input ref={choixFichier} type="file" hidden accept="application/pdf,image/jpeg,image/png"
+      aria-label={`Avenant ${modification.numero} signé`} onChange={event => void deposer(event.target.files?.[0])} />
+    <Button variant={signe ? "ghost" : "outline"} size="sm" disabled={depot} onClick={() => choixFichier.current?.click()}
+      title={signe ? "Remplacer le scan de l’avenant signé" : "Déposer le scan de l’avenant signé par le souscripteur et la compagnie"}>
+      {depot && <LoaderCircle className="animate-spin" />}{signe ? "Remplacer" : "Déposer l’avenant signé"}</Button>
     {modification.justificatif && <Button variant="ghost" size="sm" onClick={() => void ouvrirDocument(async () =>
       (await apiBackoffice.obtenirLienJustificatifAvenant(modification.contrat_id, modification.id)).url)}>Carte grise</Button>}
   </li>;
@@ -221,7 +247,7 @@ function CartePolice({ police, onRenouveler, onConsulter, onAvenant }: { police:
       <h4>Historique des avenants</h4>
       <ol>
         {historique.map(ligne => ligne.modification
-          ? <LigneModification key={ligne.cle} modification={ligne.modification} />
+          ? <LigneModification key={ligne.cle} modification={ligne.modification} onActualiser={onAvenant} />
           : ligne.periode && <LignePeriode key={ligne.cle} periode={ligne.periode} onConsulter={onConsulter} />)}
       </ol>
     </div>

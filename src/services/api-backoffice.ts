@@ -1109,6 +1109,22 @@ export const apiBackoffice = {
     );
   },
 
+  /** Scan ou photo de l'avenant signé par le souscripteur et la compagnie : l'avenant passe à « signé ». */
+  deposerAvenantSigne(contratId: string, avenantId: string, fichier: File) {
+    const formulaire = new FormData();
+    formulaire.append("fichier", fichier);
+    return appeler<{ numero: string; statut: string }>(
+      `/backoffice/agence/contrats/${encodeURIComponent(contratId)}/avenants/${encodeURIComponent(avenantId)}/signe`,
+      { method: "PUT", body: formulaire },
+    );
+  },
+
+  obtenirLienAvenantSigne(contratId: string, avenantId: string) {
+    return appeler<LienConsultationDocument>(
+      `/backoffice/agence/contrats/${encodeURIComponent(contratId)}/avenants/${encodeURIComponent(avenantId)}/signe`,
+    );
+  },
+
   obtenirLienJustificatifAvenant(contratId: string, avenantId: string) {
     return appeler<LienConsultationDocument>(
       `/backoffice/agence/contrats/${encodeURIComponent(contratId)}/avenants/${encodeURIComponent(avenantId)}/justificatif`,

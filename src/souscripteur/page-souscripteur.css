@@ -77,3 +77,6 @@
 
 .souscripteur-avenant-code[data-type="modification"] { border-color: #11815d; color: #11815d; background: #fff; }
 .souscripteur-avenants li:first-child .souscripteur-avenant-code[data-type="modification"] { border-color: #11815d; background: #11815d; color: #fff; }
+
+.souscripteur-avenants strong .souscripteur-badge { display: inline-block; margin-left: .4rem; padding: .05rem .45rem; font-size: .7rem; vertical-align: middle; }
+.souscripteur-avenants li { flex-wrap: wrap; }
