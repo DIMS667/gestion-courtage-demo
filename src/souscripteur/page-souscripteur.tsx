@@ -1,9 +1,10 @@
 // Page d'un souscripteur : ses polices (avec l'historique des avenants), ses dossiers en cours, ses règlements.
 import { useEffect, useState } from "react";
-import { ArrowLeft, Car, FileText, Plus, RefreshCw, UserRound } from "lucide-react";
+import { ArrowLeft, Car, FileText, Pencil, Plus, RefreshCw, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { appelerAgence, type ClientAgence, type RenouvellementAgence } from "../services/agence";
+import { ModifierSouscripteur } from "./modifier-souscripteur";
 import "./page-souscripteur.css";
 
 type Vehicule = { marque: string; modele: string; immatriculation: string; numero_chassis: string; carrosserie: string } | null;
@@ -47,10 +48,11 @@ function libellePolice(police: PoliceSouscripteur): string {
   return STATUTS_CONTRAT[police.statut] ?? police.statut;
 }
 
-export function PageSouscripteur({ clientId, version, onRetour, onNouvelleSouscription, onRenouveler, onConsulter, onReprendre }: {
+export function PageSouscripteur({ clientId, version, onRetour, onFicheModifiee, onNouvelleSouscription, onRenouveler, onConsulter, onReprendre }: {
   clientId: string;
   version: number;
   onRetour: () => void;
+  onFicheModifiee: () => void;
   onNouvelleSouscription: (client: ClientAgence) => void;
   onRenouveler: (client: ClientAgence, police: PoliceSouscripteur) => void;
   onConsulter: (reference: string) => void;
@@ -59,6 +61,7 @@ export function PageSouscripteur({ clientId, version, onRetour, onNouvelleSouscr
   const cle = `${clientId}:${version}`;
   const [essai, setEssai] = useState(0);
   const [etat, setEtat] = useState<{ cle: string; synthese?: SyntheseSouscripteur; erreur?: string } | null>(null);
+  const [modification, setModification] = useState(false);
   useEffect(() => {
     let actif = true;
     appelerAgence<SyntheseSouscripteur>(`/clients/${encodeURIComponent(clientId)}/synthese`)
@@ -85,7 +88,10 @@ export function PageSouscripteur({ clientId, version, onRetour, onNouvelleSouscr
               <p className="souscripteur-resume">{synthese.polices.length} police{synthese.polices.length > 1 ? "s" : ""} · client depuis le {dateFr(client.cree_le)}</p>
             </div>
           </div>
-          <Button onClick={() => onNouvelleSouscription(client)}><Plus />Nouvelle souscription</Button>
+          <div className="souscripteur-actions-entete">
+            <Button variant="outline" onClick={() => setModification(true)}><Pencil />Modifier ses informations</Button>
+            <Button onClick={() => onNouvelleSouscription(client)}><Plus />Nouvelle souscription</Button>
+          </div>
           <dl className="souscripteur-infos">
             {([["Téléphone", client.numero_telephone], ["E-mail", client.adresse_email], ["NIU", client.nui], ["N° CNI", client.numero_cni], ["Adresse", [client.adresse, client.ville].filter(Boolean).join(", ")]] as const).map(([libelle, valeur]) =>
               <div key={libelle}><dt>{libelle}</dt><dd>{valeur || "—"}</dd></div>)}
@@ -126,6 +132,8 @@ export function PageSouscripteur({ clientId, version, onRetour, onNouvelleSouscr
               </li>)}
             </ul>}
         </section>
+        {modification && <ModifierSouscripteur client={client} onFermer={() => setModification(false)}
+          onEnregistre={fiche => { setModification(false); setEtat({ cle, synthese: { ...synthese, client: fiche } }); onFicheModifiee(); }} />}
       </>}
   </section>;
 }

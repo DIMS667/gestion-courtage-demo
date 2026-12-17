@@ -61,3 +61,11 @@
   .souscripteur-police > header { flex-wrap: wrap; }
   .souscripteur-liste li { flex-wrap: wrap; }
 }
+
+.souscripteur-actions-entete { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
+.souscripteur-modifier[data-slot="dialog-content"] { width: min(48rem, calc(100vw - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); grid-template-rows: auto minmax(0, 1fr) auto; }
+.souscripteur-modifier-corps { display: grid; gap: 1rem; overflow-y: auto; padding-right: .25rem; }
+.souscripteur-modifier-corps h3 { margin: .25rem 0 0; font-size: .95rem; font-weight: 650; color: #10294b; }
+.souscripteur-modifier-erreur { margin: 0; color: #b42318; font-size: .875rem; }
+.souscripteur-modifier .agency-native-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+@media (max-width: 640px) { .souscripteur-modifier .agency-native-grid { grid-template-columns: minmax(0, 1fr); } }

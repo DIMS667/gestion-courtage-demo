@@ -79,7 +79,7 @@ export function SouscriptionsAgenceView({version,utilisateur,referenceInitiale,o
     ouvrirCreation({client,source:demande_reference??undefined,renouvellement:contrat});
   };
   return <>
-    {souscripteurId?<PageSouscripteur clientId={souscripteurId} version={version+versionLocale} onRetour={()=>setSouscripteurId(null)}
+    {souscripteurId?<PageSouscripteur clientId={souscripteurId} version={version+versionLocale} onRetour={()=>setSouscripteurId(null)} onFicheModifiee={actualiser}
       onNouvelleSouscription={client=>ouvrirCreation({client})} onRenouveler={renouvelerPolice}
       onConsulter={reference=>{annulerReprise();onConsulter(reference);}} onReprendre={(client,reference)=>void reprendre({client},reference)}/>:<>
     <div className="module-heading"><div><p className="eyebrow">Production</p><h1>Souscription en agence</h1><p>Retrouvez les dossiers et les polices des clients servis en agence.</p></div><Button onClick={()=>ouvrirCreation({})}><Plus/>Nouvelle souscription</Button></div>
