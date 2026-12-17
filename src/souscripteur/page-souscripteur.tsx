@@ -141,6 +141,11 @@ export function PageSouscripteur({ clientId, version, onRetour, onFicheModifiee,
 
 function CartePolice({ police, onRenouveler, onConsulter }: { police: PoliceSouscripteur; onRenouveler: () => void; onConsulter: (reference: string) => void }) {
   const dossier = police.contrat_courant.demande_reference;
+  // Bouton visible pour toute police auto émise ; grisé avec la raison quand on ne peut pas renouveler.
+  const renouvellement = police.produit === "automobile" && (police.statut === "actif" || police.statut === "expire");
+  const raison = police.renouvelable ? null
+    : police.renouvellement_en_cours ? `Renouvellement déjà en cours : dossier ${police.renouvellement_en_cours}.`
+    : police.motif_non_renouvelable ?? "Un renouvellement de cette police est déjà en préparation.";
   return <article className="souscripteur-police">
     <header>
       <span className="souscripteur-police-icone" aria-hidden="true">{police.produit === "automobile" ? <Car /> : <FileText />}</span>
@@ -169,11 +174,13 @@ function CartePolice({ police, onRenouveler, onConsulter }: { police: PoliceSous
       </ol>
     </div>
     <footer>
-      {police.renouvellement_en_cours ? <span className="souscripteur-note">Renouvellement en cours : dossier {police.renouvellement_en_cours}</span>
-        : police.motif_non_renouvelable && <span className="souscripteur-note">{police.motif_non_renouvelable}</span>}
       <div className="souscripteur-police-actions">
         {dossier && <Button variant="outline" size="sm" onClick={() => onConsulter(dossier)}>Consulter la police</Button>}
-        {police.renouvelable && <Button size="sm" onClick={onRenouveler}><RefreshCw />Renouveler</Button>}
+        {renouvellement && <div className="souscripteur-renouveler">
+          <Button size="sm" onClick={onRenouveler} disabled={!police.renouvelable}
+            aria-describedby={raison ? `raison-${police.numero_police}` : undefined}><RefreshCw />Renouveler</Button>
+          {raison && <small id={`raison-${police.numero_police}`}>{raison}</small>}
+        </div>}
       </div>
     </footer>
   </article>;

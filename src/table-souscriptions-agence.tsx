@@ -63,8 +63,9 @@ function ActionsLigne({
 
   const consulter = () => onConsulter(dossier.reference);
   // Fenêtre de 7 jours autour de l'échéance et année de la police : voir services/renouvellement.ts.
-  const renouvelable = contrat?.produit === "automobile" && (contrat.statut === "actif" || contrat.statut === "expire")
-    && motifRenouvellementImpossible(contrat, dateCouranteCameroun()) === null;
+  const emisAuto = contrat?.produit === "automobile" && (contrat.statut === "actif" || contrat.statut === "expire");
+  const motifRenouvellement = emisAuto ? motifRenouvellementImpossible(contrat, dateCouranteCameroun()) : null;
+  const renouvelable = emisAuto && motifRenouvellement === null;
   const renouveler = () => onRenouveler(ligne);
   const estResponsable = dossier.responsable?.id === utilisateurId;
   const reprendre = estResponsable && !contrat && !["police_disponible", "finalisee"].includes(dossier.statut);
@@ -74,7 +75,7 @@ function ActionsLigne({
   const libelle = preparer ? "Établir la police" : reprendre ? "Reprendre la souscription" : principaleRenouveler ? "Renouveler le contrat" : "Consulter le dossier";
   const attente = (reprendre || preparer) && repriseEnCours === dossier.reference;
   // « Nouveau contrat » n'existe plus : une affaire nouvelle part de « Nouvelle souscription ».
-  const avecMenu = reprendre || preparer || principaleRenouveler || renouvelable;
+  const avecMenu = reprendre || preparer || principaleRenouveler || emisAuto;
   const choisir = (callback: () => void) => {
     choixMenu.current = true;
     callback();
@@ -115,6 +116,12 @@ function ActionsLigne({
           )}
           {renouvelable && !principaleRenouveler && (
             <DropdownMenuItem onSelect={() => choisir(renouveler)}><RefreshCw aria-hidden="true" />Renouveler le contrat</DropdownMenuItem>
+          )}
+          {emisAuto && motifRenouvellement && (
+            <DropdownMenuItem disabled className="agency-list-popup-inactif">
+              <RefreshCw aria-hidden="true" />
+              <span>Renouveler le contrat<small>{motifRenouvellement}</small></span>
+            </DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>}

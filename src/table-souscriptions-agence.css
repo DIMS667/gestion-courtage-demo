@@ -305,3 +305,8 @@
 .agency-list-row-cliquable:hover > td { background: #f6f8fb; }
 .agency-list-client-lien { display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .agency-list-client-lien:hover strong, .agency-list-client-lien:focus-visible strong { color: #155fa0; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Action indisponible : grisée, avec la raison en dessous. */
+.agency-list-popup [data-slot="dropdown-menu-item"].agency-list-popup-inactif { align-items: flex-start; max-width: 20rem; white-space: normal; }
+.agency-list-popup-inactif > span { display: grid; gap: .2rem; }
+.agency-list-popup-inactif small { color: #4a5a70; font-size: .75rem; font-weight: 400; line-height: 1.35; }
