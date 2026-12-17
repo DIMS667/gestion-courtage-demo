@@ -151,10 +151,10 @@ export function TableSouscriptionsAgence(props: Props) {
           <Search aria-hidden="true" />
           <Input
             type="search"
-            aria-label="Rechercher une souscription ou un client"
+            aria-label="Rechercher une souscription ou un souscripteur"
             value={recherche}
             onChange={event => onRecherche(event.target.value)}
-            placeholder="Client, téléphone, NIU, CNI ou référence…"
+            placeholder="Souscripteur, téléphone, NIU, CNI ou référence…"
           />
         </label>
       </div>
@@ -170,7 +170,7 @@ export function TableSouscriptionsAgence(props: Props) {
             <TableHeader role="rowgroup">
               <TableRow role="row">
                 <TableHead role="columnheader" scope="col">Dossier</TableHead>
-                <TableHead role="columnheader" scope="col">Client</TableHead>
+                <TableHead role="columnheader" scope="col">Souscripteur</TableHead>
                 <TableHead role="columnheader" scope="col" className="agency-list-produit">Produit</TableHead>
                 <TableHead role="columnheader" scope="col" className="agency-list-responsable">Gestionnaire</TableHead>
                 <TableHead role="columnheader" scope="col" className="agency-list-date">Créée le</TableHead>
