@@ -1,5 +1,5 @@
-// Affaire nouvelle : refusée tant que la police du véhicule est en cours, suspendue ou renouvelable.
-// Une fois le délai de renouvellement passé, la nouvelle souscription est acceptée. Le serveur décide.
+// Affaire nouvelle : refusée tant que la police du véhicule est en cours ou suspendue (on la renouvelle).
+// Une fois la police terminée, la nouvelle souscription est acceptée. Le serveur décide.
 import {useEffect, useState} from "react";
 import {appelerAgence} from "../services/api-backoffice";
 import {estMotorise, type EtatSaisieAgence} from "./etat";

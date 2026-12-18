@@ -40,11 +40,12 @@ type Props = {
 };
 
 function ActionsLigne({
-  ligne, utilisateurId, repriseEnCours, onConsulter, onReprendre, onNouveauContrat, onRenouveler, aRenouveler,
+  ligne, utilisateurId, repriseEnCours, onConsulter, onReprendre, onNouveauContrat, onRenouveler, aRenouveler, dejaRenouvele,
 }: Pick<Props, "utilisateurId" | "repriseEnCours" | "onConsulter" | "onReprendre" | "onNouveauContrat" | "onRenouveler"> & {
   ligne: LigneAgence;
   /** Le contrat arrive à échéance ou est terminé : « Renouveler » devient l'action principale. */
   aRenouveler: boolean;
+  dejaRenouvele: boolean;
 }) {
   const choixMenu = useRef(false);
   const { client, dossier, contrat } = ligne;
@@ -62,9 +63,11 @@ function ActionsLigne({
   }
 
   const consulter = () => onConsulter(dossier.reference);
-  // Fenêtre de 7 jours autour de l'échéance et année de la police : voir services/renouvellement.ts.
+  // Année de la police : voir services/renouvellement.ts. Une période déjà suivie d'une autre ne se renouvelle plus.
   const emisAuto = contrat?.produit === "automobile" && (contrat.statut === "actif" || contrat.statut === "expire");
-  const motifRenouvellement = emisAuto ? motifRenouvellementImpossible(contrat, dateCouranteCameroun()) : null;
+  const motifRenouvellement = !emisAuto ? null
+    : dejaRenouvele ? "Déjà renouvelé : la période suivante est enregistrée."
+    : motifRenouvellementImpossible(contrat, dateCouranteCameroun());
   const renouvelable = emisAuto && motifRenouvellement === null;
   const renouveler = () => onRenouveler(ligne);
   const estResponsable = dossier.responsable?.id === utilisateurId;
@@ -243,6 +246,7 @@ export function TableSouscriptionsAgence(props: Props) {
                         onNouveauContrat={props.onNouveauContrat}
                         onRenouveler={props.onRenouveler}
                         aRenouveler={etat.libelle === "Expire bientôt" || etat.libelle === "Terminé"}
+                        dejaRenouvele={!!contrat?.numero_police && lignes.some(l => l.contrat?.numero_police === contrat.numero_police && l.contrat.date_effet > contrat.date_effet)}
                       />
                     </TableCell>
                   </TableRow>
