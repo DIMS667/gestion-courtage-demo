@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { appelerAgence, type ClientAgence, type RenouvellementAgence } from "../services/agence";
 import { apiBackoffice } from "../services/api-backoffice";
 import { AvenantImmatriculation } from "./avenant-immatriculation";
+import { AvenantReprise, AvenantSuspension } from "./avenant-suspension";
 import { ModifierSouscripteur } from "./modifier-souscripteur";
 import "./page-souscripteur.css";
 
@@ -23,19 +24,26 @@ export type PoliceSouscripteur = {
   motif_non_renouvelable: string | null;
   contrat_courant: RenouvellementAgence & { demande_reference: string | null };
   avenants: AvenantPolice[];
-  /** Avenants de modification (A1, A2…), sans effet sur la prime. */
+  /** Avenants de modification (A1, A2…) : plaque, suspension, remise en vigueur. */
   modifications: ModificationPolice[];
   motif_avenant_impossible: string | null;
+  motif_suspension_impossible: string | null;
+  /** Suspension commencée ou prévue ; null quand la garantie suit son cours normal. */
+  suspension: SuspensionPolice | null;
+};
+export type SuspensionPolice = {
+  debut: string; reprise_prevue: string | null; limite: string; jours_avant_resiliation: number | null;
+  motif_reprise_impossible: string | null;
 };
 export type ModificationPolice = {
   id: string; contrat_id: string; numero: string; nature: string; libelle_nature: string; date_effet: string;
-  details: Record<string, string>; statut: string; justificatif: boolean; signe: boolean; signe_le: string | null;
+  details: Record<string, unknown>; statut: string; justificatif: boolean; signe: boolean; signe_le: string | null;
 };
 type DossierEnCours = { reference: string; statut: string; libelle_produit: string; renouvellement: boolean; vehicule: Vehicule; cree_le: string; modifie_le: string };
 type Reglement = { reference: string; demande_reference: string | null; montant_xaf: number; statut: string; mode_paiement: string; date_paiement: string | null; cree_le: string };
 export type SyntheseSouscripteur = { client: ClientAgence; polices: PoliceSouscripteur[]; dossiers_en_cours: DossierEnCours[]; reglements: Reglement[] };
 
-const STATUTS_CONTRAT: Record<string, string> = { en_preparation: "En préparation", actif: "En cours", expire: "Expirée" };
+const STATUTS_CONTRAT: Record<string, string> = { en_preparation: "En préparation", actif: "En cours", expire: "Expirée", suspendu: "Suspendue", resilie: "Résiliée" };
 const STATUTS_DOSSIER: Record<string, string> = {
   nouvelle: "Brouillon", en_analyse: "En analyse", propositions_disponibles: "Offres proposées", offre_selectionnee: "Offre choisie",
   documents_requis: "Documents requis", paiement_en_attente: "Paiement en attente", contrat_en_preparation: "Police à établir",
@@ -48,7 +56,8 @@ const dateFr = (valeur: string | null | undefined) => (valeur ? new Date(`${vale
 const vehiculeTexte = (v: Vehicule) => (v ? [[v.marque, v.modele].filter(Boolean).join(" "), v.immatriculation].filter(Boolean).join(" · ") : "");
 
 function couleurPolice(police: PoliceSouscripteur): string {
-  if (police.statut === "expire" || police.jours_restants < 0) return "rouge";
+  if (police.statut === "suspendu") return "orange";
+  if (police.statut === "resilie" || police.statut === "expire" || police.jours_restants < 0) return "rouge";
   if (police.statut === "actif" && police.jours_restants <= 45) return "orange";
   if (police.statut === "actif") return "vert";
   return "bleu";
@@ -174,8 +183,31 @@ function LignePeriode({ periode, onConsulter }: { periode: AvenantPolice; onCons
   </li>;
 }
 
+/** Ce que change l'avenant, en une ligne. */
+function resumeModification({ nature, details, date_effet }: ModificationPolice): string {
+  const texte = (cle: string) => String(details[cle] ?? "");
+  if (nature === "suspension") return `Garantie en pause à partir du ${dateFr(date_effet)} · ${texte("motif")}`;
+  if (nature === "remise_en_vigueur") {
+    const suite = details.avantage === "report" ? `échéance reportée au ${dateFr(texte("echeance"))}`
+      : details.avantage === "remboursement" ? `remboursement de ${montant(Number(details.remboursement_xaf))}` : "échéance inchangée";
+    return `Reprise le ${dateFr(date_effet)} après ${texte("jours_suspendus")} jours · ${suite}`;
+  }
+  return `${texte("ancienne_immatriculation")} → ${texte("nouvelle_immatriculation")} · effet le ${dateFr(date_effet)}`;
+}
+
+/** Bandeau de la police : suspension prévue, en cours, ou résiliation après 12 mois. */
+function BandeauSuspension({ police, suspension }: { police: PoliceSouscripteur; suspension: SuspensionPolice }) {
+  const { debut, reprise_prevue: reprise, limite, jours_avant_resiliation: reste } = suspension;
+  const urgent = police.statut === "resilie" || (reste !== null && reste <= 30);
+  return <p className="souscripteur-suspension" role="status" data-urgent={urgent || undefined}>
+    {police.statut === "resilie" ? `Police résiliée : suspendue depuis le ${dateFr(debut)}, elle n’a pas été remise en vigueur au plus tard le ${dateFr(limite)}.`
+      : police.statut !== "suspendu" ? `Suspension prévue le ${dateFr(debut)}. Le véhicule reste couvert jusque-là.`
+      : reprise ? `Suspendue depuis le ${dateFr(debut)}, reprise le ${dateFr(reprise)}. Aucun sinistre n’est couvert d’ici là.`
+      : `Suspendue depuis le ${dateFr(debut)} : aucun sinistre n’est couvert. Sans remise en vigueur au plus tard le ${dateFr(limite)}, la police sera résiliée${reste !== null && reste <= 30 ? ` (dans ${reste} j)` : ""}.`}
+  </p>;
+}
+
 function LigneModification({ modification, onActualiser }: { modification: ModificationPolice; onActualiser: () => void }) {
-  const { details } = modification;
   const choixFichier = useRef<HTMLInputElement>(null);
   const [depot, setDepot] = useState(false);
   const signe = modification.statut === "signe";
@@ -198,7 +230,7 @@ function LigneModification({ modification, onActualiser }: { modification: Modif
     <div>
       <strong>{modification.libelle_nature} <span className="souscripteur-badge" data-couleur={signe ? "vert" : "orange"}>
         {signe ? `Signé le ${dateFr(modification.signe_le)}` : "À faire signer"}</span></strong>
-      <small>{details.ancienne_immatriculation} → {details.nouvelle_immatriculation} · effet le {dateFr(modification.date_effet)}</small>
+      <small>{resumeModification(modification)}</small>
     </div>
     {signe
       ? <Button variant="ghost" size="sm" onClick={() => void ouvrirDocument(async () =>
@@ -217,15 +249,18 @@ function LigneModification({ modification, onActualiser }: { modification: Modif
 
 function CartePolice({ police, onRenouveler, onConsulter, onAvenant }: { police: PoliceSouscripteur; onRenouveler: () => void; onConsulter: (reference: string) => void; onAvenant: () => void }) {
   const dossier = police.contrat_courant.demande_reference;
-  const [avenantOuvert, setAvenantOuvert] = useState(false);
+  const [avenantOuvert, setAvenantOuvert] = useState<"immatriculation" | "suspension" | "reprise" | null>(null);
   // Historique : périodes (AN, R1…) et modifications (A1…), de la plus récente à la plus ancienne.
   const historique = [
     ...police.avenants.map(periode => ({ cle: `p-${periode.contrat_id}`, date: periode.date_effet, ordre: 0, periode, modification: undefined })),
     ...police.modifications.map(modification => ({ cle: `m-${modification.id}`, date: modification.date_effet, ordre: 1, periode: undefined, modification })),
   ].sort((a, b) => b.date.localeCompare(a.date) || b.ordre - a.ordre);
-  const raisonAvenant = police.motif_avenant_impossible;
+  // À remettre en vigueur : suspension enregistrée sans date de reprise, et reprise encore possible.
+  const reprise = !!police.suspension && !police.suspension.reprise_prevue && !police.suspension.motif_reprise_impossible;
+  const raisonAvenant = reprise ? null : police.motif_avenant_impossible;
+  const avenantEnregistre = () => { setAvenantOuvert(null); onAvenant(); };
   // Bouton visible pour toute police auto émise ; grisé avec la raison quand on ne peut pas renouveler.
-  const renouvellement = police.produit === "automobile" && (police.statut === "actif" || police.statut === "expire");
+  const renouvellement = police.produit === "automobile" && police.statut !== "en_preparation";
   const raison = police.renouvelable ? null
     : police.renouvellement_en_cours ? `Renouvellement déjà en cours : dossier ${police.renouvellement_en_cours}.`
     : police.motif_non_renouvelable ?? "Un renouvellement de cette police est déjà en préparation.";
@@ -238,6 +273,7 @@ function CartePolice({ police, onRenouveler, onConsulter, onAvenant }: { police:
       </div>
       <span className="souscripteur-badge" data-couleur={couleurPolice(police)}>{libellePolice(police)}</span>
     </header>
+    {police.suspension && <BandeauSuspension police={police} suspension={police.suspension} />}
     <dl className="souscripteur-police-faits">
       <div><dt>Compagnie</dt><dd>{police.assureur}</dd></div>
       <div><dt>Période en cours</dt><dd>du {dateFr(police.date_effet)} au {dateFr(police.date_expiration)}</dd></div>
@@ -261,7 +297,11 @@ function CartePolice({ police, onRenouveler, onConsulter, onAvenant }: { police:
                 aria-describedby={raisonAvenant ? `raison-avenant-${police.numero_police}` : undefined}>Avenant<ChevronDown /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setAvenantOuvert(true)}>Changement d’immatriculation</DropdownMenuItem>
+              {reprise && <DropdownMenuItem onSelect={() => setAvenantOuvert("reprise")}>Remise en vigueur</DropdownMenuItem>}
+              {!police.motif_avenant_impossible && <DropdownMenuItem onSelect={() => setAvenantOuvert("immatriculation")}>Changement d’immatriculation</DropdownMenuItem>}
+              {!reprise && <DropdownMenuItem disabled={!!police.motif_suspension_impossible} onSelect={() => setAvenantOuvert("suspension")}>
+                <span>Suspension de garantie{police.motif_suspension_impossible && <small className="souscripteur-menu-raison">{police.motif_suspension_impossible}</small>}</span>
+              </DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>
           {raisonAvenant && <small id={`raison-avenant-${police.numero_police}`}>{raisonAvenant}</small>}
@@ -273,9 +313,13 @@ function CartePolice({ police, onRenouveler, onConsulter, onAvenant }: { police:
         </div>}
       </div>
     </footer>
-    {avenantOuvert && <AvenantImmatriculation contratId={police.contrat_courant.contrat_id} numeroPolice={police.numero_police}
+    {avenantOuvert === "suspension" && <AvenantSuspension contratId={police.contrat_courant.contrat_id} numeroPolice={police.numero_police}
+      echeance={police.date_expiration} onFermer={() => setAvenantOuvert(null)} onEnregistre={avenantEnregistre} />}
+    {avenantOuvert === "reprise" && police.suspension && <AvenantReprise contratId={police.contrat_courant.contrat_id} numeroPolice={police.numero_police}
+      debut={police.suspension.debut} limite={police.suspension.limite} onFermer={() => setAvenantOuvert(null)} onEnregistre={avenantEnregistre} />}
+    {avenantOuvert === "immatriculation" && <AvenantImmatriculation contratId={police.contrat_courant.contrat_id} numeroPolice={police.numero_police}
       ancienne={police.vehicule?.immatriculation ?? ""} debutPeriode={police.date_effet}
-      onFermer={() => setAvenantOuvert(false)} onEnregistre={() => { setAvenantOuvert(false); onAvenant(); }} />}
+      onFermer={() => setAvenantOuvert(null)} onEnregistre={avenantEnregistre} />}
   </article>;
 }
 

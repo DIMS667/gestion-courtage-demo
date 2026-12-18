@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {etatContrat, referencePolice} from "./etat-ligne";
 
-const contrat = (date_effet: string, date_expiration: string, statut: "actif" | "expire" | "en_preparation" = "actif") =>
+const contrat = (date_effet: string, date_expiration: string, statut: "actif" | "expire" | "en_preparation" | "suspendu" | "resilie" = "actif") =>
   ({statut, date_effet, date_expiration});
 
 describe("statut du contrat dans le tableau agence", () => {
@@ -24,6 +24,10 @@ describe("statut du contrat dans le tableau agence", () => {
   it("terminé le lendemain de l'échéance", () => {
     expect(etatContrat(contrat("2026-01-01", "2026-12-31"), "2027-01-01").libelle).toBe("Terminé");
     expect(etatContrat(contrat("2026-01-01", "2026-12-31", "expire"), "2026-06-01").libelle).toBe("Terminé");
+  });
+  it("suspendu ou résilié, même avant l'échéance", () => {
+    expect(etatContrat(contrat("2026-01-01", "2026-12-31", "suspendu"), "2026-06-01").libelle).toBe("Suspendu");
+    expect(etatContrat(contrat("2026-01-01", "2026-12-31", "resilie"), "2027-06-01").libelle).toBe("Résilié");
   });
   it("à venir avant la date d'effet", () => {
     expect(etatContrat(contrat("2027-01-01", "2027-12-31"), "2026-12-16")).toMatchObject({libelle: "À venir", detail: "Commence dans 16 jours"});

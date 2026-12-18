@@ -23,7 +23,7 @@ const modes: Record<string, string> = {
   mtn_momo: "MTN MoMo",
   orange_money: "Orange Money",
 };
-const statuts = { en_preparation: "En préparation", actif: "Actif", expire: "Expiré" };
+const statuts = { en_preparation: "En préparation", actif: "Actif", expire: "Expiré", suspendu: "Suspendu", resilie: "Résilié" };
 const montant = (valeur: number) => `${valeur.toLocaleString("fr-FR")} FCFA`;
 const date = (valeur: string) => new Date(`${valeur.slice(0, 10)}T12:00:00`).toLocaleDateString("fr-FR");
 

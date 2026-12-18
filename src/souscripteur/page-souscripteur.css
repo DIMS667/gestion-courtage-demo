@@ -80,3 +80,14 @@
 
 .souscripteur-avenants strong .souscripteur-badge { display: inline-block; margin-left: .4rem; padding: .05rem .45rem; font-size: .7rem; vertical-align: middle; }
 .souscripteur-avenants li { flex-wrap: wrap; }
+
+.souscripteur-suspension { margin: 0; padding: .7rem 1.25rem; background: #fff4e5; color: #8a3a06; font-size: .85rem; border-bottom: 1px solid #f5dcbb; }
+.souscripteur-suspension[data-urgent] { background: #fdecea; color: #b42318; border-bottom-color: #f6cfca; }
+.souscripteur-menu-raison { display: block; max-width: 17rem; white-space: normal; font-size: .75rem; line-height: 1.35; }
+.souscripteur-choix { display: grid; gap: .5rem; margin: 0; padding: 0; border: 0; }
+.souscripteur-choix legend { margin-bottom: .4rem; font-size: .85rem; font-weight: 600; }
+.souscripteur-choix label, .souscripteur-case { display: flex; align-items: flex-start; gap: .6rem; padding: .7rem .85rem; border: 1px solid #cfd8e3; border-radius: 10px; font-size: .875rem; cursor: pointer; }
+.souscripteur-choix label:has(input:checked), .souscripteur-case:has(input:checked) { border-color: #155fa0; background: #eaf2fb; }
+.souscripteur-choix input, .souscripteur-case input { margin-top: .2rem; accent-color: #155fa0; }
+.souscripteur-choix strong { display: block; font-weight: 600; }
+.souscripteur-choix small { display: block; color: #4a5a70; font-size: .8rem; }

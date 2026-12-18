@@ -454,7 +454,7 @@ export type ContratAssuranceBackoffice = {
   prime_xaf: number;
   duree_mois: number;
   franchise_xaf: number;
-  statut: "en_preparation" | "actif" | "expire";
+  statut: "en_preparation" | "actif" | "expire" | "suspendu" | "resilie";
   date_effet: string;
   date_expiration: string;
   garanties: string[];

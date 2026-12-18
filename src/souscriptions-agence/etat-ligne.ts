@@ -29,6 +29,8 @@ const ecartJours = (de: string, a: string) => Math.round((jour(a) - jour(de)) / 
 /** Contrat émis : à venir, en cours, bientôt échu ou terminé, selon la date du jour au Cameroun. */
 export function etatContrat(contrat: Pick<ContratAssuranceBackoffice, "statut" | "date_effet" | "date_expiration">, aujourdhui: string): EtatLigne {
   if (contrat.statut === "en_preparation") return {libelle: "Police à établir", couleur: "bleu"};
+  if (contrat.statut === "suspendu") return {libelle: "Suspendu", couleur: "orange", detail: "Garantie en pause"};
+  if (contrat.statut === "resilie") return {libelle: "Résilié", couleur: "gris", detail: "Suspendu plus de 12 mois"};
   if (contrat.statut === "expire" || aujourdhui > contrat.date_expiration) return {libelle: "Terminé", couleur: "gris"};
   if (aujourdhui < contrat.date_effet) {
     const jours = ecartJours(aujourdhui, contrat.date_effet);

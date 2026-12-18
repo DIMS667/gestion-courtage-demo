@@ -1812,7 +1812,7 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
             <TableCell><strong>{money.format(contrat.prime_xaf)}</strong></TableCell>
             <TableCell>{displayDate(contrat.date_effet)}</TableCell>
             <TableCell>{contrat.police_disponible ? <Badge variant="secondary">Déposée</Badge> : <Badge variant="outline">À déposer</Badge>}</TableCell>
-            <TableCell><StatusBadge value={contrat.statut === "actif" ? "Actif" : contrat.statut === "expire" ? "Expiré" : "À préparer"} /></TableCell>
+            <TableCell><StatusBadge value={contrat.statut === "actif" ? "Actif" : contrat.statut === "expire" ? "Expiré" : contrat.statut === "suspendu" ? "Suspendu" : contrat.statut === "resilie" ? "Résilié" : "À préparer"} /></TableCell>
             <TableCell>{contrat.statut === "en_preparation" ? (peutPreparer ? <Button size="sm" onClick={() => ouvrirPreparation(contrat)}>Préparer la police</Button> : <Badge variant="outline">Prise en charge requise</Badge>) : "—"}</TableCell>
           </TableRow>;
         })}</TableBody>

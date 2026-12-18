@@ -266,7 +266,7 @@ export function PoliceAgence({dossier, offre, paiement, contrat, emission, erreu
   onReessayer: () => void;
   onTerminer: () => void;
 }) {
-  const active = contrat?.statut === "actif" && contrat.police_disponible;
+  const active = !!contrat && ["actif", "suspendu", "resilie"].includes(contrat.statut) && contrat.police_disponible;
   const enAttenteDuSolde = !emission && !erreurEmission && contrat?.statut === "en_preparation" && Boolean(contrat.informations_police?.paiement_fractionne);
   return <div className="reglement-agence">
     <div className="police-bandeau" role="status">
