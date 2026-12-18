@@ -81,7 +81,7 @@ export function EtapeVehicule({etat, maj, parametres, lectureSeule, onAssureChan
         {dejaAssure?.deja_assure && <div className="saisie-deja-assure saisie-pleine-largeur" role="alert">
           <AlertTriangle size={18} aria-hidden="true"/>
           <div>
-            <strong>{dejaAssure.meme_client ? "Ce véhicule est déjà assuré chez nous : il faut le renouveler" : "Ce véhicule est déjà assuré chez nous"}</strong>
+            <strong>{dejaAssure.meme_client ? "Ce véhicule a déjà une police chez nous" : "Ce véhicule est déjà assuré chez nous"}</strong>
             <p>{dejaAssure.message}</p>
           </div>
         </div>}

@@ -212,9 +212,9 @@ describe("formule de l'IPT", () => {
 
 describe("véhicule déjà assuré", () => {
   const renouvellement = {contrat_id: "c-1", contrat_reference: "CTR-1", numero_police: "POL-1", assureur: "Compagnie", date_expiration: "2098-12-31"};
-  it("renouvellement : ne cherche le chevauchement qu'une fois le véhicule et la période connus", () => {
+  it("cherche le chevauchement, aussi pour une affaire nouvelle, une fois le véhicule et la période connus", () => {
     expect(parametresRecherche(voiture({renouvellement}))).toBeNull();
-    expect(parametresRecherche(voiture({vehicule: {...voiture().vehicule, immatriculation: "LT 123 AB"}}))).toBeNull();
+    expect(parametresRecherche(voiture({vehicule: {...voiture().vehicule, immatriculation: "LT 123 AB"}}))).toContain("date_effet=2099-01-01");
     const etat = voiture({renouvellement, vehicule: {...voiture().vehicule, immatriculation: "LT 123 AB"}});
     const parametres = new URLSearchParams(parametresRecherche(etat, "SAG-1") ?? "");
     expect(parametres.get("immatriculation")).toBe("LT 123 AB");

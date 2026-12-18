@@ -1,5 +1,5 @@
-// Affaire nouvelle : un véhicule qui a déjà un contrat chez nous ne peut pas être souscrit à nouveau.
-// Pour le même client, on passe par « Renouveler ». Le serveur refuse de toute façon.
+// Affaire nouvelle : refusée tant que la police du véhicule est en cours, suspendue ou renouvelable.
+// Une fois le délai de renouvellement passé, la nouvelle souscription est acceptée. Le serveur décide.
 import {useEffect, useState} from "react";
 import {appelerAgence} from "../services/api-backoffice";
 import {estMotorise, type EtatSaisieAgence} from "./etat";
