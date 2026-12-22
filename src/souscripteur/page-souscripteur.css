@@ -91,3 +91,8 @@
 .souscripteur-choix input, .souscripteur-case input { margin-top: .2rem; accent-color: #155fa0; }
 .souscripteur-choix strong { display: block; font-weight: 600; }
 .souscripteur-choix small { display: block; color: #4a5a70; font-size: .8rem; }
+
+.souscripteur-explication { display: flex; gap: .65rem; align-items: flex-start; padding: .8rem .95rem; border: 1px solid #bcd3ec; border-radius: 10px; background: #eef5fc; color: #173a5e; font-size: .85rem; line-height: 1.45; }
+.souscripteur-explication svg { flex: none; margin-top: .1rem; color: #155fa0; }
+.souscripteur-explication p { margin: 0; }
+.souscripteur-explication strong { display: block; margin-bottom: .15rem; font-weight: 600; }

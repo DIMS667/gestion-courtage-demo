@@ -1,7 +1,7 @@
 // Suspension de garantie puis remise en vigueur (Code CIMA art. 7 et 16, règle des 3/4 de la compagnie).
 // Les calculs (jours, report, remboursement) viennent du serveur : partage/souscriptions/suspension.py.
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { LoaderCircle } from "lucide-react";
+import { Info, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -58,6 +58,14 @@ function CadreAvenant({ titre, description, formulaire, bloque, envoi, erreur, o
   </Dialog>;
 }
 
+/** Encadré qui explique au gestionnaire pourquoi un choix n'est pas proposé. */
+function Explication({ titre, children }: { titre: string; children: ReactNode }) {
+  return <div className="souscripteur-explication" role="note">
+    <Info aria-hidden="true" size={18} />
+    <p><strong>{titre}</strong>{children}</p>
+  </div>;
+}
+
 function useEnvoi(onEnregistre: () => void) {
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
@@ -82,7 +90,7 @@ function Commentaire({ valeur, onChange }: { valeur: string; onChange: (valeur: 
   </label>;
 }
 
-export function AvenantSuspension({ contratId, numeroPolice, echeance, onFermer, onEnregistre }: Props & { echeance: string }) {
+export function AvenantSuspension({ contratId, numeroPolice, echeance, avertissement, onFermer, onEnregistre }: Props & { echeance: string; avertissement?: string | null }) {
   const aujourdhui = dateCouranteCameroun();
   const [debut, setDebut] = useState(aujourdhui);
   const [motif, setMotif] = useState<keyof typeof MOTIFS>("panne");
@@ -93,6 +101,7 @@ export function AvenantSuspension({ contratId, numeroPolice, echeance, onFermer,
   return <CadreAvenant titre="Avenant — suspension de garantie" formulaire="form-avenant-suspension" envoi={envoi} erreur={erreur} onFermer={onFermer}
     description={`Police ${numeroPolice}. Pendant la suspension, aucun sinistre n’est couvert et le véhicule ne doit pas circuler.`}
     onValider={() => void envoyer(chemin(contratId, "avenants/suspension"), { date_debut: debut, motif, suite_sinistre: suiteSinistre, documents_restitues: restitues, commentaire })}>
+    {avertissement && <Explication titre="Un seul choix possible à la remise en vigueur">{avertissement}</Explication>}
     <div className="agency-native-grid">
       <label className="agency-field" htmlFor="suspension-debut"><span>Début de la suspension <span aria-hidden="true">*</span></span>
         <ChampDate id="suspension-debut" required value={debut} onChange={setDebut} min={aujourdhui} max={echeance} aria-describedby="suspension-aide" />
@@ -148,7 +157,7 @@ export function AvenantReprise({ contratId, numeroPolice, debut, limite, onFerme
       </label>
     </div>
     {calcul && choix.length === 0 && <p role="alert" className="souscripteur-modifier-erreur">La police a pris fin pendant la suspension : elle ne peut plus reprendre.</p>}
-    {calcul?.sans_report && <p className="souscripteur-note">{calcul.sans_report}</p>}
+    {calcul?.sans_report && <Explication titre="Pourquoi un seul choix ?">{calcul.sans_report}</Explication>}
     {choix.length > 0 && <fieldset className="souscripteur-choix">
       <legend>{choix.length > 1 ? "Choix du souscripteur *" : "Compensation"}</legend>
       {choix.map(({ valeur, titre, detail }) => <label key={valeur}>

@@ -28,6 +28,8 @@ export type PoliceSouscripteur = {
   modifications: ModificationPolice[];
   motif_avenant_impossible: string | null;
   motif_suspension_impossible: string | null;
+  /** Police déjà renouvelée : à la reprise, remboursement seulement. */
+  avertissement_suspension?: string | null;
   /** Suspension commencée ou prévue ; null quand la garantie suit son cours normal. */
   suspension: SuspensionPolice | null;
 };
@@ -314,7 +316,7 @@ function CartePolice({ police, onRenouveler, onConsulter, onAvenant }: { police:
       </div>
     </footer>
     {avenantOuvert === "suspension" && <AvenantSuspension contratId={police.contrat_courant.contrat_id} numeroPolice={police.numero_police}
-      echeance={police.date_expiration} onFermer={() => setAvenantOuvert(null)} onEnregistre={avenantEnregistre} />}
+      echeance={police.date_expiration} avertissement={police.avertissement_suspension ?? null} onFermer={() => setAvenantOuvert(null)} onEnregistre={avenantEnregistre} />}
     {avenantOuvert === "reprise" && police.suspension && <AvenantReprise contratId={police.contrat_courant.contrat_id} numeroPolice={police.numero_police}
       debut={police.suspension.debut} limite={police.suspension.limite} onFermer={() => setAvenantOuvert(null)} onEnregistre={avenantEnregistre} />}
     {avenantOuvert === "immatriculation" && <AvenantImmatriculation contratId={police.contrat_courant.contrat_id} numeroPolice={police.numero_police}
