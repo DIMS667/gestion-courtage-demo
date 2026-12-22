@@ -123,7 +123,7 @@ function ReglesProfilAutomobile({ regles }: { regles: DetailCompagniePartenaire[
       <CardContent className="space-y-4 p-5">
         <div>
           <h2 className="text-lg font-semibold text-[#10294b]">Règles du profil du conducteur</h2>
-          <p className="mt-1 break-words text-xs text-slate-500">Barème : {regle.bareme_code} · Version : {regle.version_regles}</p>
+          <p className="mt-1 break-words text-xs text-slate-500">Barème : {regle.bareme_code}</p>
           <p className="mt-2 text-sm text-slate-600">L’âge du conducteur et l’ancienneté du permis sont appréciés à la date d’effet de l’offre.</p>
         </div>
         <dl className="grid gap-3 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-2">
