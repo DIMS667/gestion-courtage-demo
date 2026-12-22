@@ -16,6 +16,7 @@ type Avantage = "aucun" | "report" | "remboursement";
 export type CalculReprise = {
   jours: number; avantage_ouvert: boolean; raison_sans_avantage: string | null; jours_report: number;
   nouvelle_echeance: string | null; remboursement_xaf: number | null; avantages_possibles: Avantage[]; echeance: string;
+  sans_report?: string | null;
 };
 
 const dateFr = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
@@ -147,6 +148,7 @@ export function AvenantReprise({ contratId, numeroPolice, debut, limite, onFerme
       </label>
     </div>
     {calcul && choix.length === 0 && <p role="alert" className="souscripteur-modifier-erreur">La police a pris fin pendant la suspension : elle ne peut plus reprendre.</p>}
+    {calcul?.sans_report && <p className="souscripteur-note">{calcul.sans_report}</p>}
     {choix.length > 0 && <fieldset className="souscripteur-choix">
       <legend>{choix.length > 1 ? "Choix du souscripteur *" : "Compensation"}</legend>
       {choix.map(({ valeur, titre, detail }) => <label key={valeur}>

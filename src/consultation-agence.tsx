@@ -7,7 +7,8 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, Di
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { objetAgence, type ClientAgence } from "./services/agence";
+import { champsVehicule } from "./consultation-vehicule";
+import { appelerAgence, objetAgence, type ClientAgence, type ParametresAgence } from "./services/agence";
 import {
   apiBackoffice,
   type ContratAssuranceBackoffice,
@@ -244,18 +245,15 @@ function ApercuDossier({ consultation }: { consultation: Consultation }) {
   const vehicule = objetAgence(dossier.donnees.vehicule);
   const conducteur = objetAgence(dossier.donnees.conducteur);
   const assure = objetAgence(dossier.donnees.assure);
-  const donneesVehicule = [vehicule.marque, vehicule.modele, vehicule.immatriculation].filter(Boolean).join(" · ");
-  const valeursVehicule = [
-    ["Carrosserie", vehicule.carrosserie],
-    ["Cylindrée (cm³)", vehicule.cylindree_cm3],
-    ["Charge utile (kg)", vehicule.charge_utile_kg],
-    ["Poids à vide (kg)", vehicule.poids_vide_kg],
-    ["Poids total (kg)", vehicule.poids_total_kg],
-  ] as const;
-  const caracteristiques = valeursVehicule.flatMap(([label, valeur]): Champ[] => {
-    if (valeur == null || valeur === "") return [];
-    return [[label, typeof valeur === "number" ? valeur.toLocaleString("fr-FR") : String(valeur)]];
-  });
+  const [categories, setCategories] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let actif = true;
+    appelerAgence<ParametresAgence>("/parametres")
+      .then(parametres => { if (actif) setCategories(parametres.categories); })
+      .catch(() => { /* sans libellés, la catégorie s'affiche avec son code */ });
+    return () => { actif = false; };
+  }, []);
+  const caracteristiques = champsVehicule(vehicule, categories);
   const champsPersonnes: Champ[] = [
     ["Souscripteur", dossier.client.nom_complet],
     ["Gestionnaire", dossier.responsable?.nom_complet ?? "Non attribué"],
@@ -279,9 +277,7 @@ function ApercuDossier({ consultation }: { consultation: Consultation }) {
         </div>
       ) : <p className="agency-detail-note">La police reste à préparer.</p>}
       <Fiche titre="Personnes et suivi" champs={champsPersonnes} />
-      {(donneesVehicule || caracteristiques.length > 0) && (
-        <Fiche titre="Véhicule assuré" champs={[["Véhicule", donneesVehicule || "—"], ...caracteristiques]} />
-      )}
+      {caracteristiques.length > 0 && <Fiche titre="Véhicule assuré" champs={caracteristiques} />}
     </>
   );
 }
