@@ -5,6 +5,7 @@ import {Check, ChevronDown, LoaderCircle, Minus, Plus, TriangleAlert} from "luci
 import {Button} from "@/components/ui/button";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "@/components/ui/dropdown-menu";
 import {apiBackoffice, type OffreAssuranceBackoffice} from "../services/api-backoffice";
+import {resumeFranchise} from "../services/garanties-valeur";
 import {dateEcheanceAssurance} from "../services/durees-assurance";
 import "./comparateur-offres-agence.css";
 
@@ -16,6 +17,10 @@ const dateLongue = (valeur: string) => {
   return new Date(`${valeur.slice(0, 10)}T12:00:00`).toLocaleDateString("fr-FR", {day: "numeric", month: "long", year: "numeric"});
 };
 const objet = (valeur: unknown): Record<string, unknown> => typeof valeur === "object" && valeur !== null && !Array.isArray(valeur) ? valeur as Record<string, unknown> : {};
+const detailGaranties = (offre: OffreAssuranceBackoffice) => {
+  const lignes = offre.detail_calcul.garanties_detail;
+  return Array.isArray(lignes) ? lignes.map(objet) : [];
+};
 const texte = (valeur: unknown) => typeof valeur === "string" ? valeur.trim() : "";
 
 export const offreComplete = (offre: OffreAssuranceBackoffice) => offre.detail_calcul.calcul_complet !== false && offre.prime_xaf > 0;
@@ -160,7 +165,7 @@ export function ComparateurOffresAgence({offres, donnees, chargement, peutCreer,
                   </span>
                   <span className="offre-agence-prix">
                     <strong>{fcfa(offre.prime_xaf)}</strong>
-                    <small>{complete ? "TTC" : "Prime provisoire"} · {offre.duree_mois} mois · franchise {offre.franchise_xaf > 0 ? fcfa(offre.franchise_xaf) : "aucune"}</small>
+                    <small>{complete ? "TTC" : "Prime provisoire"} · {offre.duree_mois} mois · franchise {resumeFranchise(offre.franchise_xaf, detailGaranties(offre)).toLowerCase()}</small>
                     {moinsChere && complete && offre.id !== moinsChere.id && <small className="offre-agence-ecart">+{fcfa(offre.prime_xaf - moinsChere.prime_xaf)} par rapport à la moins chère</small>}
                   </span>
                 </label>
@@ -190,16 +195,18 @@ export function ComparateurOffresAgence({offres, donnees, chargement, peutCreer,
                     <th scope="row">{g}</th>
                     {triees.map(o => {
                       const incluse = o.garanties.includes(g);
+                      const franchise = detailGaranties(o).find(ligne => ligne.libelle === g)?.franchise;
                       return <td key={o.id} className={o.id === choix ? "est-choisie" : undefined}>
                         <span className={incluse ? "est-incluse" : "est-absente"}>
                           {incluse ? <Check size={16} aria-hidden="true"/> : <Minus size={16} aria-hidden="true"/>}{incluse ? "Incluse" : "Non incluse"}
                         </span>
+                        {incluse && typeof franchise === "string" && <small className="offre-agence-franchise">Franchise : {franchise}</small>}
                       </td>;
                     })}
                   </tr>)}
                   <tr>
                     <th scope="row">Franchise</th>
-                    {triees.map(o => <td key={o.id} className={o.id === choix ? "est-choisie" : undefined}>{o.franchise_xaf > 0 ? fcfa(o.franchise_xaf) : "Aucune"}</td>)}
+                    {triees.map(o => <td key={o.id} className={o.id === choix ? "est-choisie" : undefined}>{resumeFranchise(o.franchise_xaf, detailGaranties(o))}</td>)}
                   </tr>
                 </tbody>
               </table>

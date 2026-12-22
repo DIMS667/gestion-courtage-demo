@@ -4,6 +4,7 @@ import {personneVersApi} from "../services/agence";
 import {concerneLicenceTransport} from "../services/automobile-dta";
 import {dateEffetAutorisee} from "../services/dates";
 import {normaliserGarantiesMoto} from "../services/garanties-moto";
+import {REDUCTION_DOMMAGES_MAXIMALE, reductionDommagesPossible, reductionValide, valeursNecessaires} from "../services/garanties-valeur";
 import {calculerPoidsTotal} from "../services/vehicule-poids";
 import {
   estMoto,
@@ -66,6 +67,7 @@ function donneesProduit(etat: EtatSaisieAgence): Record<string, unknown> {
       poids_vide_kg: v.poids_vide_kg !== "" ? Number(v.poids_vide_kg) : null,
       poids_total_kg: calculerPoidsTotal(v.charge_utile_kg, v.poids_vide_kg),
       valeur_estimee: v.valeur_estimee ? Number(v.valeur_estimee) : null,
+      valeur_neuve: !moto && v.valeur_neuve ? Number(v.valeur_neuve) : null,
       possede_licence_transport: licenceTransportConcernee(etat) ? v.possede_licence_transport === "oui" : null,
     },
     couverture: {
@@ -74,6 +76,7 @@ function donneesProduit(etat: EtatSaisieAgence): Record<string, unknown> {
       garanties: moto ? normaliserGarantiesMoto(etat.garanties) : etat.garanties,
       formule_ipt: !moto && etat.garanties.includes("ipt") ? etat.formuleIpt || null : null,
       ajustement_rc: ajustementRcConcerne(etat) && etat.ajustementRc.sens ? {sens: etat.ajustementRc.sens, taux_pourcent: Number(etat.ajustementRc.taux.replace(",", "."))} : null,
+      reduction_dommages_pourcent: reductionDommagesConcernee(etat) && etat.reductionDommages ? Number(etat.reductionDommages.replace(",", ".")) : null,
     },
     possede_dta: etat.vignette === "oui",
   };
@@ -83,6 +86,10 @@ function donneesProduit(etat: EtatSaisieAgence): Record<string, unknown> {
 export const ajustementRcConcerne = (etat: EtatSaisieAgence) => !!etat.renouvellement && etat.produit === "automobile";
 
 export const TAUX_MAXIMAL_AJUSTEMENT_RC = {bonus: 50, malus: 100} as const;
+
+/** Réduction de la compagnie sur les garanties « dommages » d'une voiture. */
+export const reductionDommagesConcernee = (etat: EtatSaisieAgence) =>
+  etat.produit === "automobile" && reductionDommagesPossible(etat.garanties, etat.vehicule.usage);
 
 /** Corps envoyé à POST/PATCH /backoffice/agence/souscriptions — inchangé côté serveur. */
 export function construireRequete(etat: EtatSaisieAgence, contexte: ContexteRequete): Record<string, unknown> {
@@ -145,6 +152,14 @@ export function controlerEtape(etat: EtatSaisieAgence, etape: EtapeSaisie): stri
       const maximum = TAUX_MAXIMAL_AJUSTEMENT_RC[etat.ajustementRc.sens];
       if (!etat.ajustementRc.taux || !Number.isFinite(taux) || taux <= 0 || taux > maximum) {
         erreurs.push(`Indiquez le taux du ${etat.ajustementRc.sens} sur la RC : plus de 0 % et au plus ${maximum} %.`);
+      }
+    }
+    if (etat.produit === "automobile") {
+      const valeurs = valeursNecessaires(etat.garanties, etat.vehicule.usage);
+      if (valeurs.neuve && !(Number(etat.vehicule.valeur_neuve) > 0)) erreurs.push("Indiquez la valeur neuve du véhicule : elle sert au prix des garanties choisies.");
+      if (valeurs.venale && !(Number(etat.vehicule.valeur_estimee) > 0)) erreurs.push("Indiquez la valeur vénale du véhicule : elle sert au prix des garanties choisies.");
+      if (reductionDommagesConcernee(etat) && !reductionValide(etat.reductionDommages)) {
+        erreurs.push(`La réduction sur les garanties dommages doit être comprise entre 0 et ${REDUCTION_DOMMAGES_MAXIMALE} %.`);
       }
     }
     if (!estMoto(etat) && etat.garanties.includes("ipt") && !etat.formuleIpt) erreurs.push("Choisissez la formule de l’IPT demandée par le client.");

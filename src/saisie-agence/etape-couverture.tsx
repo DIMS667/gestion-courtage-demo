@@ -10,7 +10,8 @@ import {FORMULES_IPT, formuleIpt} from "../services/formules-ipt";
 import {garantiesMoto} from "../services/garanties-moto";
 import {Bloc, EnteteEtape, type ProprietesEtape} from "./champs";
 import {estMoto, estMotorise, type MembreSante} from "./etat";
-import {ajustementRcConcerne, licenceTransportConcernee, TAUX_MAXIMAL_AJUSTEMENT_RC} from "./requete";
+import {BRIS_GLACES_TOUS_RISQUES, REDUCTION_DOMMAGES_MAXIMALE, VALEUR_VEHICULE_MAXIMALE, basculerGarantie, brisGlacesVerrouille, valeursNecessaires} from "../services/garanties-valeur";
+import {ajustementRcConcerne, licenceTransportConcernee, reductionDommagesConcernee, TAUX_MAXIMAL_AJUSTEMENT_RC} from "./requete";
 import {anneePolice, debutRenouvellement} from "../services/renouvellement";
 import type {CouvertureExistante} from "./couverture-existante";
 
@@ -78,6 +79,7 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
   const champsRisque = CHAMPS_RISQUE[etat.produit] ?? [];
   const obligatoires = garantiesObligatoires(etat);
   const dta = dtaPrevue(etat);
+  const valeurs = valeursNecessaires(estMoto(etat) ? [] : etat.garanties, etat.vehicule.usage);
   const modifierMembre = (index: number, modif: Partial<MembreSante>) =>
     maj(e => ({...e, membres: e.membres.map((m, i) => i === index ? {...m, ...modif} : m)}));
 
@@ -158,13 +160,31 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
       <fieldset className="agency-guarantees"><legend>Garanties souhaitées</legend>
         {Object.entries(garantiesDisponibles(etat, parametres)).map(([code, libelle]) => {
           const obligatoire = obligatoires.includes(code);
+          const incluse = code === BRIS_GLACES_TOUS_RISQUES && !estMoto(etat);
           return <label key={code}>
-            <input type="checkbox" checked={etat.garanties.includes(code)} disabled={obligatoire}
-              onChange={e => maj(etatCourant => ({...etatCourant, garanties: e.target.checked ? [...etatCourant.garanties, code] : etatCourant.garanties.filter(g => g !== code), ...(code === "ipt" && !e.target.checked ? {formuleIpt: ""} : {})}))}/>
-            <span>{libelle}{obligatoire && <small>Obligatoire</small>}</span>
+            <input type="checkbox" checked={etat.garanties.includes(code)} disabled={obligatoire || (incluse && brisGlacesVerrouille(etat.garanties))}
+              onChange={e => maj(etatCourant => ({...etatCourant, garanties: basculerGarantie(etatCourant.garanties, code, e.target.checked), ...(code === "ipt" && !e.target.checked ? {formuleIpt: ""} : {})}))}/>
+            <span>{libelle}{obligatoire && <small>Obligatoire</small>}{incluse && <small>Inclus avec « Dommages tous accidents »</small>}</span>
           </label>;
         })}
       </fieldset>
+      {(valeurs.neuve || valeurs.venale || reductionDommagesConcernee(etat)) && <div className="agency-native-grid saisie-espace">
+        {valeurs.neuve && <label className="agency-field" htmlFor="saisie-valeur-neuve"><span>Valeur neuve du véhicule (FCFA) <span aria-hidden="true">*</span></span>
+          <Input id="saisie-valeur-neuve" type="number" inputMode="numeric" required readOnly={lectureSeule} min={1} max={VALEUR_VEHICULE_MAXIMALE} step={1}
+            value={etat.vehicule.valeur_neuve} onChange={e => maj(etatCourant => ({...etatCourant, vehicule: {...etatCourant.vehicule, valeur_neuve: e.target.value}}))}/>
+          <small>Prix du véhicule neuf. Sert aux bris de glaces, à la collision et aux dommages.</small>
+        </label>}
+        {valeurs.venale && <label className="agency-field" htmlFor="saisie-valeur-venale"><span>Valeur vénale du véhicule (FCFA) <span aria-hidden="true">*</span></span>
+          <Input id="saisie-valeur-venale" type="number" inputMode="numeric" required readOnly={lectureSeule} min={1} max={VALEUR_VEHICULE_MAXIMALE} step={1}
+            value={etat.vehicule.valeur_estimee} onChange={e => maj(etatCourant => ({...etatCourant, vehicule: {...etatCourant.vehicule, valeur_estimee: e.target.value}}))}/>
+          <small>Prix du véhicule aujourd’hui. Sert au vol, à l’incendie et à l’avance sur recours.</small>
+        </label>}
+        {reductionDommagesConcernee(etat) && <label className="agency-field" htmlFor="saisie-reduction-dommages"><span>Réduction sur les garanties dommages (%)</span>
+          <Input id="saisie-reduction-dommages" type="number" inputMode="decimal" readOnly={lectureSeule} min={0} max={REDUCTION_DOMMAGES_MAXIMALE} step={0.01} placeholder="Aucune"
+            value={etat.reductionDommages} onChange={e => maj({reductionDommages: e.target.value})}/>
+          <small>Maximum {REDUCTION_DOMMAGES_MAXIMALE} %. Ne touche ni la RC, ni l’IPT, ni l’avance sur recours.</small>
+        </label>}
+      </div>}
       {ajustementRcConcerne(etat) && <div className="agency-native-grid saisie-espace">
         <label className="agency-field" htmlFor="saisie-ajustement-rc"><span>Bonus / malus sur la RC</span>
           <select id="saisie-ajustement-rc" className="agency-select" disabled={lectureSeule} value={etat.ajustementRc.sens}

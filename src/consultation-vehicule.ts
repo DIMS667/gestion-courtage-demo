@@ -30,6 +30,7 @@ export function champsVehicule(vehicule: Record<string, unknown>, categories: Re
     ["Poids à vide", v("poids_vide_kg") && nombre(v("poids_vide_kg"), " kg")],
     ["Poids total", v("poids_total_kg") && nombre(v("poids_total_kg"), " kg")],
     ["Valeur vénale", v("valeur_estimee") && nombre(v("valeur_estimee"), " FCFA")],
+    ["Valeur neuve", v("valeur_neuve") && nombre(v("valeur_neuve"), " FCFA")],
     ["Catégorie / usage", libelleUsage],
     ["Places, chauffeur compris", v("nombre_places")],
     ["Zone de circulation", v("zone_circulation_principale") && `Zone ${String(v("zone_circulation_principale")).replace(/^zone\s*/i, "")}`],

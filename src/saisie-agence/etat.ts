@@ -53,6 +53,8 @@ export type EtatSaisieAgence = {
   formuleIpt: string;
   /** Renouvellement : bonus ou malus appliqué uniquement à la prime RC. */
   ajustementRc: {sens: "" | "bonus" | "malus"; taux: string};
+  /** Réduction en % accordée sur les garanties « dommages » ; vide = aucune. */
+  reductionDommages: string;
   risque: Record<string, string>;
   membres: MembreSante[];
   notes: string;
@@ -116,6 +118,7 @@ export function etatVide(): EtatSaisieAgence {
     garanties: [],
     formuleIpt: "",
     ajustementRc: {sens: "", taux: ""},
+    reductionDommages: "",
     risque: {},
     membres: [],
     notes: "",
@@ -156,6 +159,7 @@ export function choisirProduit(etat: EtatSaisieAgence, assurance: string, produi
     duree: "",
     garanties: garantiesParDefaut(produit),
     formuleIpt: "",
+    reductionDommages: "",
     risque: {},
     membres: [],
   };
@@ -266,6 +270,7 @@ export function etatDepuisDossier(dossier: DetailDemandeClient): EtatSaisieAgenc
     garanties: lectureGaranties(couverture, moto),
     formuleIpt: lectureFormuleIpt(couverture),
     ajustementRc: lectureAjustementRc(couverture),
+    reductionDommages: couverture.reduction_dommages_pourcent ? String(Number(couverture.reduction_dommages_pourcent)) : "",
     risque: lectureTextes(data.informations_risque),
     membres: lectureMembres(data),
     notes: String(data.notes_gestionnaire ?? ""),

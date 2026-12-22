@@ -56,6 +56,7 @@
 .offres-agence-tableau thead .est-choisie { background: #e6f0fa; }
 .offres-agence-tableau .est-incluse, .offres-agence-tableau .est-absente { display: inline-flex; align-items: center; gap: 6px; }
 .offres-agence-tableau .est-incluse { color: #0b6b4c; }
+.offre-agence-franchise { display: block; margin-top: 4px; color: #64748b; font-size: 12px; }
 .offres-agence-tableau .est-absente { color: #8a97a8; }
 
 /* Détail de l'offre choisie */

@@ -9,14 +9,14 @@ export type FormulaireOffreAssistee = {
   possedeDta: boolean | null;
   categorieProfession: OffreAssisteeCreation["conducteur"]["categorie_professionnelle"] | "";
   professionAutre: string; dateNaissance: string; permisDelivreLe: string;
-  garanties: string[]; recommandee: boolean;
+  garanties: string[]; valeurNeuve: string; valeurVenale: string; reductionDommages: string; recommandee: boolean;
 };
 
 export const formulaireOffreAssisteeVide = (): FormulaireOffreAssistee => ({
   compagnieId: "", usage: "", energie: "", puissanceFiscale: "", nombrePlaces: "", zone: "",
   possedeRemorque: false, possedeLicenceTransport: null, dureeMois: "", dateEffet: "", categorieProfession: "",
   possedeDta: null,
-  professionAutre: "", dateNaissance: "", permisDelivreLe: "", garanties: [], recommandee: true,
+  professionAutre: "", dateNaissance: "", permisDelivreLe: "", garanties: [], valeurNeuve: "", valeurVenale: "", reductionDommages: "", recommandee: true,
 });
 
 const objet = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -52,6 +52,9 @@ export function preremplirOffreAssistee(donnees: Record<string, unknown>, conduc
     dateEffet: couverture.date_effet_inconnue === true ? "" : texte(couverture.date_effet_souhaitee),
     categorieProfession: metier?.categorie ?? texte(conducteur.categorie_professionnelle) as FormulaireOffreAssistee["categorieProfession"],
     professionAutre: metier?.libelle ?? texte(conducteur.profession),
+    valeurNeuve: nombre(vehicule.valeur_neuve),
+    valeurVenale: nombre(vehicule.valeur_estimee),
+    reductionDommages: Number(couverture.reduction_dommages_pourcent) > 0 ? String(Number(couverture.reduction_dommages_pourcent)) : "",
     dateNaissance: texte(conducteur.date_naissance),
     permisDelivreLe: texte(conducteur.permis_delivre_le),
     garanties: Array.isArray(couverture.garanties) ? [...new Set(couverture.garanties.filter((value): value is string => typeof value === "string"))] : [],

@@ -80,6 +80,7 @@ import { MetierSelect } from "./components/metier-select";
 import { ChoixOuiNon } from "./components/choix-oui-non";
 import { PrevenirClientWhatsApp } from "./components/prevenir-client-whatsapp";
 import { metierDuProfil, trouverMetier } from "./services/metiers";
+import { BRIS_GLACES_TOUS_RISQUES, REDUCTION_DOMMAGES_MAXIMALE, VALEUR_VEHICULE_MAXIMALE, basculerGarantie, brisGlacesVerrouille, reductionDommagesPossible, precisionsGarantieValeur, reductionValide, resumeFranchise, valeursNecessaires } from "./services/garanties-valeur";
 import { formulaireOffreAssisteeVide, preremplirOffreAssistee, typeVehiculeOffre, type FormulaireOffreAssistee } from "./services/prefill-assisted-offer";
 import { PartenairesView } from "@/src/partenaires-view";
 import { apiBackoffice, CatalogueOffreAssistee, CLE_SYNCHRONISATION_SESSION_BACKOFFICE, ClientBackoffice, CompagniePartenaireResume, ContratAssuranceBackoffice, DetailDemandeClient, DetailSinistre, enregistrerSession, EVENEMENT_SESSION_BACKOFFICE_MODIFIEE, IntervenantDemande, LigneGarantiePolice, LigneTarificationOffre, MessageConversationBackoffice, MotifCorrectionDocument, OffreAssuranceBackoffice, OffreAssisteeCreation, oublierSession, PaiementBackoffice, RapportActiviteBackoffice, ReponseAuthentification, ResumeDemandeClient, ResumeSinistre, RoleBackoffice, sessionBackofficeDoitEtreSynchronisee, StatutBackoffice, StatutDemande, StatutSinistre, SuiviFractionnement, TableauDeBordBackoffice, UtilisateurBackoffice } from "@/src/services/api-backoffice";
@@ -416,7 +417,7 @@ const chaineStatutsSinistres:Array<{statut:StatutSinistre;libelle:string;descrip
 const libellesStatutsSinistres=Object.fromEntries(chaineStatutsSinistres.map((etape)=>[etape.statut,etape.libelle])) as Record<StatutSinistre,string>;
 const libellesChamps:Record<string,string>={
   carrosserie:"Carrosserie",charge_utile_kg:"Charge utile (kg)",poids_vide_kg:"Poids à vide (kg)",poids_total_kg:"Poids total calculé (kg)",
-  pour_autrui:"Assurance pour une autre personne",profil_confirme:"Profil vérifié",prenom:"Prénom",prenoms:"Prénoms",nom:"Nom",telephone:"Téléphone",adresse_email:"Adresse e-mail",adresse:"Adresse",ville:"Ville",est_souscripteur:"Même personne que le souscripteur",date_naissance:"Date de naissance",profession:"Profession",numero_permis:"Numéro de permis",categorie_permis:"Catégorie du permis",permis_delivre_le:"Permis délivré le",permis_valide_jusqu_au:"Permis valide jusqu’au",marque:"Marque",modele:"Modèle",annee:"Année",date_premiere_mise_circulation:"Date de première mise en circulation",immatriculation:"Immatriculation",nombre_places:"Nombre de places",numero_chassis:"Numéro de châssis",energie:"Énergie",puissance_fiscale:"Puissance fiscale",cylindree_cm3:"Cylindrée",usage:"Usage",valeur_estimee:"Valeur estimée",transporte_matieres_inflammables:"Transport de matières inflammables",possede_remorque:"Remorque",duree_mois:"Durée de couverture",date_effet_souhaitee:"Date d’effet souhaitée",date_effet_inconnue:"Date d’effet inconnue",garanties:"Garanties",type_besoin:"Nature du besoin",precision_autre_besoin:"Précision",message_delegation:"Message confié au courtier",possede_dta:"Le souscripteur a une vignette",possede_vignette:"Vignette en cours de validité",
+  pour_autrui:"Assurance pour une autre personne",profil_confirme:"Profil vérifié",prenom:"Prénom",prenoms:"Prénoms",nom:"Nom",telephone:"Téléphone",adresse_email:"Adresse e-mail",adresse:"Adresse",ville:"Ville",est_souscripteur:"Même personne que le souscripteur",date_naissance:"Date de naissance",profession:"Profession",numero_permis:"Numéro de permis",categorie_permis:"Catégorie du permis",permis_delivre_le:"Permis délivré le",permis_valide_jusqu_au:"Permis valide jusqu’au",marque:"Marque",modele:"Modèle",annee:"Année",date_premiere_mise_circulation:"Date de première mise en circulation",immatriculation:"Immatriculation",nombre_places:"Nombre de places",numero_chassis:"Numéro de châssis",energie:"Énergie",puissance_fiscale:"Puissance fiscale",cylindree_cm3:"Cylindrée",usage:"Usage",valeur_estimee:"Valeur vénale",valeur_neuve:"Valeur neuve",reduction_dommages_pourcent:"Réduction sur les garanties dommages (%)",transporte_matieres_inflammables:"Transport de matières inflammables",possede_remorque:"Remorque",duree_mois:"Durée de couverture",date_effet_souhaitee:"Date d’effet souhaitée",date_effet_inconnue:"Date d’effet inconnue",garanties:"Garanties",type_besoin:"Nature du besoin",precision_autre_besoin:"Précision",message_delegation:"Message confié au courtier",possede_dta:"Le souscripteur a une vignette",possede_vignette:"Vignette en cours de validité",
   point_of_sale:"Point de vente",policy_effective_date:"Prise d’effet du contrat",policy_expiry_date:"Échéance du contrat",accident_time:"Heure de l’accident",insured:"Assuré",insured_driver:"Conducteur du véhicule assuré",adverse_party_involved:"Tiers impliqué",adversary:"Tiers",adversary_driver:"Conducteur du véhicule adverse",insured_vehicle:"Véhicule assuré",adverse_vehicle:"Véhicule adverse",circumstances:"Circonstances",impact_point_a:"Point de choc du véhicule A",impact_point_b:"Point de choc du véhicule B",damage_description_a:"Dommages du véhicule A",damage_description_b:"Dommages du véhicule B",narrative:"Récit de l’accident",injuries_in_vehicle:"Blessés dans le véhicule assuré",other_injuries:"Autres personnes blessées",witnesses:"Témoins",attested_at:"Déclaration certifiée le",
   last_name:"Nom",first_names:"Prénoms",phone:"Téléphone",email:"Adresse e-mail",age:"Âge",relationship:"Lien avec l’assuré",licence_number:"Numéro de permis",licence_category:"Catégorie du permis",licence_issued_on:"Permis délivré le",licence_issued_at:"Lieu de délivrance du permis",licence_valid_until:"Permis valide jusqu’au",capacity_certificate_number:"Numéro du certificat de capacité",capacity_certificate_issued_on:"Certificat délivré le",capacity_certificate_issued_at:"Lieu de délivrance du certificat",capacity_certificate_valid_until:"Certificat valide jusqu’au",type:"Type",brand:"Marque",registration:"Immatriculation",first_registration_date:"Première mise en circulation",technical_inspection_valid_until:"Visite technique valide jusqu’au",insurer:"Assureur",broker:"Courtier ou agence",policy_number:"Numéro de police",code:"Numéro",label:"Situation",vehicle_a:"Véhicule A",vehicle_b:"Véhicule B",name:"Nom et prénoms",injuries:"Blessures",hospital:"Établissement de soins",admission_date:"Date d’admission"
 };
@@ -717,7 +718,8 @@ function DetailCalculOffre({ offre, className }: { offre: OffreAssuranceBackoffi
             const type=garantie.statut_calcul==="a_completer"?"À compléter":garantie.type==="obligatoire_incluse"?"Obligatoire · incluse":"Calculée";
             const montant=lireNombreCalcul(garantie,"prime_xaf")??lireNombreCalcul(garantie,"montant_xaf");
             const note=typeof garantie.note==="string"?garantie.note:"";
-            return <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 px-3 py-3 text-sm" key={`${String(garantie.code??libelle)}-${index}`}><div className="min-w-0"><strong className="block">{libelle}</strong><span className="text-xs text-muted-foreground">{type}{note?` · ${note}`:""}</span><CapitauxPersonnesGarantie valeur={garantie.capitaux_personnes}/></div><strong className="whitespace-nowrap text-right">{montant===null?"À saisir":money.format(montant)}</strong></div>;
+            const precisions=precisionsGarantieValeur(garantie);
+            return <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 px-3 py-3 text-sm" key={`${String(garantie.code??libelle)}-${index}`}><div className="min-w-0"><strong className="block">{libelle}</strong><span className="text-xs text-muted-foreground">{type}{note?` · ${note}`:""}</span>{precisions.map((precision)=><span className="block text-xs text-muted-foreground" key={precision}>{precision}</span>)}<CapitauxPersonnesGarantie valeur={garantie.capitaux_personnes}/></div><strong className="whitespace-nowrap text-right">{montant===null?"À saisir":money.format(montant)}</strong></div>;
           })}
         </div>
       </div>
@@ -797,7 +799,7 @@ function CarteOffreDemande({ offre, peutTransmettre, selectionneePourEnvoi, onSe
         <div className="bg-background p-3"><span className="block text-xs text-muted-foreground">{calculIncomplet?"Prime nette provisoire":"Total TTC"}</span><strong className="mt-1 block text-base">{money.format(offre.prime_xaf)}</strong></div>
         <div className="bg-background p-3"><span className="block text-xs text-muted-foreground">Durée</span><strong className="mt-1 block text-sm">{offre.duree_mois} mois</strong></div>
         <div className="bg-background p-3"><span className="block text-xs text-muted-foreground">Date d’effet</span><strong className="mt-1 block text-sm">{displayDate(offre.date_effet)}</strong></div>
-        <div className="bg-background p-3"><span className="block text-xs text-muted-foreground">Franchise</span><strong className="mt-1 block text-sm">{money.format(offre.franchise_xaf)}</strong></div>
+        <div className="bg-background p-3"><span className="block text-xs text-muted-foreground">Franchise</span><strong className="mt-1 block text-sm">{resumeFranchise(offre.franchise_xaf, garantiesTarifees)}</strong></div>
       </div>
 
       <div className="space-y-4 p-4">
@@ -1038,7 +1040,7 @@ function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, mo
   };
   const basculerGarantieAssistee=(code:string,obligatoire:boolean)=>{
     if(obligatoire)return;
-    setFormulaireAssiste((courant)=>({...courant,garanties:courant.garanties.includes(code)?courant.garanties.filter((item)=>item!==code):[...courant.garanties,code]}));
+    setFormulaireAssiste((courant)=>({...courant,garanties:basculerGarantie(courant.garanties,code,!courant.garanties.includes(code))}));
   };
   const modifier=(champ:keyof typeof formulaire,valeur:string|boolean)=>setFormulaire((courant)=>({...courant,[champ]:valeur}));
   const modifierSelectionEnvoi=(offreId:string,selectionnee:boolean)=>setSelectionEnvoi((courante)=>selectionnee?[...courante,offreId]:courante.filter((id)=>id!==offreId));
@@ -1145,6 +1147,8 @@ function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, mo
     }catch(cause){toast.error(cause instanceof Error?cause.message:"L’offre n’a pas pu être créée.");}finally{setEnregistrement(false);}
   };
   const erreurProfilAssiste=erreurProfilOffreAssistee(formulaireAssiste);
+  const valeursAssiste=valeursNecessaires(formulaireAssiste.garanties,formulaireAssiste.usage);
+  const reductionAssistePossible=reductionDommagesPossible(formulaireAssiste.garanties,formulaireAssiste.usage);
   const incompatibiliteCatalogue=Boolean(catalogueSelectionne&&(
     !catalogueSelectionne.categories.includes(formulaireAssiste.usage)||
     !dureesCategorie.includes(Number(formulaireAssiste.dureeMois))||
@@ -1170,7 +1174,10 @@ function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, mo
     formulaireAssiste.dureeMois&&
     dateEffetAutorisee(formulaireAssiste.dateEffet)&&
     !erreurProfilAssiste&&
-    formulaireAssiste.garanties.length>=2
+    formulaireAssiste.garanties.length>=2&&
+    (!valeursAssiste.neuve||Number(formulaireAssiste.valeurNeuve)>0)&&
+    (!valeursAssiste.venale||Number(formulaireAssiste.valeurVenale)>0)&&
+    reductionValide(formulaireAssiste.reductionDommages)
   );
   const creerAssistee=async()=>{
     if(!catalogueSelectionne||!valideAssiste||creationAssistee)return;
@@ -1194,6 +1201,9 @@ function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, mo
         permis_delivre_le:formulaireAssiste.permisDelivreLe,
       },
       garanties:formulaireAssiste.garanties,
+      valeur_neuve:Number(formulaireAssiste.valeurNeuve)||null,
+      valeur_estimee:Number(formulaireAssiste.valeurVenale)||null,
+      reduction_dommages_pourcent:reductionAssistePossible?Number(formulaireAssiste.reductionDommages)||null:null,
       recommandee:formulaireAssiste.recommandee,
     };
     setCreationAssistee(true);
@@ -1270,7 +1280,10 @@ function OffresDemandePanel({ reference, client, gestionnaire, statutDemande, mo
             </div>
             {erreurProfilAssiste&&<p className="text-xs text-amber-800" role="status">{erreurProfilAssiste}</p>}
           </fieldset>
-          <fieldset className="space-y-2 sm:col-span-2"><Label>Garanties</Label><div className="grid gap-2 sm:grid-cols-2">{garantiesCategorie.map((garantie)=><label className="flex cursor-pointer items-center gap-3 rounded-lg border bg-white p-3 text-sm" key={garantie.code}><input type="checkbox" checked={formulaireAssiste.garanties.includes(garantie.code)} disabled={garantie.obligatoire} onChange={()=>basculerGarantieAssistee(garantie.code,garantie.obligatoire)}/><span><strong className="block">{garantie.libelle}</strong>{garantie.obligatoire&&<small className="text-muted-foreground">Obligatoire</small>}</span></label>)}</div></fieldset>
+          <fieldset className="space-y-2 sm:col-span-2"><Label>Garanties</Label><div className="grid gap-2 sm:grid-cols-2">{garantiesCategorie.map((garantie)=><label className="flex cursor-pointer items-center gap-3 rounded-lg border bg-white p-3 text-sm" key={garantie.code}><input type="checkbox" checked={formulaireAssiste.garanties.includes(garantie.code)} disabled={garantie.obligatoire||(garantie.code===BRIS_GLACES_TOUS_RISQUES&&brisGlacesVerrouille(formulaireAssiste.garanties))} onChange={()=>basculerGarantieAssistee(garantie.code,garantie.obligatoire)}/><span><strong className="block">{garantie.libelle}</strong>{garantie.obligatoire&&<small className="text-muted-foreground">Obligatoire</small>}{garantie.code===BRIS_GLACES_TOUS_RISQUES&&<small className="text-muted-foreground">Inclus avec « Dommages tous accidents »</small>}</span></label>)}</div></fieldset>
+          {valeursAssiste.neuve&&<div className="grid gap-2"><Label htmlFor="offre-assistee-valeur-neuve">Valeur neuve du véhicule (FCFA) *</Label><Input id="offre-assistee-valeur-neuve" type="number" min={1} max={VALEUR_VEHICULE_MAXIMALE} required value={formulaireAssiste.valeurNeuve} onChange={(event)=>modifierAssiste("valeurNeuve",event.target.value)}/></div>}
+          {valeursAssiste.venale&&<div className="grid gap-2"><Label htmlFor="offre-assistee-valeur-venale">Valeur vénale du véhicule (FCFA) *</Label><Input id="offre-assistee-valeur-venale" type="number" min={1} max={VALEUR_VEHICULE_MAXIMALE} required value={formulaireAssiste.valeurVenale} onChange={(event)=>modifierAssiste("valeurVenale",event.target.value)}/></div>}
+          {reductionAssistePossible&&<div className="grid gap-2"><Label htmlFor="offre-assistee-reduction">Réduction sur les garanties dommages (%)</Label><Input id="offre-assistee-reduction" type="number" min={0} max={REDUCTION_DOMMAGES_MAXIMALE} step={0.01} placeholder="Aucune" value={formulaireAssiste.reductionDommages} onChange={(event)=>modifierAssiste("reductionDommages",event.target.value)}/><small className="text-muted-foreground">Maximum {REDUCTION_DOMMAGES_MAXIMALE} %.</small></div>}
           <label className="flex items-center gap-3 rounded-lg border p-3 sm:col-span-2"><input type="checkbox" checked={formulaireAssiste.recommandee} onChange={(event)=>modifierAssiste("recommandee",event.target.checked)}/><span>Recommander cette offre au client</span></label>
           <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950 sm:col-span-2"><strong>Montants verrouillés :</strong> garanties, prime nette, accessoires, fichier ASAC, taxe, carte CEMAC et total TTC seront lus dans le tarifaire sélectionné. Aucun de ces montants n’est modifiable ici.</div>
         </div>}
@@ -2048,7 +2061,7 @@ function ContratsReelsView({ utilisateur, contratInitial, onRetourAgence }: { ut
             <div><dt>Assureur</dt><dd>{selection.assureur}</dd></div>
             <div><dt>Offre retenue</dt><dd>{selection.offre_reference}</dd></div>
             <div><dt>Couverture</dt><dd>{displayDate(dateEffet)} au {displayDate(dateExpiration)}</dd></div>
-            <div><dt>Franchise</dt><dd>{money.format(selection.franchise_xaf)}</dd></div>
+            <div><dt>Franchise</dt><dd>{resumeFranchise(selection.franchise_xaf, detailsGaranties)}</dd></div>
           </dl>
           <div className="police-synthese-total"><span>Prime TTC</span><strong>{money.format(primeNette + accessoires + fichierAsac + taxes + carteCemac + dta + autresFrais)}</strong></div>
         </aside>

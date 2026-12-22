@@ -7,6 +7,8 @@ import {dateEcheanceAssurance} from "../services/durees-assurance";
 import {EnteteEtape, type ProprietesEtape} from "./champs";
 import {estMoto, estMotorise, nomComplet, personneConductrice, type EtapeSaisie} from "./etat";
 import {formuleIpt} from "../services/formules-ipt";
+import {valeursNecessaires} from "../services/garanties-valeur";
+import {reductionDommagesConcernee} from "./requete";
 import {CHAMPS_RISQUE, dtaPrevue, garantiesDisponibles} from "./etape-couverture";
 
 const dateFr = (valeur: string) => /^\d{4}-\d{2}-\d{2}$/.test(valeur)
@@ -42,6 +44,7 @@ export function EtapeRecapitulatif({etat, parametres, lectureSeule, apporteurs, 
   const categories = moto ? CATEGORIES_MOTO_AGENCE : categoriesVoitureAgence(parametres.categories, v.usage);
   const garanties = garantiesDisponibles(etat, parametres);
   const conducteur = personneConductrice(etat);
+  const valeurs = valeursNecessaires(moto ? [] : etat.garanties, v.usage);
   const dta = dtaPrevue(etat);
   const apporteur = etat.apporteur === "direct" ? "Affaire directe"
     : etat.apporteur === "apporte" ? `Apportée par ${etat.nomApporteur}`
@@ -92,6 +95,9 @@ export function EtapeRecapitulatif({etat, parametres, lectureSeule, apporteurs, 
         <Ligne libelle="Date d’effet" valeur={dateFr(etat.dateEffet)}/>
         {motorise && <Ligne libelle="Durée" valeur={etat.duree ? `${etat.duree} mois, jusqu’au ${dateFr(dateEcheanceAssurance(etat.dateEffet, Number(etat.duree)))}` : ""}/>}
         {motorise && <Ligne libelle="Garanties" valeur={etat.garanties.map(g => garanties[g] ?? g).join(" · ")}/>}
+        {valeurs.neuve && <Ligne libelle="Valeur neuve" valeur={v.valeur_neuve ? `${Number(v.valeur_neuve).toLocaleString("fr-FR")} FCFA` : ""}/>}
+        {valeurs.venale && <Ligne libelle="Valeur vénale" valeur={v.valeur_estimee ? `${Number(v.valeur_estimee).toLocaleString("fr-FR")} FCFA` : ""}/>}
+        {reductionDommagesConcernee(etat) && Number(etat.reductionDommages) > 0 && <Ligne libelle="Réduction sur les garanties dommages" valeur={`${etat.reductionDommages} %`}/>}
         {etat.renouvellement && etat.ajustementRc.sens && <Ligne libelle="Bonus / malus sur la RC" valeur={`${etat.ajustementRc.sens === "bonus" ? "Bonus" : "Malus"} de ${etat.ajustementRc.taux} %`}/>}
         {motorise && etat.produit !== "moto" && etat.garanties.includes("ipt") && <Ligne libelle="Formule de l’IPT" valeur={formuleIpt(etat.formuleIpt)?.libelle ?? "À choisir"}/>}
         {motorise && <Ligne libelle="Vignette (DTA)" valeur={etat.vignette === "oui" ? "Déjà acquittée" : dta !== undefined ? `${dta.toLocaleString("fr-FR")} FCFA à ajouter` : etat.vignette === "non" ? "À ajouter" : ""}/>}

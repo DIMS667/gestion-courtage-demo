@@ -193,6 +193,9 @@ export type OffreAssisteeCreation = {
     permis_delivre_le: string;
   };
   garanties: string[];
+  valeur_neuve?: number | null;
+  valeur_estimee?: number | null;
+  reduction_dommages_pourcent?: number | null;
   recommandee: boolean;
 };
 

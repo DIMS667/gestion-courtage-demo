@@ -11,6 +11,11 @@ const categories: Record<string, string> = {
   "4A": "4 A — Taxis",
   "4B": "4 B — Transport interurbain",
   "4C": "4 C — Personnel et élèves",
+  "4": "4 — Transport public de voyageurs",
+  "5": "5 — Motos",
+  "6": "6 — Garagistes et vendeurs",
+  "7": "7 — Auto-école",
+  "8": "8 — Location",
   "6A": "6 A — Garagistes et vendeurs, tourisme",
   "6B": "6 B — Garagistes et vendeurs, utilitaires",
   "7A": "7 A — Auto-école, tourisme, sans double commande",
@@ -64,6 +69,7 @@ export function afficherFranchise(
 ) {
   const { franchise_taux_pourcent: taux, franchise_min_xaf: minimum, franchise_max_xaf: maximum } = regle;
   if (taux !== null && Number(taux) === 0 && minimum === null) return "Aucune";
+  if (taux === null && minimum !== null && minimum === maximum) return `${afficherMontant(minimum)} FCFA`;
   const morceaux = [
     taux === null ? null : afficherTaux(taux),
     minimum === null ? null : `minimum ${afficherMontant(minimum)} FCFA`,
