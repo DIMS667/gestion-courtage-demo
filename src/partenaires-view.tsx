@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {TarifsMoto} from "./tarifs-moto";
+import { TarifGarantiesAnnexes } from "./tarif-garanties-annexes";
 import {
   ArrowLeft,
   FileBadge,
@@ -45,6 +46,7 @@ const afficherDate = (valeur: string | null | undefined) => {
 
 const libelleStatut = (valeur: string) =>
   valeur
+    .replace("en_preparation", "en préparation")
     .replaceAll("_", " ")
     .replace(/^./, (lettre) => lettre.toUpperCase());
 
@@ -83,14 +85,6 @@ function Indicateur({ label, valeur }: { label: string; valeur: number }) {
 function EtatVide({ texte }: { texte: string }) {
   return <div className="rounded-xl border border-dashed p-8 text-center text-sm text-slate-500">{texte}</div>;
 }
-
-const afficherPrixRegle = (minimum: number | null, maximum: number | null) => {
-  if (minimum === null && maximum === null) return "—";
-  if (minimum !== null && maximum !== null && minimum === maximum) return money.format(minimum);
-  if (minimum !== null && maximum !== null) return `${money.format(minimum)} à ${money.format(maximum)}`;
-  if (minimum !== null) return `Minimum ${money.format(minimum)}`;
-  return `Maximum ${money.format(maximum!)}`;
-};
 
 const libellesCategoriesAutomobile: Record<string, string> = {
   cat1_tourisme: "CAT1 — Tourisme",
@@ -149,7 +143,7 @@ function TarifsCompagnie({ compagnie }: { compagnie: DetailCompagniePartenaire }
   return <div className="space-y-4">
     <ReglesProfilAutomobile regles={reglesProfil}/>
     {compagnie.tarifs_automobile_lecture_directe.length>0&&<Card className="overflow-hidden border-slate-200 shadow-sm"><CardContent className="p-0"><div className="flex flex-col gap-4 border-b p-5 md:flex-row md:items-end md:justify-between"><div><h2 className="text-lg font-semibold text-[#10294b]">Tarif automobile Royal à lecture directe</h2><p className="mt-1 text-sm text-slate-500">Montants de base avant corrections du profil conducteur. Chaque ligne appartient uniquement à cette compagnie.</p></div><label className="text-sm font-medium text-slate-700">Catégorie<select className="mt-1 block min-w-72 rounded-md border border-slate-300 bg-white px-3 py-2" value={categorieAutomobile} onChange={(event)=>setCategorieAutomobile(event.target.value)}>{categoriesAutomobile.map((categorie)=><option key={categorie} value={categorie}>{libellesCategoriesAutomobile[categorie]??libelleStatut(categorie)}</option>)}</select></label></div><div className="max-h-[42rem] overflow-auto">{categorieAutomobile.startsWith("cat5")?<TarifsMoto tarifs={tarifsAutomobile}/>:<Table><TableHeader><TableRow><TableHead>Source</TableHead><TableHead>Zone</TableHead><TableHead>Énergie</TableHead><TableHead>Puissance</TableHead><TableHead>Durée</TableHead><TableHead>Places / passagers</TableHead><TableHead>Garanties tarifées</TableHead><TableHead>RC / RTI</TableHead><TableHead>Défense recours</TableHead><TableHead>Personnes</TableHead><TableHead>Prime nette</TableHead><TableHead>Accessoires</TableHead><TableHead>ASAC</TableHead><TableHead>Taxes</TableHead><TableHead>Carte régionale</TableHead><TableHead>Prime TTC</TableHead><TableHead>État</TableHead></TableRow></TableHeader><TableBody>{tarifsAutomobile.map((tarif)=><TableRow key={tarif.id}><TableCell className="whitespace-nowrap">{tarif.source_feuille} · L{tarif.source_ligne}</TableCell><TableCell>{tarif.zone??"—"}</TableCell><TableCell>{tarif.energie?libelleStatut(tarif.energie):"—"}</TableCell><TableCell>{afficherIntervalle(tarif.puissance_min,tarif.puissance_max)} CV</TableCell><TableCell>{tarif.duree_mois} mois</TableCell><TableCell>{tarif.nombre_places_total!==null?`${tarif.nombre_places_total} places`:afficherIntervalle(tarif.passagers_min,tarif.passagers_max)}</TableCell><TableCell className="min-w-56 text-xs">{tarif.garanties_codes.map(libelleStatut).join(" · ")}</TableCell><TableCell>{money.format(Number(tarif.prime_rc_rti_xaf))}</TableCell><TableCell>{money.format(Number(tarif.prime_defense_recours_xaf))}</TableCell><TableCell>{money.format(Number(tarif.prime_personnes_xaf))}</TableCell><TableCell className="font-medium">{money.format(Number(tarif.prime_nette_xaf))}</TableCell><TableCell>{money.format(Number(tarif.accessoires_xaf))}</TableCell><TableCell>{money.format(Number(tarif.fichier_asac_xaf))}</TableCell><TableCell>{money.format(Number(tarif.taxes_xaf))}</TableCell><TableCell>{money.format(Number(tarif.carte_regionale_xaf))}</TableCell><TableCell className="whitespace-nowrap font-semibold">{money.format(Number(tarif.prime_ttc_xaf))}</TableCell><TableCell>{tarif.a_confirmer?<Badge variant="outline">À confirmer</Badge>:<Badge variant="outline">Utilisable</Badge>}</TableCell></TableRow>)}</TableBody></Table>}</div></CardContent></Card>}
-    {compagnie.garanties_tarifaires.length>0&&<Card className="overflow-hidden border-slate-200 shadow-sm"><CardContent className="p-0"><div className="border-b p-5"><h2 className="text-lg font-semibold text-[#10294b]">Prix des garanties automobiles</h2><p className="mt-1 text-sm text-slate-500">Règles et montants propres à cette compagnie, sans mélange avec les autres assureurs.</p></div><div className="max-h-[38rem] overflow-auto"><Table><TableHeader><TableRow><TableHead>Cat.</TableHead><TableHead>Garantie</TableHead><TableHead>Type de prix</TableHead><TableHead>Taux</TableHead><TableHead>Prix / limites</TableHead><TableHead>Assiette</TableHead><TableHead>Précision</TableHead></TableRow></TableHeader><TableBody>{compagnie.garanties_tarifaires.map((regle)=><TableRow key={`${regle.categorie}-${regle.garantie_code}`}><TableCell>{regle.categorie}</TableCell><TableCell className="min-w-52 font-medium">{regle.garantie_libelle}</TableCell><TableCell>{libelleStatut(regle.type_regle)}</TableCell><TableCell>{regle.taux_pourcent===null?"—":`${Number(regle.taux_pourcent).toLocaleString("fr-FR")} %`}</TableCell><TableCell className="whitespace-nowrap font-semibold">{afficherPrixRegle(regle.montant_min_xaf,regle.montant_max_xaf)}</TableCell><TableCell>{regle.assiette?libelleStatut(regle.assiette):"—"}</TableCell><TableCell className="min-w-64 text-xs text-slate-500">{regle.note||"—"}</TableCell></TableRow>)}</TableBody></Table></div></CardContent></Card>}
+    {compagnie.garanties_tarifaires.length>0&&<TarifGarantiesAnnexes compagnie={compagnie}/>}
     {compagnie.tarifs_sante.length>0&&<Card className="overflow-hidden border-slate-200 shadow-sm"><CardContent className="p-0"><div className="border-b p-5"><h2 className="text-lg font-semibold text-[#10294b]">Prix annuels des formules B‑CARE</h2><p className="mt-1 text-sm text-slate-500">Décomposition complète par formule et par bénéficiaire, reprise du document de la compagnie.</p></div><div className="overflow-auto"><Table><TableHeader><TableRow><TableHead>Formule</TableHead><TableHead>Bénéficiaire</TableHead><TableHead>Maladie</TableHead><TableHead>Frais funéraires</TableHead><TableHead>Accessoires</TableHead><TableHead>TVA</TableHead><TableHead>Carte</TableHead><TableHead>RC</TableHead><TableHead>Assistance</TableHead><TableHead>Prime TTC</TableHead></TableRow></TableHeader><TableBody>{compagnie.tarifs_sante.map((tarif)=><TableRow key={`${tarif.formule_code}-${tarif.beneficiaire}`}><TableCell className="font-medium">{tarif.formule_libelle}</TableCell><TableCell>{libelleStatut(tarif.beneficiaire)}</TableCell><TableCell>{money.format(tarif.prime_maladie_xaf)}</TableCell><TableCell>{money.format(tarif.frais_funeraires_xaf)}</TableCell><TableCell>{money.format(tarif.accessoires_xaf)}</TableCell><TableCell>{money.format(tarif.tva_xaf)}</TableCell><TableCell>{money.format(tarif.carte_biometrique_xaf)}</TableCell><TableCell>{tarif.responsabilite_civile_xaf===null?"—":money.format(tarif.responsabilite_civile_xaf)}</TableCell><TableCell>{tarif.assistance_xaf===null?"—":money.format(tarif.assistance_xaf)}</TableCell><TableCell className="whitespace-nowrap font-semibold">{money.format(tarif.prime_ttc_imprimee_xaf)}</TableCell></TableRow>)}</TableBody></Table></div></CardContent></Card>}
   </div>;
 }
@@ -321,28 +315,6 @@ function DetailPartenaire({
               </CardContent>
             </Card>
           )) : <EtatVide texte="Aucun barème n’est rattaché à cette compagnie." />}
-
-          {compagnie.garanties_tarifaires.length > 0 && (
-            <Card className="overflow-hidden border-slate-200 shadow-sm">
-              <CardContent className="p-0">
-                <div className="border-b p-5"><h2 className="font-semibold text-[#10294b]">Détail des règles tarifaires</h2><p className="text-sm text-slate-500">Chaque règle reste exclusivement rattachée à cette compagnie.</p></div>
-                <div className="max-h-[34rem] overflow-auto">
-                  <Table>
-                    <TableHeader><TableRow><TableHead>Cat.</TableHead><TableHead>Garantie</TableHead><TableHead>Règle</TableHead><TableHead>Taux</TableHead><TableHead>Assiette</TableHead></TableRow></TableHeader>
-                    <TableBody>{compagnie.garanties_tarifaires.map((regle) => (
-                      <TableRow key={`${regle.categorie}-${regle.garantie_code}`}>
-                        <TableCell>{regle.categorie}</TableCell>
-                        <TableCell className="font-medium">{regle.garantie_libelle}</TableCell>
-                        <TableCell>{libelleStatut(regle.type_regle)}</TableCell>
-                        <TableCell>{regle.taux_pourcent === null ? "—" : `${Number(regle.taux_pourcent).toLocaleString("fr-FR")} %`}</TableCell>
-                        <TableCell>{regle.assiette ? libelleStatut(regle.assiette) : "—"}</TableCell>
-                      </TableRow>
-                    ))}</TableBody>
-                  </Table>
-                </div>
-              </CardContent>
-            </Card>
-          )}
 
           {compagnie.formules_sante.length > 0 && (
             <Card className="border-slate-200 shadow-sm">

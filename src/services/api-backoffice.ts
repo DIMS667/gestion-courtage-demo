@@ -234,6 +234,7 @@ export type DetailCompagniePartenaire = CompagniePartenaireResume & {
     valide_au: string | null;
     paiement_autorise: boolean;
     raison_suspension: string;
+    notes?: string;
     nombre_regles: number;
     nombre_franchises: number;
     nombre_reductions: number;
@@ -242,7 +243,8 @@ export type DetailCompagniePartenaire = CompagniePartenaireResume & {
     nombre_prestations: number;
   }>;
   garanties_tarifaires: Array<{
-    categorie: number;
+    categorie: number | null;
+    sous_categorie: string;
     garantie_code: string;
     garantie_libelle: string;
     type_regle: string;
@@ -250,7 +252,37 @@ export type DetailCompagniePartenaire = CompagniePartenaireResume & {
     montant_min_xaf: number | null;
     montant_max_xaf: number | null;
     assiette: string | null;
+    taux_flotte_pourcent: string | null;
+    franchise_taux_pourcent: string | null;
+    franchise_min_xaf: number | null;
+    franchise_max_xaf: number | null;
+    a_confirmer: boolean;
     note: string;
+    page_source: number;
+  }>;
+  options_ipt?: Array<{
+    groupe: string;
+    code: string;
+    capital_deces_xaf: number;
+    capital_ipt_xaf: number;
+    frais_traitement_xaf: number | null;
+    total_passagers_xaf: number;
+    total_chauffeur_xaf: number | null;
+    prime_nette_xaf: number | null;
+    accessoires_xaf: number;
+    taxes_xaf: number;
+    prime_ttc_xaf: number;
+    a_confirmer: boolean;
+    note: string;
+    page_source: number;
+  }>;
+  reductions_franchise?: Array<{
+    type_portefeuille: string;
+    franchise_taux_pourcent: string | null;
+    franchise_min_xaf: number | null;
+    franchise_max_xaf: number | null;
+    taux_max_pourcent: string;
+    page_source: number;
   }>;
   tarifs_automobile_lecture_directe: Array<{
     id: string;
