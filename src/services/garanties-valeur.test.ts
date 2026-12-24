@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {basculerGarantie, precisionsGarantieValeur, reductionDommagesPossible, reductionValide, resumeFranchise, valeursDemandees, valeursNecessaires} from "./garanties-valeur";
+import {basculerGarantie, categorieSansTarif, garantiesSansPrix, precisionsGarantieValeur, reductionDommagesPossible, reductionValide, resumeFranchise, valeursDemandees, valeursNecessaires} from "./garanties-valeur";
 
 describe("garanties chiffrées sur la valeur du véhicule", () => {
   it("demande seulement les valeurs utiles au prix", () => {
@@ -27,5 +27,20 @@ describe("garanties chiffrées sur la valeur du véhicule", () => {
     expect(precisionsGarantieValeur({assiette: "valeur_venale", assiette_xaf: 6_000_000, taux_pourcent: "0.7", part_duree_pourcent: 60, reduction_xaf: 2_520, franchise: "10 % du dommage"}).map(l => l.replace(/[\u202f\u00a0]/g, " ")))
       .toEqual(["0,7 % de la valeur vénale (6 000 000 FCFA) × 60 % (durée)", "Réduction : − 2 520 FCFA", "Franchise : 10 % du dommage"]);
     expect(precisionsGarantieValeur({libelle: "Responsabilité civile", franchise: null})).toEqual([]);
+  });
+});
+
+describe("garanties sans prix (contrôlé avec les tarifs de production le 24/12/2026)", () => {
+  const base = ["responsabilite_civile", "defense_et_recours"];
+  it("signale seulement ce qui empêche une offre", () => {
+    expect(garantiesSansPrix([...base, "ipt", "vol_total", "avance_sur_recours"], "cat1_tourisme")).toEqual([]);
+    expect(garantiesSansPrix([...base, "vol_total", "assistance_reparation"], "cat2_transport_produits")).toEqual(["assistance_reparation"]);
+    expect(garantiesSansPrix([...base, "vol_total", "avance_sur_recours"], "cat3_transport_marchandises_tiers")).toEqual(["avance_sur_recours"]);
+    expect(garantiesSansPrix([...base, "ipt", "vol_total"], "cat4a_taxi_ville")).toEqual(["ipt", "vol_total"]);
+    expect(garantiesSansPrix(base, "cat4a_taxi_ville")).toEqual([]);
+  });
+  it("reconnaît les catégories sans tarif", () => {
+    expect(["cat1_tourisme", "cat4a_taxi_ville", "cat7_enseignement_conduite", "cat8_location", "cat10a_vehicules_speciaux"].filter(categorieSansTarif))
+      .toEqual(["cat7_enseignement_conduite", "cat8_location", "cat10a_vehicules_speciaux"]);
   });
 });

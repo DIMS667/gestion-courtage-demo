@@ -10,7 +10,7 @@ import {FORMULES_IPT, formuleIpt} from "../services/formules-ipt";
 import {garantiesMoto} from "../services/garanties-moto";
 import {Bloc, EnteteEtape, type ProprietesEtape} from "./champs";
 import {estMoto, estMotorise, type MembreSante} from "./etat";
-import {BRIS_GLACES_TOUS_RISQUES, REDUCTION_DOMMAGES_MAXIMALE, VALEUR_VEHICULE_MAXIMALE, basculerGarantie, brisGlacesVerrouille, valeursNecessaires} from "../services/garanties-valeur";
+import {BRIS_GLACES_TOUS_RISQUES, REDUCTION_DOMMAGES_MAXIMALE, VALEUR_VEHICULE_MAXIMALE, basculerGarantie, brisGlacesVerrouille, categorieSansTarif, garantiesSansPrix, valeursNecessaires} from "../services/garanties-valeur";
 import {ajustementRcConcerne, licenceTransportConcernee, reductionDommagesConcernee, TAUX_MAXIMAL_AJUSTEMENT_RC, valeursVehicule} from "./requete";
 import {anneePolice, debutRenouvellement} from "../services/renouvellement";
 import type {CouvertureExistante} from "./couverture-existante";
@@ -80,6 +80,8 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
   const obligatoires = garantiesObligatoires(etat);
   const dta = dtaPrevue(etat);
   const valeurs = valeursVehicule(etat);
+  const sansTarif = !estMoto(etat) && categorieSansTarif(etat.vehicule.usage);
+  const sansPrix = garantiesSansPrix(estMoto(etat) ? [] : etat.garanties, etat.vehicule.usage);
   const requises = valeursNecessaires(estMoto(etat) ? [] : etat.garanties, etat.vehicule.usage);
   const modifierMembre = (index: number, modif: Partial<MembreSante>) =>
     maj(e => ({...e, membres: e.membres.map((m, i) => i === index ? {...m, ...modif} : m)}));
@@ -169,9 +171,12 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
           </label>;
         })}
       </fieldset>
-      {!estMoto(etat) && etat.garanties.includes("assistance_reparation") && <p className="agency-info-note" role="status">
-        <strong>Assistance à réparation :</strong> pas encore de prix. Aucune offre ne sortira avec cette garantie.
-      </p>}
+      {sansTarif
+        ? <p className="agency-info-note" role="status">Pas encore de tarif pour cette catégorie de véhicule : aucune offre automatique ne sortira.</p>
+        : sansPrix.length > 0 && <p className="agency-info-note" role="status">
+          Pas de prix pour ce véhicule : <strong>{sansPrix.map(code => garantiesDisponibles(etat, parametres)[code] ?? code).join(", ")}</strong>.{" "}
+          Aucune offre ne sortira avec {sansPrix.length > 1 ? "ces garanties" : "cette garantie"}.
+        </p>}
       {(valeurs.neuve || valeurs.venale || reductionDommagesConcernee(etat)) && <div className="agency-native-grid saisie-espace">
         {valeurs.neuve && <label className="agency-field" htmlFor="saisie-valeur-neuve"><span>Valeur neuve du véhicule (FCFA) {requises.neuve && <span aria-hidden="true">*</span>}</span>
           <Input id="saisie-valeur-neuve" type="number" inputMode="numeric" required={requises.neuve} readOnly={lectureSeule} min={1} max={VALEUR_VEHICULE_MAXIMALE} step={1}

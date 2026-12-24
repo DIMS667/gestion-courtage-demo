@@ -22,6 +22,16 @@ export const valeursDemandees = (garanties: string[]) => ({
 export const valeursNecessaires = (garanties: string[], usage: string) =>
   usageTarife(usage) ? valeursDemandees(garanties) : {neuve: false, venale: false};
 
+/** Catégories 7 à 10 : aucune compagnie n'a de tarif utilisable dans l'application. */
+export const categorieSansTarif = (usage: string) => /^cat(7|8|9|10)/.test(usage);
+
+/** Garanties cochées qu'aucune compagnie ne chiffre pour ce véhicule : avec elles, aucune offre ne sort. */
+export const garantiesSansPrix = (garanties: string[], usage: string): string[] =>
+  garanties.filter(g => !["responsabilite_civile", "defense_et_recours"].includes(g) && (
+    g === "assistance_reparation"
+    || (g === "avance_sur_recours" && usage.startsWith("cat3_"))
+    || usage.startsWith("cat4")));
+
 export const reductionDommagesPossible = (garanties: string[], usage: string) =>
   usageTarife(usage) && garanties.some(g => SUR_VALEUR_NEUVE.includes(g) || DOMMAGES_SUR_VALEUR_VENALE.includes(g));
 
