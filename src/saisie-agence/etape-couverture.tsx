@@ -169,6 +169,9 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
           </label>;
         })}
       </fieldset>
+      {!estMoto(etat) && etat.garanties.includes("assistance_reparation") && <p className="agency-info-note" role="status">
+        <strong>Assistance à réparation :</strong> pas encore de prix. Aucune offre ne sortira avec cette garantie.
+      </p>}
       {(valeurs.neuve || valeurs.venale || reductionDommagesConcernee(etat)) && <div className="agency-native-grid saisie-espace">
         {valeurs.neuve && <label className="agency-field" htmlFor="saisie-valeur-neuve"><span>Valeur neuve du véhicule (FCFA) {requises.neuve && <span aria-hidden="true">*</span>}</span>
           <Input id="saisie-valeur-neuve" type="number" inputMode="numeric" required={requises.neuve} readOnly={lectureSeule} min={1} max={VALEUR_VEHICULE_MAXIMALE} step={1}
