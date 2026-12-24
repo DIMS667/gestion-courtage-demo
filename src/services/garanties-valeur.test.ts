@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {basculerGarantie, precisionsGarantieValeur, reductionDommagesPossible, reductionValide, resumeFranchise, valeursNecessaires} from "./garanties-valeur";
+import {basculerGarantie, precisionsGarantieValeur, reductionDommagesPossible, reductionValide, resumeFranchise, valeursDemandees, valeursNecessaires} from "./garanties-valeur";
 
 describe("garanties chiffrées sur la valeur du véhicule", () => {
   it("demande seulement les valeurs utiles au prix", () => {
@@ -7,6 +7,8 @@ describe("garanties chiffrées sur la valeur du véhicule", () => {
     expect(valeursNecessaires(["vol_total"], "cat1_tourisme")).toEqual({neuve: false, venale: true});
     expect(valeursNecessaires(["tierce_collision", "incendie"], "cat2_transport_produits")).toEqual({neuve: true, venale: true});
     expect(valeursNecessaires(["vol_total"], "cat4a_taxi_ville")).toEqual({neuve: false, venale: false});
+    expect(valeursDemandees(["vol_total"])).toEqual({neuve: false, venale: true});
+    expect(valeursDemandees(["responsabilite_civile", "defense_et_recours", "ipt"])).toEqual({neuve: false, venale: false});
   });
   it("ajoute le bris de glaces inclus avec les dommages tous accidents", () => {
     const avec = basculerGarantie(["responsabilite_civile", "bris_glaces_hors_tous_risques"], "dommages_tous_accidents", true);

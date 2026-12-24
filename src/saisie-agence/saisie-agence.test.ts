@@ -61,7 +61,7 @@ type CorpsEnvoye = {
   conducteur: PersonneEnvoyee | null;
   donnees: {
     couverture: {garanties: string[]; formule_ipt: string | null};
-    vehicule: {type_vehicule: string};
+    vehicule: {type_vehicule: string; valeur_estimee: number | null; valeur_neuve: number | null};
     healthRequest: {insuredPeople: {lastName: string}[]};
   };
 };
@@ -195,6 +195,24 @@ describe("dossiers existants", () => {
     expect(etat.client.profession).toBe("Chauffeur");
     expect(etat.source).toBe("AUTO-0");
     expect(etat.conducteur).toBe("souscripteur");
+  });
+});
+
+describe("valeurs du véhicule", () => {
+  const avec = (garanties: string[], valeurs = {}) => {
+    const etat = voiture({garanties: ["responsabilite_civile", "defense_et_recours", ...garanties], formuleIpt: "standard"});
+    return {...etat, vehicule: {...etat.vehicule, usage: "cat1_tourisme", ...valeurs}};
+  };
+  it("ne demande et n'envoie rien sans garantie qui en dépend", () => {
+    const etat = avec(["ipt"], {valeur_estimee: "6000000", valeur_neuve: "10000000"});
+    expect(controlerEtape(avec(["ipt"]), "couverture")).toEqual([]);
+    expect(requete(etat).donnees.vehicule).toMatchObject({valeur_estimee: null, valeur_neuve: null});
+  });
+  it("exige la valeur vénale avec le vol et n'envoie qu'elle", () => {
+    expect(controlerEtape(avec(["vol_total"]), "couverture")).toEqual(["Indiquez la valeur vénale du véhicule : elle sert au prix des garanties choisies."]);
+    const etat = avec(["vol_total"], {valeur_estimee: "6000000", valeur_neuve: "10000000"});
+    expect(controlerEtape(etat, "couverture")).toEqual([]);
+    expect(requete(etat).donnees.vehicule).toMatchObject({valeur_estimee: 6_000_000, valeur_neuve: null});
   });
 });
 

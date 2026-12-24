@@ -4,7 +4,7 @@ import {personneVersApi} from "../services/agence";
 import {concerneLicenceTransport} from "../services/automobile-dta";
 import {dateEffetAutorisee} from "../services/dates";
 import {normaliserGarantiesMoto} from "../services/garanties-moto";
-import {REDUCTION_DOMMAGES_MAXIMALE, reductionDommagesPossible, reductionValide, valeursNecessaires} from "../services/garanties-valeur";
+import {REDUCTION_DOMMAGES_MAXIMALE, reductionDommagesPossible, reductionValide, valeursDemandees, valeursNecessaires} from "../services/garanties-valeur";
 import {calculerPoidsTotal} from "../services/vehicule-poids";
 import {
   estMoto,
@@ -53,6 +53,7 @@ function donneesProduit(etat: EtatSaisieAgence): Record<string, unknown> {
 
   const v = etat.vehicule;
   const moto = estMoto(etat);
+  const valeurs = valeursVehicule(etat);
   return {
     notes_gestionnaire: etat.notes,
     vehicule: {
@@ -66,8 +67,8 @@ function donneesProduit(etat: EtatSaisieAgence): Record<string, unknown> {
       charge_utile_kg: v.charge_utile_kg !== "" ? Number(v.charge_utile_kg) : null,
       poids_vide_kg: v.poids_vide_kg !== "" ? Number(v.poids_vide_kg) : null,
       poids_total_kg: calculerPoidsTotal(v.charge_utile_kg, v.poids_vide_kg),
-      valeur_estimee: v.valeur_estimee ? Number(v.valeur_estimee) : null,
-      valeur_neuve: !moto && v.valeur_neuve ? Number(v.valeur_neuve) : null,
+      valeur_estimee: valeurs.venale && v.valeur_estimee ? Number(v.valeur_estimee) : null,
+      valeur_neuve: valeurs.neuve && v.valeur_neuve ? Number(v.valeur_neuve) : null,
       possede_licence_transport: licenceTransportConcernee(etat) ? v.possede_licence_transport === "oui" : null,
     },
     couverture: {
@@ -86,6 +87,10 @@ function donneesProduit(etat: EtatSaisieAgence): Record<string, unknown> {
 export const ajustementRcConcerne = (etat: EtatSaisieAgence) => !!etat.renouvellement && etat.produit === "automobile";
 
 export const TAUX_MAXIMAL_AJUSTEMENT_RC = {bonus: 50, malus: 100} as const;
+
+/** Valeurs du véhicule demandées au gestionnaire : aucune sans une garantie qui en dépend. */
+export const valeursVehicule = (etat: EtatSaisieAgence) =>
+  valeursDemandees(!estMotorise(etat) ? [] : estMoto(etat) ? normaliserGarantiesMoto(etat.garanties) : etat.garanties);
 
 /** Réduction de la compagnie sur les garanties « dommages » d'une voiture. */
 export const reductionDommagesConcernee = (etat: EtatSaisieAgence) =>

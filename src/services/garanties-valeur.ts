@@ -12,10 +12,15 @@ const SUR_VALEUR_VENALE = [...DOMMAGES_SUR_VALEUR_VENALE, "avance_sur_recours"];
 /** Seules les catégories 1 à 3 ont des prix pour ces garanties. */
 const usageTarife = (usage: string) => /^cat[123]_/.test(usage);
 
-export const valeursNecessaires = (garanties: string[], usage: string) => ({
-  neuve: usageTarife(usage) && garanties.some(g => SUR_VALEUR_NEUVE.includes(g)),
-  venale: usageTarife(usage) && garanties.some(g => SUR_VALEUR_VENALE.includes(g)),
+/** Valeurs à demander : seulement quand une garantie choisie en dépend. */
+export const valeursDemandees = (garanties: string[]) => ({
+  neuve: garanties.some(g => SUR_VALEUR_NEUVE.includes(g)),
+  venale: garanties.some(g => SUR_VALEUR_VENALE.includes(g)),
 });
+
+/** Valeurs sans lesquelles le prix automatique est impossible. */
+export const valeursNecessaires = (garanties: string[], usage: string) =>
+  usageTarife(usage) ? valeursDemandees(garanties) : {neuve: false, venale: false};
 
 export const reductionDommagesPossible = (garanties: string[], usage: string) =>
   usageTarife(usage) && garanties.some(g => SUR_VALEUR_NEUVE.includes(g) || DOMMAGES_SUR_VALEUR_VENALE.includes(g));

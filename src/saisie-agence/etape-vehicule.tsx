@@ -9,7 +9,6 @@ import {ChampsMarqueModele} from "./champs-marque-modele";
 import {ChampDate} from "../components/champ-date";
 import {Bloc, ChampsPersonne, EnteteEtape, QuestionChoix, type ProprietesEtape} from "./champs";
 import {changerAssure, estMoto, nomComplet, type ChoixAssure} from "./etat";
-import {VALEUR_VEHICULE_MAXIMALE} from "../services/garanties-valeur";
 import {licenceTransportConcernee} from "./requete";
 import type {VehiculeDejaAssure} from "./vehicule-deja-assure";
 
@@ -28,7 +27,6 @@ export function EtapeVehicule({etat, maj, parametres, lectureSeule, onAssureChan
       : cle === "nombre_places" ? 100
         : cle === "cylindree_cm3" ? (moto ? 10000 : 100000)
           : cle === "charge_utile_kg" || cle === "poids_vide_kg" ? 100000
-            : cle === "valeur_estimee" || cle === "valeur_neuve" ? VALEUR_VEHICULE_MAXIMALE
             : cle === "date_premiere_mise_circulation" ? new Date().toLocaleDateString("en-CA") : undefined;
     const pattern = cle === "numero_chassis" ? "[A-Z0-9]{17}"
       : cle === "immatriculation" ? (moto ? "[A-Z]{4} [0-9]{3} [A-Z]{2}" : "[A-Z]{2} [0-9]{3} [A-Z]{2}") : undefined;
@@ -108,8 +106,6 @@ export function EtapeVehicule({etat, maj, parametres, lectureSeule, onAssureChan
           <Input id="saisie-vehicule-poids-total" type="number" readOnly value={poidsTotal ?? ""} placeholder="Calcul automatique"/>
           <small>Poids à vide + charge utile</small>
         </label>
-        {champ("valeur_estimee", "Valeur vénale (FCFA)", "number", false)}
-        {!moto && champ("valeur_neuve", "Valeur neuve (FCFA)", "number", false)}
       </div>
     </Bloc>
 

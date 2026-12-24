@@ -11,7 +11,7 @@ import {garantiesMoto} from "../services/garanties-moto";
 import {Bloc, EnteteEtape, type ProprietesEtape} from "./champs";
 import {estMoto, estMotorise, type MembreSante} from "./etat";
 import {BRIS_GLACES_TOUS_RISQUES, REDUCTION_DOMMAGES_MAXIMALE, VALEUR_VEHICULE_MAXIMALE, basculerGarantie, brisGlacesVerrouille, valeursNecessaires} from "../services/garanties-valeur";
-import {ajustementRcConcerne, licenceTransportConcernee, reductionDommagesConcernee, TAUX_MAXIMAL_AJUSTEMENT_RC} from "./requete";
+import {ajustementRcConcerne, licenceTransportConcernee, reductionDommagesConcernee, TAUX_MAXIMAL_AJUSTEMENT_RC, valeursVehicule} from "./requete";
 import {anneePolice, debutRenouvellement} from "../services/renouvellement";
 import type {CouvertureExistante} from "./couverture-existante";
 
@@ -79,7 +79,8 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
   const champsRisque = CHAMPS_RISQUE[etat.produit] ?? [];
   const obligatoires = garantiesObligatoires(etat);
   const dta = dtaPrevue(etat);
-  const valeurs = valeursNecessaires(estMoto(etat) ? [] : etat.garanties, etat.vehicule.usage);
+  const valeurs = valeursVehicule(etat);
+  const requises = valeursNecessaires(estMoto(etat) ? [] : etat.garanties, etat.vehicule.usage);
   const modifierMembre = (index: number, modif: Partial<MembreSante>) =>
     maj(e => ({...e, membres: e.membres.map((m, i) => i === index ? {...m, ...modif} : m)}));
 
@@ -169,13 +170,13 @@ export function EtapeCouverture({etat, maj, parametres, lectureSeule, apporteurs
         })}
       </fieldset>
       {(valeurs.neuve || valeurs.venale || reductionDommagesConcernee(etat)) && <div className="agency-native-grid saisie-espace">
-        {valeurs.neuve && <label className="agency-field" htmlFor="saisie-valeur-neuve"><span>Valeur neuve du véhicule (FCFA) <span aria-hidden="true">*</span></span>
-          <Input id="saisie-valeur-neuve" type="number" inputMode="numeric" required readOnly={lectureSeule} min={1} max={VALEUR_VEHICULE_MAXIMALE} step={1}
+        {valeurs.neuve && <label className="agency-field" htmlFor="saisie-valeur-neuve"><span>Valeur neuve du véhicule (FCFA) {requises.neuve && <span aria-hidden="true">*</span>}</span>
+          <Input id="saisie-valeur-neuve" type="number" inputMode="numeric" required={requises.neuve} readOnly={lectureSeule} min={1} max={VALEUR_VEHICULE_MAXIMALE} step={1}
             value={etat.vehicule.valeur_neuve} onChange={e => maj(etatCourant => ({...etatCourant, vehicule: {...etatCourant.vehicule, valeur_neuve: e.target.value}}))}/>
           <small>Prix du véhicule neuf. Sert aux bris de glaces, à la collision et aux dommages.</small>
         </label>}
-        {valeurs.venale && <label className="agency-field" htmlFor="saisie-valeur-venale"><span>Valeur vénale du véhicule (FCFA) <span aria-hidden="true">*</span></span>
-          <Input id="saisie-valeur-venale" type="number" inputMode="numeric" required readOnly={lectureSeule} min={1} max={VALEUR_VEHICULE_MAXIMALE} step={1}
+        {valeurs.venale && <label className="agency-field" htmlFor="saisie-valeur-venale"><span>Valeur vénale du véhicule (FCFA) {requises.venale && <span aria-hidden="true">*</span>}</span>
+          <Input id="saisie-valeur-venale" type="number" inputMode="numeric" required={requises.venale} readOnly={lectureSeule} min={1} max={VALEUR_VEHICULE_MAXIMALE} step={1}
             value={etat.vehicule.valeur_estimee} onChange={e => maj(etatCourant => ({...etatCourant, vehicule: {...etatCourant.vehicule, valeur_estimee: e.target.value}}))}/>
           <small>Prix du véhicule aujourd’hui. Sert au vol, à l’incendie et à l’avance sur recours.</small>
         </label>}

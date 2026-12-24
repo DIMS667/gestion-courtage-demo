@@ -7,8 +7,7 @@ import {dateEcheanceAssurance} from "../services/durees-assurance";
 import {EnteteEtape, type ProprietesEtape} from "./champs";
 import {estMoto, estMotorise, nomComplet, personneConductrice, type EtapeSaisie} from "./etat";
 import {formuleIpt} from "../services/formules-ipt";
-import {valeursNecessaires} from "../services/garanties-valeur";
-import {reductionDommagesConcernee} from "./requete";
+import {reductionDommagesConcernee, valeursVehicule} from "./requete";
 import {CHAMPS_RISQUE, dtaPrevue, garantiesDisponibles} from "./etape-couverture";
 
 const dateFr = (valeur: string) => /^\d{4}-\d{2}-\d{2}$/.test(valeur)
@@ -44,7 +43,7 @@ export function EtapeRecapitulatif({etat, parametres, lectureSeule, apporteurs, 
   const categories = moto ? CATEGORIES_MOTO_AGENCE : categoriesVoitureAgence(parametres.categories, v.usage);
   const garanties = garantiesDisponibles(etat, parametres);
   const conducteur = personneConductrice(etat);
-  const valeurs = valeursNecessaires(moto ? [] : etat.garanties, v.usage);
+  const valeurs = valeursVehicule(etat);
   const dta = dtaPrevue(etat);
   const apporteur = etat.apporteur === "direct" ? "Affaire directe"
     : etat.apporteur === "apporte" ? `Apportée par ${etat.nomApporteur}`
